@@ -135,20 +135,22 @@
                         <select required name="district_id" class="form-control" style="border-radius: 10px; border: 1px solid #ececec; padding: 12px 15px; font-size: 14px; height: auto;"></select>
                      </div>
                   </div>
-                  @if(Auth::user()->resident_type === 'non-resident')
                   <div class="col-md-4 mb-3">
-                     <label style="font-weight: 600; color: #253D4E; font-size: 13px; margin-bottom: 8px; display: block;">Name of Residence</label>
-                     <input type="text" required name="city_name" value="{{ Auth::user()->hall }}" class="form-control" style="border-radius: 10px; border: 1px solid #ececec; padding: 12px 15px; font-size: 14px; color: #253D4E; height: auto;">
-                     <input type="hidden" name="city_id" value="0">
-                  </div>
-                  @else
-                  <div class="col-md-4 mb-3">
-                     <label style="font-weight: 600; color: #253D4E; font-size: 13px; margin-bottom: 8px; display: block;">Hall</label>
-                     <div class="custom_select">
-                        <select required name="city_id" class="form-control" style="border-radius: 10px; border: 1px solid #ececec; padding: 12px 15px; font-size: 14px; height: auto;"></select>
-                     </div>
-                  </div>
-                  @endif
+                      <label style="font-weight: 600; color: #253D4E; font-size: 13px; margin-bottom: 8px; display: block;">
+                         @if(Auth::check() && (Auth::user()->status_identity === 'non-student' || (Auth::user()->status_identity === 'partner' && Auth::user()->resident_type === 'location')))
+                            Location
+                         @elseif(Auth::check() && Auth::user()->resident_type === 'non-resident')
+                            Name of Residence
+                         @elseif(Auth::check() && Auth::user()->resident_type === 'resident')
+                            Hall
+                         @else
+                            Hall / Residence / Location
+                         @endif
+                      </label>
+                      <div class="custom_select">
+                         <select required name="city_id" class="form-control" style="border-radius: 10px; border: 1px solid #ececec; padding: 12px 15px; font-size: 14px; height: auto;"></select>
+                      </div>
+                   </div>
                   <div class="col-md-12 mb-3">
                      <label style="font-weight: 600; color: #253D4E; font-size: 13px; margin-bottom: 8px; display: block;">Additional Notes (Optional)</label>
                      <textarea rows="4" placeholder="Specify room number or exact location instructions if necessary" name="notes" class="form-control" style="border-radius: 10px; border: 1px solid #ececec; padding: 12px 15px; font-size: 14px; color: #253D4E; min-height: 90px;"></textarea>
@@ -328,31 +330,44 @@
            }
        });
 
-       // Show State Data
+       // Show Hall or Location Data
        $(document).ready(function(){
            $('select[name="district_id"]').on('change', function(){
                var institution_id = $(this).val();
                if (institution_id) {
-                   $.ajax({
-                       url: "{{ url('/hall-get/ajax') }}/"+institution_id,
-                       type: "GET",
-                       dataType:"json",
-                       success:function(data){
-                           $('select[name="city_id"]').html('');
-                           var d =$('select[name="city_id"]').empty();
-                           $.each(data, function(key, value){
-                               var selected = '';
-                               @if(Auth::check() && Auth::user()->hall)
-                                   if (value.city == "{{ Auth::user()->hall }}") {
-                                       selected = 'selected';
-                                   }
-                               @endif
-                               $('select[name="city_id"]').append('<option value="'+ value.id + '" ' + selected + '>' + value.city + '</option>');
-                           });
-                       },
-                   });
-               } else {
-                   alert('danger');
+                     var isNonStudent = {{ (Auth::check() && Auth::user()->status_identity === 'non-student') ? 'true' : 'false' }};
+                     var isPartner = {{ (Auth::check() && Auth::user()->status_identity === 'partner') ? 'true' : 'false' }};
+                     var residentType = "{{ (Auth::check() && Auth::user()->resident_type) ? Auth::user()->resident_type : 'resident' }}";
+                     var isLocationType = isNonStudent || (isPartner && residentType === 'location');
+                     var ajaxUrl;
+                     if (isLocationType) {
+                         ajaxUrl = "{{ url('/location-get/ajax') }}/" + institution_id;
+                     } else if (isPartner) {
+                         if (residentType === 'resident' || residentType === 'non-resident') {
+                             ajaxUrl = "{{ url('/hall-get/ajax') }}/" + institution_id + "?type=" + residentType;
+                         } else {
+                             ajaxUrl = "{{ url('/hall-get/ajax') }}/" + institution_id;
+                         }
+                     } else {
+                         ajaxUrl = "{{ url('/hall-get/ajax') }}/" + institution_id + "?type=" + residentType;
+                     }
+
+                    $.ajax({
+                        url: ajaxUrl,
+                        type: "GET",
+                        dataType:"json",
+                        success:function(data){
+                            $('select[name="city_id"]').html('');
+                            var d = $('select[name="city_id"]').empty();
+                            var userSavedPlace = "{{ Auth::check() ? (Auth::user()->location ?? Auth::user()->hall) : '' }}";
+                            
+                            $.each(data, function(key, value){
+                                var placeName = isLocationType ? value.location_name : value.city;
+                                var selected = (userSavedPlace && userSavedPlace === placeName) ? 'selected' : '';
+                                $('select[name="city_id"]').append('<option value="'+ value.id + '" ' + selected + '>' + placeName + '</option>');
+                            });
+                        },
+                    });
                }
            });
        });

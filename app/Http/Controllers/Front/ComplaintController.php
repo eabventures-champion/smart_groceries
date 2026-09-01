@@ -24,13 +24,19 @@ class ComplaintController extends Controller
             'comment' => 'required|string',
         ]);
 
-        Complaint::create([
+        $complaint = Complaint::create([
             'user_id' => Auth::id(),
             'type' => $request->type,
             'subject' => $request->subject,
             'comment' => $request->comment,
             'status' => 'pending',
         ]);
+
+        // Notify all admins of the new complaint / suggestion
+        $admins = \App\Models\User::where('role', 'admin')->get();
+        foreach ($admins as $admin) {
+            $admin->notify(new \App\Notifications\AdminNewComplaintNotification($complaint));
+        }
 
         $notification = [
             'message' => 'Your request has been sent successfully!',

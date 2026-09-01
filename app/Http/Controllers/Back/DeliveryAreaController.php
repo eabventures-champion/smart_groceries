@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Back;
 
 use App\Models\DeliveryCity;
+use App\Models\DeliveryLocation;
 use Illuminate\Http\Request;
 use App\Models\DeliveryRegion;
 use App\Models\DeliveryDistrict;
@@ -140,10 +141,12 @@ class DeliveryAreaController extends Controller
 
 
 
-    /////////////// State CRUD ///////////////
+    /////////////// Hall / City CRUD ///////////////
     public function all_halls(){
         $city = DeliveryCity::latest()->get();
-        return view('back.admin.delivery.city.all_cities', compact('city'));
+        $residentCount = $city->where('residence_type', 'resident')->count();
+        $nonResidentCount = $city->where('residence_type', 'non-resident')->count();
+        return view('back.admin.delivery.city.all_cities', compact('city', 'residentCount', 'nonResidentCount'));
     } // End Method 
 
 
@@ -162,14 +165,15 @@ class DeliveryAreaController extends Controller
 
     public function store_hall(Request $request){ 
 
-        DeliveryCity::insert([ 
+        DeliveryCity::create([ 
             'region_id' => $request->region_id, 
             'district_id' => $request->district_id, 
             'city' => $request->city_name,
+            'residence_type' => $request->residence_type ?? 'resident',
         ]);
 
        $notification = array(
-            'message' => 'Hall Inserted Successfully',
+            'message' => 'Hall / Residence Inserted Successfully',
             'alert-type' => 'success'
         );
 
@@ -192,10 +196,11 @@ class DeliveryAreaController extends Controller
             'region_id' => $request->region_id, 
             'district_id' => $request->district_id, 
             'city' => $request->city_name,
+            'residence_type' => $request->residence_type ?? 'resident',
         ]);
 
        $notification = array(
-            'message' => 'Hall Updated Successfully',
+            'message' => 'Hall / Residence Updated Successfully',
             'alert-type' => 'success'
         );
 
@@ -215,4 +220,82 @@ class DeliveryAreaController extends Controller
 
         return redirect()->back()->with($notification); 
     }// End Method
+
+
+    /////////////// Location CRUD (for Non-Students) ///////////////
+
+    public function all_locations(){
+        $locations = DeliveryLocation::with(['region', 'district'])->latest()->get();
+        return view('back.admin.delivery.location.all_locations', compact('locations'));
+    } // End Method
+
+    public function add_location(){
+        $region = DeliveryRegion::orderBy('region_name', 'ASC')->get();
+        $district = DeliveryDistrict::orderBy('district_name', 'ASC')->get();
+
+        return view('back.admin.delivery.location.add_location', compact('region', 'district'));
+    } // End Method
+
+    public function store_location(Request $request){
+        $request->validate([
+            'region_id' => 'required',
+            'district_id' => 'required',
+            'location_name' => 'required',
+        ]);
+
+        DeliveryLocation::create([
+            'region_id' => $request->region_id,
+            'district_id' => $request->district_id,
+            'location_name' => $request->location_name,
+        ]);
+
+        $notification = array(
+            'message' => 'Location Inserted Successfully',
+            'alert-type' => 'success'
+        );
+
+        return redirect()->route('all.locations')->with($notification);
+    } // End Method
+
+    public function edit_location($id){
+        $region = DeliveryRegion::orderBy('region_name', 'ASC')->get();
+        $district = DeliveryDistrict::orderBy('district_name', 'ASC')->get();
+        $location = DeliveryLocation::findOrFail($id);
+
+        return view('back.admin.delivery.location.edit_location', compact('region', 'district', 'location'));
+    } // End Method
+
+    public function update_location(Request $request){
+        $location_id = $request->id;
+
+        $request->validate([
+            'region_id' => 'required',
+            'district_id' => 'required',
+            'location_name' => 'required',
+        ]);
+
+        DeliveryLocation::findOrFail($location_id)->update([
+            'region_id' => $request->region_id,
+            'district_id' => $request->district_id,
+            'location_name' => $request->location_name,
+        ]);
+
+        $notification = array(
+            'message' => 'Location Updated Successfully',
+            'alert-type' => 'success'
+        );
+
+        return redirect()->route('all.locations')->with($notification);
+    } // End Method
+
+    public function delete_location($id){
+        DeliveryLocation::findOrFail($id)->delete();
+
+        $notification = array(
+            'message' => 'Location Deleted Successfully',
+            'alert-type' => 'success'
+        );
+
+        return redirect()->back()->with($notification);
+    } // End Method
 }

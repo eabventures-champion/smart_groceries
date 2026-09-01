@@ -431,7 +431,7 @@
                                        @if($isPartner)
                                           Welcome back, Partner
                                        @elseif($user->status_identity === 'non-student')
-                                          Welcome back
+                                          Welcome back, Non-Student
                                        @elseif($isCompleted)
                                           Welcome back, Alumni
                                        @else
@@ -452,18 +452,39 @@
                                        </div>
                                     @endif
 
-                                    <div style="margin-top: 10px;">
-                                       @if($isPartner)
-                                          <span class="status-pill partner-pill" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.4); font-weight: 700; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); font-size: 13px; padding: 7px 18px;">
-                                             <i class="fa-solid fa-handshake" style="margin-right: 6px;"></i> Verified Partner Institution
-                                          </span>
-                                       @elseif($isCompleted)
-                                          <span class="status-pill">🎓 Alumni &mdash; Completed</span>
-                                       @elseif($isExisting)
-                                          <span class="status-pill">🎓 Active Student</span>
-                                       @else
-                                          <span class="status-pill">👤 Member</span>
-                                       @endif
+                                    <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                                        @if($isPartner)
+                                           <span class="status-pill partner-pill" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.4); font-weight: 700; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); font-size: 13px; padding: 7px 18px;">
+                                              <i class="fa-solid fa-handshake" style="margin-right: 6px;"></i> Verified Partner Institution
+                                           </span>
+                                           @if(!empty($user->institution))
+                                           <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
+                                              🏫 {{ $user->institution }}
+                                           </span>
+                                           @endif
+                                        @elseif($user->status_identity === 'non-student')
+                                           <span class="status-pill" style="background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.35); color: #ffffff; font-weight: 600;">
+                                              <i class="fa-solid fa-user me-1"></i> Non-Student
+                                           </span>
+                                        @else
+                                           @if($isCompleted)
+                                              <span class="status-pill">🎓 Alumni &mdash; Completed</span>
+                                           @elseif($isExisting)
+                                              <span class="status-pill">🎓 Active Student</span>
+                                           @else
+                                              <span class="status-pill">👤 Member</span>
+                                           @endif
+
+                                           @if($user->resident_type === 'resident')
+                                              <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
+                                                 🏢 Resident Student
+                                              </span>
+                                           @elseif($user->resident_type === 'non-resident')
+                                              <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
+                                                 🏡 Non-Resident Student
+                                              </span>
+                                           @endif
+                                        @endif
                                     </div>
                                  </div>
 
@@ -497,6 +518,15 @@
                                  </span>
                               </div>
                            </div>
+                           @if(!empty($user->institution))
+                           <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 14px 18px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; border-left: 4px solid #0284c7;">
+                              <span style="font-size: 24px;">🏫</span>
+                              <div>
+                                 <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 700;">Partner Institution</div>
+                                 <div style="font-size: 15px; font-weight: 800; color: #0f172a;">{{ $user->institution }}</div>
+                              </div>
+                           </div>
+                           @endif
                            @if($user->referral_code)
                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0;">
                               <div>
@@ -517,13 +547,29 @@
                            <div class="premium-card-title">
                               <i class="fa-solid fa-graduation-cap" style="color: #3bb77e;"></i> Academic Information
                            </div>
-                           @if($user->institution)
-                           <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding: 12px 16px; background: #f0fdf4; border-radius: 12px; border-left: 4px solid #16a34a;">
-                              <span style="font-size: 20px;">🏫</span>
-                              <div>
-                                 <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; font-weight: 700;">Institution</div>
-                                 <div style="font-size: 14.5px; font-weight: 700; color: #253D4E;">{{ $user->institution }}</div>
+                           @if($user->institution || $user->hall)
+                           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px;">
+                              @if($user->institution)
+                              <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #f0fdf4; border-radius: 12px; border-left: 4px solid #16a34a;">
+                                 <span style="font-size: 20px;">🏫</span>
+                                 <div>
+                                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; font-weight: 700;">Institution</div>
+                                    <div style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $user->institution }}</div>
+                                 </div>
                               </div>
+                              @endif
+
+                              @if($user->hall)
+                              <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #f8fafc; border-radius: 12px; border-left: 4px solid #0284c7;">
+                                 <span style="font-size: 20px;">{{ $user->resident_type === 'non-resident' ? '🏡' : '🏢' }}</span>
+                                 <div>
+                                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; font-weight: 700;">
+                                       {{ $user->resident_type === 'non-resident' ? 'Residence / Hostel' : 'Hall of Residence' }}
+                                    </div>
+                                    <div style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $user->hall }}</div>
+                                 </div>
+                              </div>
+                              @endif
                            </div>
                            @endif
                            <div class="academic-row">
@@ -582,6 +628,35 @@
                                  </div>
                               </div>
                            @endif
+                        </div>
+                        @endif
+
+                        {{-- ═══ NON-STUDENT LOCATION INFO CARD ═══ --}}
+                        @if($user->status_identity === 'non-student' && ($user->institution || $user->location || $user->hall))
+                        <div class="premium-dashboard-card">
+                           <div class="premium-card-title">
+                              <i class="fa-solid fa-location-dot" style="color: #3bb77e;"></i> Delivery Location Details
+                           </div>
+                           <div style="display: flex; flex-direction: column; gap: 12px;">
+                              @if($user->institution)
+                              <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #f0fdf4; border-radius: 12px; border-left: 4px solid #16a34a;">
+                                 <span style="font-size: 20px;">🏫</span>
+                                 <div>
+                                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; font-weight: 700;">Institution</div>
+                                    <div style="font-size: 14.5px; font-weight: 700; color: #253D4E;">{{ $user->institution }}</div>
+                                 </div>
+                              </div>
+                              @endif
+                              @if($user->location || $user->hall)
+                              <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #f8fafc; border-radius: 12px; border-left: 4px solid #3b82f6;">
+                                 <span style="font-size: 20px;">📍</span>
+                                 <div>
+                                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; font-weight: 700;">Delivery Location / Office</div>
+                                    <div style="font-size: 14.5px; font-weight: 700; color: #253D4E;">{{ $user->location ?? $user->hall }}</div>
+                                 </div>
+                              </div>
+                              @endif
+                           </div>
                         </div>
                         @endif
 
@@ -672,55 +747,5 @@
       </div>
    </div>
 </div>
-
-@if(Auth::check() && Auth::user()->status_identity === 'student' && empty(Auth::user()->hall))
-<!-- Setup Residence Modal -->
-<div class="modal fade" id="setupResidenceModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="setupResidenceModalLabel" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content" style="border-radius: 24px; border: none; overflow: hidden; background: #ffffff; box-shadow: 0 20px 60px rgba(59, 183, 126, 0.15);">
-         <form action="{{ route('user.setup_residence') }}" method="POST">
-            @csrf
-            <div style="padding: 40px 30px; text-align: center;">
-               <div style="font-size: 50px; margin-bottom: 20px;">🏡</div>
-               <h3 id="setupResidenceModalLabel" style="font-family: 'Outfit', sans-serif; font-weight: 800; color: #253D4E; margin-bottom: 12px;">Complete Your Profile</h3>
-               <p style="font-size: 14px; color: #7E7E7E; line-height: 1.6; margin-bottom: 25px;">
-                  Please provide your campus residence details to enable delivery.
-               </p>
-
-               @if(Auth::user()->resident_type === 'resident')
-                  <!-- Select Hall -->
-                  <div class="form-group mb-4" style="text-align: left;">
-                     <label class="form-label-sm" style="font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 8px; display: block;">Select Your Hall</label>
-                     <select name="hall" class="form-select" required style="height: 50px; border-radius: 12px; border: 1px solid #ced4da; font-size: 14px; padding: 0 15px; width: 100%;">
-                        <option value="" disabled selected>-- Select Hall --</option>
-                        @foreach($halls as $hall)
-                           <option value="{{ $hall->city }}">{{ $hall->city }}</option>
-                        @endforeach
-                     </select>
-                  </div>
-               @else
-                  <!-- Enter Residence Name -->
-                  <div class="form-group mb-4" style="text-align: left;">
-                     <label class="form-label-sm" style="font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 8px; display: block;">Name of Residence</label>
-                     <input required class="form-control" name="residence_name" type="text" placeholder="Enter off-campus residence or hostel name" style="height: 50px; border-radius: 12px; border: 1px solid #ced4da; font-size: 14px; padding: 0 15px; width: 100%;" />
-                  </div>
-               @endif
-
-               <button type="submit" class="btn btn-default hover-up" style="background-color: #3BB77E; border-color: #3BB77E; color: white; padding: 12px 40px; border-radius: 12px; font-weight: 700; width: 100%; font-size: 14px;">
-                  Save & Continue
-               </button>
-            </div>
-         </form>
-      </div>
-   </div>
-</div>
-
-<script type="text/javascript">
-   document.addEventListener("DOMContentLoaded", function() {
-      var setupModal = new bootstrap.Modal(document.getElementById('setupResidenceModal'));
-      setupModal.show();
-   });
-</script>
-@endif
 
 @endsection

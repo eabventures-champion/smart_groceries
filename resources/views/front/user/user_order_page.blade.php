@@ -118,14 +118,16 @@
     }
     .orders-table .invoice-cell {
         font-family: 'SFMono-Regular', 'Fira Code', 'Fira Mono', 'Roboto Mono', monospace;
-        font-size: 12.5px;
-        color: #64748b;
-        background: #f7f8fa;
-        padding: 5px 10px;
+        font-size: 11.5px;
+        color: #475569;
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        padding: 2px 8px;
         border-radius: 6px;
         display: inline-block;
-        font-weight: 500;
+        font-weight: 600;
         letter-spacing: 0.3px;
+        margin-top: 4px;
     }
     .orders-table .time-cell {
         font-size: 13px;
@@ -424,7 +426,6 @@
                                                 <th>S/N</th>
                                                 <th>Order Placed</th>
                                                 <th>Total</th>
-                                                <th>Invoice</th>
                                                 <th>Status</th>
                                                 <th>Est. Delivery Date</th>
                                                 <th>Order Delivered</th>
@@ -435,9 +436,11 @@
                                             @foreach($orders as $key => $order)
                                             <tr>
                                                 <td class="sn-cell">{{ $key + 1 }}</td>
-                                                <td class="date-cell">{{ $order->created_at->format('d M Y, h:i A') }}</td>
+                                                <td class="date-cell">
+                                                    <div>{{ $order->created_at->format('d M Y, h:i A') }}</div>
+                                                    <div><span class="invoice-cell">#{{ $order->invoice_no }}</span></div>
+                                                </td>
                                                 <td class="amount-cell">Gh {{ number_format($order->amount, 2) }}</td>
-                                                <td><span class="invoice-cell">{{ $order->invoice_no }}</span></td>
                                                 <td>
                                                     @if($order->status == 'queued')
                                                         <span class="status-badge status-queued"><span class="badge-dot"></span>Queued</span>

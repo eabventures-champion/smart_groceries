@@ -16,10 +16,15 @@ $returnOrdersCount = \App\Models\Order::where('user_id', $userId)->where('return
          <h6 class="sidebar-user-name">{{ $user->name }}</h6>
          <span class="sidebar-user-email">{{ $user->email }}</span>
          @if($user->status_identity === 'partner')
-         <div class="mt-2">
+         <div class="mt-2" style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
             <span class="badge" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; font-size: 10px; font-weight: 700; padding: 4px 12px; border-radius: 20px; letter-spacing: 0.5px; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);">
                <i class="fa-solid fa-handshake me-1"></i> Partner Institution
             </span>
+            @if(!empty($user->institution))
+            <span class="badge" style="background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 12px;">
+               <i class="fa-solid fa-building-columns me-1"></i> {{ $user->institution }}
+            </span>
+            @endif
          </div>
          @endif
       </div>

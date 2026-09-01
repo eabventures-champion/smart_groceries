@@ -62,7 +62,7 @@ Order Tracking Page
                    <div style="color: #7e7e7e; font-size: 13px; margin-top: 5px; line-height: 1.5; font-weight: 600;">
                        <span style="color: #253D4E; font-weight: 700;">{{ $track->name }}</span> <br>
                        <i class="fa fa-phone" style="color: #3BB77E; margin-right: 5px;"></i> {{ $track->phone }} <br> 
-                       {{ $track->region->region_name }} / {{ $track->district->district_name }} / {{ $track->city->city }}
+                       {{ $track->region->region_name ?? '' }} / {{ $track->district->district_name ?? '' }} / {{ $track->delivery_place_name }}
                    </div>   
                </div>
                <div class="col-12 col-md-3 mb-15 mb-md-0"> 

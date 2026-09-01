@@ -54,6 +54,10 @@
                               <span class="badge bg-success text-white" style="font-size: 11px; font-weight: 500;">
                                  <i class="fa fa-user-graduate me-1"></i> Student
                               </span>
+                           @elseif($item->status_identity === 'non-student')
+                              <span class="badge bg-warning text-dark" style="font-size: 11px; font-weight: 500;">
+                                 <i class="fa fa-user me-1"></i> Non-Student
+                              </span>
                            @endif
 
                            @if($instName)

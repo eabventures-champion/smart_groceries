@@ -198,8 +198,8 @@
                                  <span class="od-value">{{ $order->district->district_name }}</span>
                               </div>
                               <div class="od-info-row">
-                                 <span class="od-label">Hall</span>
-                                 <span class="od-value">{{ $order->city->city }}</span>
+                                 <span class="od-label">{{ $order->delivery_place_type }}</span>
+                                 <span class="od-value">{{ $order->delivery_place_name }}</span>
                               </div>
                               <div class="od-info-row">
                                  <span class="od-label">Order Date</span>

@@ -21,11 +21,76 @@ $(function() {
 			}, 600), !1
 		})
 	}), $(function() {
-		for (var e = window.location, o = $(".metismenu li a").filter(function() {
-				return this.href == e
-			}).addClass("").parent().addClass("mm-active"); o.is("li");) o = o.parent("").addClass("mm-show").parent("").addClass("mm-active")
-	}), $(function() {
-		$("#menu").metisMenu()
+		$("#menu").metisMenu();
+
+		var currentUrl = window.location.href.split(/[?#]/)[0].replace(/\/+$/, "");
+		var currentPath = window.location.pathname.replace(/\/+$/, "");
+		var matchedLink = null;
+
+		// 1. Exact URL match
+		$(".metismenu li a").each(function() {
+			var linkUrl = this.href.split(/[?#]/)[0].replace(/\/+$/, "");
+			if (linkUrl && linkUrl === currentUrl) {
+				matchedLink = $(this);
+				return false;
+			}
+		});
+
+		// 2. Sub-path / Resource prefix match if exact match not found (e.g. edit, add pages)
+		if (!matchedLink || !matchedLink.length) {
+			var bestLength = 0;
+			$(".metismenu li a").each(function() {
+				var linkPath = this.pathname.replace(/\/+$/, "");
+				if (linkPath && linkPath !== "" && linkPath !== "/" && linkPath !== "/admin/dashboard" && linkPath !== "/expert/dashboard") {
+					if (currentPath.indexOf(linkPath) === 0 && linkPath.length > bestLength) {
+						matchedLink = $(this);
+						bestLength = linkPath.length;
+					}
+				}
+			});
+		}
+
+		// 3. Action prefix fallback (e.g., /admin/add-location matches /admin/locations)
+		if (!matchedLink || !matchedLink.length) {
+			var pathSegment = currentPath.split("/").pop();
+			if (pathSegment) {
+				var baseKeyword = pathSegment.replace(/^(all|add|edit|delete|store|update)[-_.]/, "").replace(/[-_].*$/, "");
+				if (baseKeyword && baseKeyword.length >= 3) {
+					$(".metismenu li a").each(function() {
+						if (this.pathname.toLowerCase().indexOf(baseKeyword.toLowerCase()) !== -1) {
+							matchedLink = $(this);
+							return false;
+						}
+					});
+				}
+			}
+		}
+
+		if (matchedLink && matchedLink.length) {
+			matchedLink.addClass("active").parent("li").addClass("mm-active");
+
+			var parentsLi = matchedLink.parents(".metismenu li");
+			parentsLi.addClass("mm-active");
+			parentsLi.children("a.has-arrow").attr("aria-expanded", "true").addClass("active");
+
+			var parentsUl = matchedLink.parents(".metismenu ul");
+			parentsUl.addClass("mm-show mm-collapse").attr("aria-expanded", "true");
+
+			// Scroll active menu into view within simplebar container
+			setTimeout(function() {
+				var container = document.querySelector(".sidebar-wrapper .simplebar-content-wrapper") || document.querySelector(".sidebar-wrapper");
+				if (container) {
+					var topPos = matchedLink.offset().top;
+					var containerTop = $(container).offset().top;
+					var scrollOffset = topPos - containerTop + container.scrollTop - 150;
+					if (scrollOffset > 100 || scrollOffset < 0) {
+						$(container).animate({
+							scrollTop: Math.max(0, scrollOffset)
+						}, 300);
+					}
+				}
+			}, 150);
+		}
 	}), $(".chat-toggle-btn").on("click", function() {
 		$(".chat-wrapper").toggleClass("chat-toggled")
 	}), $(".chat-toggle-btn-mobile").on("click", function() {

@@ -51,10 +51,21 @@
                         </div>
                         <div class="row mb-3">
                            <div class="col-sm-3">
-                              <h6 class="mb-0">Hall Name</h6>
+                              <h6 class="mb-0">Residence Type</h6>
                            </div>
                            <div class="form-group col-sm-9 text-secondary">
-                              <input type="text" name="city_name" class="form-control"   />
+                              <select name="residence_type" class="form-select mb-3" aria-label="Default select example">
+                                 <option value="resident" selected>Resident (On-Campus Hall)</option>
+                                 <option value="non-resident">Non-Resident (Off-Campus / Hostel / Residence)</option>
+                              </select>
+                           </div>
+                        </div>
+                        <div class="row mb-3">
+                           <div class="col-sm-3">
+                              <h6 class="mb-0">Hall / Residence Name</h6>
+                           </div>
+                           <div class="form-group col-sm-9 text-secondary">
+                              <input type="text" name="city_name" class="form-control" placeholder="e.g. Legon Hall or Evandy Hostel" />
                            </div>
                         </div>
                         <div class="row">

@@ -57,10 +57,15 @@
                            </p>
                            
                            <!-- Status Badge -->
-                           <div class="mb-2">
-                              @if($user->status_identity === 'partner')
-                                 <span class="badge bg-primary p-2" style="font-size: 13px;"><i class="fa fa-handshake"></i> Partner Institution</span>
-                              @elseif($isStudent)
+                            <div class="mb-2">
+                               @if($user->status_identity === 'partner')
+                                  <span class="badge bg-primary p-2" style="font-size: 13px;"><i class="fa fa-handshake"></i> Partner Institution</span>
+                                  @if(!empty($user->institution))
+                                     <div class="mt-2">
+                                        <span class="badge bg-light text-primary border" style="font-size: 12px;"><i class="fa fa-building-columns"></i> {{ $user->institution }}</span>
+                                     </div>
+                                  @endif
+                               @elseif($isStudent)
                                  @if($isCompleted)
                                     <span class="badge bg-info p-2" style="font-size: 13px;"><i class="fa fa-graduation-cap"></i> Alumni</span>
                                  @else
@@ -353,9 +358,83 @@
                               @endif
                            </div>
                         </div>
-                     </div>
-                  </div>
-               @endif
+                      </div>
+                   </div>
+                @elseif($user->status_identity === 'non-student')
+                   <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px; border-left: 5px solid #0284c7 !important;">
+                      <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                         <h5 class="mb-0 font-weight-bold" style="color: #0284c7;"><i class="fa fa-map-marker-alt me-2 text-primary"></i> Institution & Location Information</h5>
+                      </div>
+                      <div class="card-body">
+                         @if($user->student_id)
+                         <div class="row mb-3">
+                            <div class="col-sm-3">
+                               <h6 class="mb-0 font-weight-semibold text-muted">Non-Student ID</h6>
+                            </div>
+                            <div class="col-sm-9">
+                               <span class="badge bg-light text-dark font-monospace border px-3 py-2" style="font-size: 13px; letter-spacing: 0.5px;">
+                                  🪪 {{ $user->student_id }}
+                               </span>
+                            </div>
+                         </div>
+                         @endif
+                         <div class="row mb-3">
+                            <div class="col-sm-3">
+                               <h6 class="mb-0 font-weight-semibold text-muted">Institution</h6>
+                            </div>
+                            <div class="col-sm-9 text-secondary font-weight-bold">
+                               {{ $user->institution ?? 'N/A' }}
+                            </div>
+                         </div>
+                         <div class="row mb-3">
+                            <div class="col-sm-3">
+                               <h6 class="mb-0 font-weight-semibold text-muted">Delivery Location</h6>
+                            </div>
+                            <div class="col-sm-9 text-secondary font-weight-bold">
+                               {{ $user->location ?? $user->hall ?? 'Not Provided' }}
+                            </div>
+                         </div>
+                      </div>
+                   </div>
+                @elseif($user->status_identity === 'partner')
+                   <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px; border-left: 5px solid #0284c7 !important;">
+                      <div class="card-header bg-transparent border-0 pt-3 pb-0">
+                         <h5 class="mb-0 font-weight-bold" style="color: #0284c7;"><i class="fa fa-handshake me-2 text-primary"></i> Partner & Institution Information</h5>
+                      </div>
+                      <div class="card-body">
+                         <div class="row mb-3">
+                            <div class="col-sm-3">
+                               <h6 class="mb-0 font-weight-semibold text-muted">Partner Status</h6>
+                            </div>
+                            <div class="col-sm-9">
+                               <span class="badge bg-primary px-3 py-2" style="font-size: 13px;">
+                                  <i class="fa fa-handshake me-1"></i> Verified Partner Institution
+                               </span>
+                            </div>
+                         </div>
+                         <div class="row mb-3">
+                            <div class="col-sm-3">
+                               <h6 class="mb-0 font-weight-semibold text-muted">Institution</h6>
+                            </div>
+                            <div class="col-sm-9 text-secondary font-weight-bold" style="font-size: 15px;">
+                               {{ $user->institution ?? 'Not Assigned' }}
+                            </div>
+                         </div>
+                         @if($user->referral_code)
+                         <div class="row mb-3">
+                            <div class="col-sm-3">
+                               <h6 class="mb-0 font-weight-semibold text-muted">Partner Referral Code</h6>
+                            </div>
+                            <div class="col-sm-9">
+                               <span class="badge bg-light text-dark font-monospace border px-3 py-2" style="font-size: 13px; letter-spacing: 0.5px;">
+                                  👑 {{ $user->referral_code }}
+                               </span>
+                            </div>
+                         </div>
+                         @endif
+                      </div>
+                   </div>
+                @endif
 
                <!-- 3. Order Statistics -->
                <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">

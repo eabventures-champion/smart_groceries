@@ -193,6 +193,31 @@ class User extends Authenticatable
     }
 
     /**
+     * Generate a unique non-student ID.
+     * Non-students: SG-NST-{year}-{5digits}
+     */
+    public static function generateNonStudentId($year = null)
+    {
+        $year = $year ?? (int) date('Y');
+        $prefix = 'SG-NST';
+
+        // Count existing non-students with same prefix and year for sequential numbering
+        $count = self::where('student_id', 'LIKE', $prefix . '-' . $year . '-%')->count();
+        $sequence = str_pad($count + 1, 5, '0', STR_PAD_LEFT);
+
+        $code = $prefix . '-' . $year . '-' . $sequence;
+
+        // Ensure uniqueness
+        while (self::where('student_id', $code)->exists()) {
+            $count++;
+            $sequence = str_pad($count + 1, 5, '0', STR_PAD_LEFT);
+            $code = $prefix . '-' . $year . '-' . $sequence;
+        }
+
+        return $code;
+    }
+
+    /**
      * Generate a unique student ID.
      * Existing students: SG-STU-{admissionYear}-{5digits}
      * Completed students: SG-ALM-{admissionYear}-{5digits}
@@ -219,11 +244,20 @@ class User extends Authenticatable
     }
 
     /**
-     * Refresh student ID prefix when status changes (STU ↔ ALM).
+     * Refresh student / user ID prefix when status changes or ensure ID exists.
      * Called on dashboard load to keep IDs in sync.
      */
     public function refreshStudentId(): void
     {
+        if ($this->status_identity === 'non-student') {
+            if (!$this->student_id) {
+                $year = $this->created_at ? (int)$this->created_at->format('Y') : (int)date('Y');
+                $this->student_id = self::generateNonStudentId($year);
+                $this->save();
+            }
+            return;
+        }
+
         if (!$this->student_id || !$this->year_of_completion) {
             return;
         }

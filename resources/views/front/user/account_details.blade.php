@@ -37,9 +37,16 @@
                               <h5 class="account-avatar-name">{{ $userData->name }}</h5>
                               <span class="account-avatar-email">{{ $userData->email }}</span>
                                @if($userData->status_identity === 'partner')
-                               <span class="account-member-badge" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-weight: 700; padding: 5px 14px; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);">
-                                  <i class="fa-solid fa-handshake" style="margin-right: 4px;"></i> Verified Partner Institution
-                               </span>
+                               <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px;">
+                                  <span class="account-member-badge" style="background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color: #fff; border: none; font-weight: 700; padding: 5px 14px; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);">
+                                     <i class="fa-solid fa-handshake" style="margin-right: 4px;"></i> Verified Partner Institution
+                                  </span>
+                                  @if(!empty($userData->institution))
+                                  <span class="account-member-badge" style="background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; font-weight: 700; padding: 5px 12px;">
+                                     <i class="fa-solid fa-building-columns" style="margin-right: 4px;"></i> {{ $userData->institution }}
+                                  </span>
+                                  @endif
+                               </div>
                                @else
                                <span class="account-member-badge">
                                   <i class="fi-rs-check-circle" style="margin-right: 4px;"></i> Verified Member
@@ -131,7 +138,7 @@
                                         @if(count($halls) > 0)
                                            <option value="" disabled {{ empty($userData->hall) ? 'selected' : '' }}>-- Select Hall --</option>
                                            @foreach($halls as $hall)
-                                              <option value="{{ $hall->city }}" {{ $userData->hall == $hall->city ? 'selected' : '' }}>
+                                              <option value="{{ $hall->city }}" {{ ($userData->resident_type == 'resident' && $userData->hall == $hall->city) ? 'selected' : '' }}>
                                                  {{ $hall->city }}
                                               </option>
                                            @endforeach
@@ -141,12 +148,148 @@
                                      </select>
                                   </div>
                                </div>
-                               <!-- Residence Name (Non-Resident) -->
-                               <div class="form-group col-md-12" id="residence-text-wrapper" style="display: none;">
+                               <!-- Residence Select (Non-Resident) -->
+                               <div class="form-group col-md-12" id="residence-select-wrapper" style="display: none;">
                                   <label class="account-label">Name of Residence <span class="account-required">*</span></label>
                                   <div class="account-input-wrap">
                                      <span class="account-input-icon"><i class="fi fi-rs-home"></i></span>
-                                     <input class="account-input" name="residence_name" id="account_residence_name" type="text" value="{{ $userData->resident_type == 'non-resident' ? $userData->hall : '' }}" placeholder="Enter name of residence" style="padding-left: 45px !important;" />
+                                     <select name="residence_name" id="account_residence_name" class="account-input" style="padding-left: 45px !important;">
+                                        @if(count($residences) > 0)
+                                           <option value="" disabled {{ empty($userData->hall) ? 'selected' : '' }}>-- Select Residence --</option>
+                                           @foreach($residences as $res)
+                                              <option value="{{ $res->city }}" {{ ($userData->resident_type == 'non-resident' && $userData->hall == $res->city) ? 'selected' : '' }}>
+                                                 {{ $res->city }}
+                                              </option>
+                                           @endforeach
+                                        @else
+                                           <option value="" disabled selected>No residences available for this institution</option>
+                                        @endif
+                                     </select>
+                                  </div>
+                               </div>
+                            </div>
+                            @endif
+
+                            @if($userData->status_identity === 'non-student')
+                            <div class="row">
+                               <div class="form-group col-md-6">
+                                  <label class="account-label">Institution <span class="account-required">*</span></label>
+                                  <div class="account-input-wrap">
+                                     <span class="account-input-icon"><i class="fi fi-rs-graduation-cap"></i></span>
+                                     <select name="institution" id="account_non_student_institution" class="account-input" style="padding-left: 45px !important;" required>
+                                        <option value="" disabled>-- Select Institution --</option>
+                                        @foreach($institutions as $inst)
+                                           <option value="{{ $inst->district_name }}" data-id="{{ $inst->id }}" {{ $userData->institution == $inst->district_name ? 'selected' : '' }}>
+                                              {{ $inst->district_name }}
+                                           </option>
+                                        @endforeach
+                                     </select>
+                                  </div>
+                               </div>
+                               <div class="form-group col-md-6">
+                                  <label class="account-label">Location (Non-Student) <span class="account-required">*</span></label>
+                                  <div class="account-input-wrap">
+                                     <span class="account-input-icon"><i class="fi fi-rs-marker"></i></span>
+                                     <select name="location" id="account_location" class="account-input" style="padding-left: 45px !important;" required>
+                                        @if(isset($locations) && count($locations) > 0)
+                                           <option value="" disabled {{ empty($userData->location ?? $userData->hall) ? 'selected' : '' }}>-- Select Location --</option>
+                                           @foreach($locations as $loc)
+                                              <option value="{{ $loc->location_name }}" {{ ($userData->location ?? $userData->hall) == $loc->location_name ? 'selected' : '' }}>
+                                                 {{ $loc->location_name }}
+                                              </option>
+                                           @endforeach
+                                        @else
+                                           <option value="" disabled selected>No locations available for this institution</option>
+                                        @endif
+                                     </select>
+                                  </div>
+                               </div>
+                            </div>
+                            @endif
+
+                            @if($userData->status_identity === 'partner')
+                            <div class="row">
+                               <div class="form-group col-md-6">
+                                  <label class="account-label">Partner Institution <span class="account-required">*</span></label>
+                                  <div class="account-input-wrap">
+                                     <span class="account-input-icon"><i class="fi fi-rs-graduation-cap"></i></span>
+                                     <select name="institution" id="account_partner_institution" class="account-input" style="padding-left: 45px !important;" required>
+                                        <option value="" disabled>-- Select Institution --</option>
+                                        @foreach($institutions as $inst)
+                                           <option value="{{ $inst->district_name }}" data-id="{{ $inst->id }}" {{ $userData->institution == $inst->district_name ? 'selected' : '' }}>
+                                              {{ $inst->district_name }}
+                                           </option>
+                                        @endforeach
+                                     </select>
+                                  </div>
+                               </div>
+                               <div class="form-group col-md-6">
+                                  <label class="account-label">Location Type <span class="account-required">*</span></label>
+                                  <div class="account-input-wrap">
+                                     <span class="account-input-icon"><i class="fi fi-rs-marker"></i></span>
+                                     <select name="resident_type" id="account_partner_resident_type" class="account-input" style="padding-left: 45px !important;" required>
+                                        <option value="" disabled {{ empty($userData->resident_type) ? 'selected' : '' }}>-- Select Location Type --</option>
+                                        <option value="resident" {{ $userData->resident_type == 'resident' ? 'selected' : '' }}>Resident (On-Campus Hall)</option>
+                                        <option value="non-resident" {{ $userData->resident_type == 'non-resident' ? 'selected' : '' }}>Non-Resident (Off-Campus / Hostel / Residence)</option>
+                                        <option value="location" {{ $userData->resident_type == 'location' ? 'selected' : '' }}>Location for Non-Students</option>
+                                     </select>
+                                  </div>
+                               </div>
+                               <!-- Hall Select (Resident) -->
+                               <div class="form-group col-md-12" id="partner-hall-select-wrapper" style="display: none;">
+                                  <label class="account-label">Residence Hall <span class="account-required">*</span></label>
+                                  <div class="account-input-wrap">
+                                     <span class="account-input-icon"><i class="fi fi-rs-building"></i></span>
+                                     <select name="hall" id="account_partner_hall" class="account-input" style="padding-left: 45px !important;">
+                                        @if(count($halls) > 0)
+                                           <option value="" disabled {{ empty($userData->hall) ? 'selected' : '' }}>-- Select Hall --</option>
+                                           @foreach($halls as $hall)
+                                              <option value="{{ $hall->city }}" {{ ($userData->resident_type == 'resident' && $userData->hall == $hall->city) ? 'selected' : '' }}>
+                                                 {{ $hall->city }}
+                                              </option>
+                                           @endforeach
+                                        @else
+                                           <option value="" disabled selected>No halls available for this institution</option>
+                                        @endif
+                                     </select>
+                                  </div>
+                               </div>
+                               <!-- Residence Select (Non-Resident) -->
+                               <div class="form-group col-md-12" id="partner-residence-select-wrapper" style="display: none;">
+                                  <label class="account-label">Name of Residence <span class="account-required">*</span></label>
+                                  <div class="account-input-wrap">
+                                     <span class="account-input-icon"><i class="fi fi-rs-home"></i></span>
+                                     <select name="residence_name" id="account_partner_residence_name" class="account-input" style="padding-left: 45px !important;">
+                                        @if(count($residences) > 0)
+                                           <option value="" disabled {{ empty($userData->hall) ? 'selected' : '' }}>-- Select Residence --</option>
+                                           @foreach($residences as $res)
+                                              <option value="{{ $res->city }}" {{ ($userData->resident_type == 'non-resident' && $userData->hall == $res->city) ? 'selected' : '' }}>
+                                                 {{ $res->city }}
+                                              </option>
+                                           @endforeach
+                                        @else
+                                           <option value="" disabled selected>No residences available for this institution</option>
+                                        @endif
+                                     </select>
+                                  </div>
+                               </div>
+                               <!-- Location Select (Non-Student Location) -->
+                               <div class="form-group col-md-12" id="partner-location-select-wrapper" style="display: none;">
+                                  <label class="account-label">Location (Non-Student) <span class="account-required">*</span></label>
+                                  <div class="account-input-wrap">
+                                     <span class="account-input-icon"><i class="fi fi-rs-marker"></i></span>
+                                     <select name="location" id="account_partner_location" class="account-input" style="padding-left: 45px !important;">
+                                        @if(isset($locations) && count($locations) > 0)
+                                           <option value="" disabled {{ empty($userData->location ?? $userData->hall) ? 'selected' : '' }}>-- Select Location --</option>
+                                           @foreach($locations as $loc)
+                                              <option value="{{ $loc->location_name }}" {{ ($userData->location ?? $userData->hall) == $loc->location_name ? 'selected' : '' }}>
+                                                 {{ $loc->location_name }}
+                                              </option>
+                                           @endforeach
+                                        @else
+                                           <option value="" disabled selected>No locations available for this institution</option>
+                                        @endif
+                                     </select>
                                   </div>
                                </div>
                             </div>
@@ -426,55 +569,141 @@
            reader.readAsDataURL(e.target.files['0']);
        });
 
-       $('select[name="institution"]').on('change', function() {
-           var district_id = $(this).find(':selected').data('id');
-           if (district_id) {
-               $.ajax({
-                   url: "{{ url('/hall-get/ajax') }}/" + district_id,
-                   type: "GET",
-                   dataType: "json",
-                   success: function(data) {
-                       var hallSelect = $('select[name="hall"]');
-                       if (data.length > 0) {
-                           hallSelect.html('<option value="" disabled selected>-- Select Hall --</option>');
-                           $.each(data, function(key, value) {
-                               hallSelect.append('<option value="' + value.city + '">' + value.city + '</option>');
-                           });
-                       } else {
-                           hallSelect.html('<option value="" disabled selected>No halls available for this institution</option>');
-                       }
-                   },
-                   error: function() {
-                       $('select[name="hall"]').html('<option value="" disabled selected>No halls available for this institution</option>');
-                   }
-               });
-           } else {
-               $('select[name="hall"]').html('<option value="" disabled selected>-- Select Hall --</option>');
-           }
-       });
+         $('select[name="institution"]').on('change', function() {
+             var district_id = $(this).find(':selected').data('id');
+             if (district_id) {
+                 if ($('#account_hall, #account_partner_hall').length) {
+                     $.ajax({
+                         url: "{{ url('/hall-get/ajax') }}/" + district_id + "?type=resident",
+                         type: "GET",
+                         dataType: "json",
+                         success: function(data) {
+                             var hallSelect = $('#account_hall, #account_partner_hall');
+                             if (data.length > 0) {
+                                 hallSelect.html('<option value="" disabled selected>-- Select Hall --</option>');
+                                 $.each(data, function(key, value) {
+                                     hallSelect.append('<option value="' + value.city + '">' + value.city + '</option>');
+                                 });
+                             } else {
+                                 hallSelect.html('<option value="" disabled selected>No halls available for this institution</option>');
+                             }
+                         },
+                         error: function() {
+                             $('#account_hall, #account_partner_hall').html('<option value="" disabled selected>No halls available for this institution</option>');
+                         }
+                     });
+                 }
 
-        function toggleResidentFields() {
-            var residentType = $('#account_resident_type').val();
-            if (residentType === 'resident') {
-                $('#hall-select-wrapper').show();
-                $('#account_hall').prop('disabled', false).prop('required', true);
-                $('#residence-text-wrapper').hide();
-                $('#account_residence_name').prop('disabled', true).prop('required', false);
-            } else if (residentType === 'non-resident') {
-                $('#hall-select-wrapper').hide();
-                $('#account_hall').prop('disabled', true).prop('required', false);
-                $('#residence-text-wrapper').show();
-                $('#account_residence_name').prop('disabled', false).prop('required', true);
-            } else {
-                $('#hall-select-wrapper').hide();
-                $('#account_hall').prop('disabled', true).prop('required', false);
-                $('#residence-text-wrapper').hide();
-                $('#account_residence_name').prop('disabled', true).prop('required', false);
-            }
-        }
+                 if ($('#account_residence_name, #account_partner_residence_name').length) {
+                     $.ajax({
+                         url: "{{ url('/hall-get/ajax') }}/" + district_id + "?type=non-resident",
+                         type: "GET",
+                         dataType: "json",
+                         success: function(data) {
+                             var resSelect = $('#account_residence_name, #account_partner_residence_name');
+                             if (data.length > 0) {
+                                 resSelect.html('<option value="" disabled selected>-- Select Residence --</option>');
+                                 $.each(data, function(key, value) {
+                                     resSelect.append('<option value="' + value.city + '">' + value.city + '</option>');
+                                 });
+                             } else {
+                                 resSelect.html('<option value="" disabled selected>No residences available for this institution</option>');
+                             }
+                         },
+                         error: function() {
+                             $('#account_residence_name, #account_partner_residence_name').html('<option value="" disabled selected>No residences available for this institution</option>');
+                         }
+                     });
+                 }
 
-        $('#account_resident_type').on('change', toggleResidentFields);
-        toggleResidentFields();
+                 if ($('#account_location, #account_partner_location').length) {
+                     $.ajax({
+                         url: "{{ url('/location-get/ajax') }}/" + district_id,
+                         type: "GET",
+                         dataType: "json",
+                         success: function(data) {
+                             var locSelect = $('#account_location, #account_partner_location');
+                             if (data && data.length > 0) {
+                                 locSelect.html('<option value="" disabled selected>-- Select Location --</option>');
+                                 $.each(data, function(key, value) {
+                                     locSelect.append('<option value="' + value.location_name + '">' + value.location_name + '</option>');
+                                 });
+                             } else {
+                                 locSelect.html('<option value="" disabled selected>No locations available for this institution</option>');
+                             }
+                         },
+                         error: function() {
+                             $('#account_location, #account_partner_location').html('<option value="" disabled selected>No locations available for this institution</option>');
+                         }
+                     });
+                 }
+             } else {
+                 if ($('#account_hall, #account_partner_hall').length) {
+                     $('#account_hall, #account_partner_hall').html('<option value="" disabled selected>-- Select Hall --</option>');
+                 }
+                 if ($('#account_residence_name, #account_partner_residence_name').length) {
+                     $('#account_residence_name, #account_partner_residence_name').html('<option value="" disabled selected>-- Select Residence --</option>');
+                 }
+                 if ($('#account_location, #account_partner_location').length) {
+                     $('#account_location, #account_partner_location').html('<option value="" disabled selected>-- Select Location --</option>');
+                 }
+             }
+         });
+
+          function toggleResidentFields() {
+              var residentType = $('#account_resident_type').val();
+              if (residentType === 'resident') {
+                  $('#hall-select-wrapper').show();
+                  $('#account_hall').prop('disabled', false).prop('required', true);
+                  $('#residence-select-wrapper').hide();
+                  $('#account_residence_name').prop('disabled', true).prop('required', false);
+              } else if (residentType === 'non-resident') {
+                  $('#hall-select-wrapper').hide();
+                  $('#account_hall').prop('disabled', true).prop('required', false);
+                  $('#residence-select-wrapper').show();
+                  $('#account_residence_name').prop('disabled', false).prop('required', true);
+              } else {
+                  $('#hall-select-wrapper').hide();
+                  $('#account_hall').prop('disabled', true).prop('required', false);
+                  $('#residence-select-wrapper').hide();
+                  $('#account_residence_name').prop('disabled', true).prop('required', false);
+              }
+          }
+
+          $('#account_resident_type').on('change', toggleResidentFields);
+          toggleResidentFields();
+
+          function togglePartnerFields() {
+              var residentType = $('#account_partner_resident_type').val();
+              if (residentType === 'resident') {
+                  $('#partner-hall-select-wrapper').show();
+                  $('#account_partner_hall').prop('disabled', false).prop('required', true);
+                  $('#partner-residence-select-wrapper').hide();
+                  $('#account_partner_residence_name').prop('disabled', true).prop('required', false);
+                  $('#partner-location-select-wrapper').hide();
+                  $('#account_partner_location').prop('disabled', true).prop('required', false);
+              } else if (residentType === 'non-resident') {
+                  $('#partner-hall-select-wrapper').hide();
+                  $('#account_partner_hall').prop('disabled', true).prop('required', false);
+                  $('#partner-residence-select-wrapper').show();
+                  $('#account_partner_residence_name').prop('disabled', false).prop('required', true);
+                  $('#partner-location-select-wrapper').hide();
+                  $('#account_partner_location').prop('disabled', true).prop('required', false);
+              } else if (residentType === 'location') {
+                  $('#partner-hall-select-wrapper').hide();
+                  $('#account_partner_hall').prop('disabled', true).prop('required', false);
+                  $('#partner-residence-select-wrapper').hide();
+                  $('#account_partner_residence_name').prop('disabled', true).prop('required', false);
+                  $('#partner-location-select-wrapper').show();
+                  $('#account_partner_location').prop('disabled', false).prop('required', true);
+              } else {
+                  $('#partner-hall-select-wrapper, #partner-residence-select-wrapper, #partner-location-select-wrapper').hide();
+                  $('#account_partner_hall, #account_partner_residence_name, #account_partner_location').prop('disabled', true).prop('required', false);
+              }
+          }
+
+          $('#account_partner_resident_type').on('change', togglePartnerFields);
+          togglePartnerFields();
 
         var phoneInput = $('#account_phone');
        var feedback = $('#account_phone_feedback');

@@ -294,7 +294,9 @@
             </li>
             <li> <a href="{{ route('all.institutions') }}"><i class="bx bx-right-arrow-alt"></i>Institutions</a>
             </li>
-            <li> <a href="{{ route('all.halls') }}"><i class="bx bx-right-arrow-alt"></i>Halls</a>
+            <li> <a href="{{ route('all.halls') }}"><i class="bx bx-right-arrow-alt"></i>Halls (Residence/Non-residence)</a>
+            </li>
+            <li> <a href="{{ route('all.locations') }}"><i class="bx bx-right-arrow-alt"></i>Locations (Non Student)</a>
             </li>
          </ul>
       </li>

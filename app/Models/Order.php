@@ -93,6 +93,34 @@ class Order extends Model
      public function city(){
         return $this->belongsTo(DeliveryCity::class, 'city_id','id');
     }
+
+    public function location(){
+        return $this->belongsTo(DeliveryLocation::class, 'city_id', 'id');
+    }
+
+    public function getDeliveryPlaceNameAttribute(){
+        if ($this->user && $this->user->status_identity === 'non-student') {
+            $loc = DeliveryLocation::find($this->city_id);
+            if ($loc) {
+                return $loc->location_name;
+            }
+            if ($this->user->location) {
+                return $this->user->location;
+            }
+            if ($this->user->hall) {
+                return $this->user->hall;
+            }
+        }
+        return $this->city ? $this->city->city : ($this->user && $this->user->location ? $this->user->location : 'N/A');
+    }
+
+    public function getDeliveryPlaceTypeAttribute(){
+        if ($this->user && $this->user->status_identity === 'non-student') {
+            return 'Location';
+        }
+        return 'Hall';
+    }
+
      public function user(){
         return $this->belongsTo(User::class, 'user_id','id');
     }

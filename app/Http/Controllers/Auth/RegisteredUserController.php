@@ -51,8 +51,14 @@ class RegisteredUserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
             'status_identity' => ['required', 'string', 'in:' . implode(',', $allowedStatusIdentities)],
-            'institution' => ['required_if:status_identity,student', 'nullable', 'string', 'max:255'],
-            'resident_type' => ['required_if:status_identity,student', 'nullable', 'string', 'in:resident,non-resident'],
+            'institution' => [\Illuminate\Validation\Rule::requiredIf(fn() => in_array($request->status_identity, ['student', 'non-student', 'partner'])), 'nullable', 'string', 'max:255'],
+            'location' => [\Illuminate\Validation\Rule::requiredIf(fn() => $request->status_identity === 'non-student'), 'nullable', 'string', 'max:255'],
+            'resident_type' => [
+                \Illuminate\Validation\Rule::requiredIf(fn() => in_array($request->status_identity, ['student', 'partner'])),
+                'nullable',
+                'string',
+                \Illuminate\Validation\Rule::in($request->status_identity === 'student' ? ['resident', 'non-resident'] : ['resident', 'non-resident', 'location']),
+            ],
             'year_of_admission' => ['required_if:status_identity,student', 'nullable', 'integer', 'min:2000', 'max:' . (date('Y') + 1)],
             'year_of_completion' => ['required_if:status_identity,student', 'nullable', 'integer', 'min:2000', 'max:' . (date('Y') + 15), 'gte:year_of_admission'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
@@ -78,10 +84,14 @@ class RegisteredUserController extends Controller
             'referral_code' => User::generateReferralCode($request->username ?? $request->name),
             'year_of_admission' => $request->status_identity === 'student' ? $request->year_of_admission : null,
             'year_of_completion' => $request->status_identity === 'student' ? $request->year_of_completion : null,
-            'institution' => $request->status_identity === 'student' ? $request->institution : null,
-            'resident_type' => $request->status_identity === 'student' ? $request->resident_type : null,
+            'institution' => in_array($request->status_identity, ['student', 'non-student', 'partner']) ? $request->institution : null,
+            'hall' => $request->status_identity === 'non-student' ? $request->location : null,
+            'location' => $request->status_identity === 'non-student' ? $request->location : null,
+            'resident_type' => in_array($request->status_identity, ['student', 'partner']) ? $request->resident_type : null,
             'status_identity' => $request->status_identity,
-            'student_id' => $request->status_identity === 'student' ? User::generateStudentId($request->year_of_admission, $request->year_of_completion) : null,
+            'student_id' => $request->status_identity === 'student'
+                ? User::generateStudentId($request->year_of_admission, $request->year_of_completion)
+                : ($request->status_identity === 'non-student' ? User::generateNonStudentId() : null),
         ]);
 
         if ($referrer) {

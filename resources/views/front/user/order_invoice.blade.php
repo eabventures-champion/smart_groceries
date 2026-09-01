@@ -71,9 +71,9 @@
                 <strong>Email:</strong> {{ $order->email }} <br>
                 <strong>Phone:</strong> {{ $order->phone }} <br>
                  @php
-                 $div =  $order->region->region_name; 
-                 $dis =  $order->district->district_name;
-                 $city = $order->city->city; 
+                 $div =  $order->region->region_name ?? ''; 
+                 $dis =  $order->district->district_name ?? '';
+                 $city = $order->delivery_place_name; 
                  @endphp
                 <strong>Address:</strong> {{ $order->adress }} <br> {{$div}} <br> {{ $dis }} <br> {{ $city }}<br>
                 {{-- <strong>Post Code:</strong> {{ $order->post_code }} --}}

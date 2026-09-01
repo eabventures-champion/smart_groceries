@@ -50,8 +50,8 @@
                      <th>{{ $order->district->district_name }}</th>
                   </tr>
                   <tr>
-                     <th>Hall :</th>
-                     <th>{{ $order->city->city }}</th>
+                     <th>{{ $order->delivery_place_type }} :</th>
+                     <th>{{ $order->delivery_place_name }}</th>
                   </tr>
                   {{-- <tr>
                      <th>Post Code  :</th>

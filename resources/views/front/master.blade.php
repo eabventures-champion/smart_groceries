@@ -1772,14 +1772,20 @@
                })
             }
          // Coupon Remove End
-      </script>
-
-      @if(Auth::check() && Auth::user()->role === 'user')
+      </script>      @if(Auth::check() && Auth::user()->role === 'user')
          @php
             $user = Auth::user();
             $showVerificationModal = false;
             if ($user->status_identity === 'student') {
                 if (empty($user->institution) || empty($user->hall) || empty($user->phone)) {
+                    $showVerificationModal = true;
+                }
+            } elseif ($user->status_identity === 'partner') {
+                if (empty($user->institution) || (empty($user->hall) && empty($user->location)) || empty($user->phone)) {
+                    $showVerificationModal = true;
+                }
+            } elseif ($user->status_identity === 'non-student') {
+                if (empty($user->institution) || (empty($user->location) && empty($user->hall)) || empty($user->phone)) {
                     $showVerificationModal = true;
                 }
             } else {
@@ -1815,7 +1821,7 @@
                            <p class="text-muted mb-20" style="font-size: 13px; line-height: 1.5;">
                               Please verify or complete your details to proceed. This ensures your orders are processed correctly and deliveries reach you safely.
                            </p>
-                           @if($user->status_identity === 'student')
+                           @if($user->status_identity === 'student' || $user->status_identity === 'partner' || $user->status_identity === 'non-student')
                                <div class="form-group mb-15">
                                   <label class="form-label-sm" style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 6px;">Institution *</label>
                                   <select name="institution" id="modal_institution" class="form-control" style="height: 48px; border-radius: 10px; font-size: 14px;" required>
@@ -1826,10 +1832,19 @@
                                   </select>
                                </div>
 
-                               @if($user->resident_type === 'non-resident')
-                                  <div class="form-group mb-15" id="modal-residence-text-wrapper">
+                               @if($user->status_identity === 'non-student' || ($user->status_identity === 'partner' && $user->resident_type === 'location'))
+                                  <div class="form-group mb-15" id="modal-location-select-wrapper">
+                                     <label class="form-label-sm" style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 6px;">Location (Non-Student) *</label>
+                                     <select name="location" id="modal_hall" class="form-control" style="height: 48px; border-radius: 10px; font-size: 14px;" required>
+                                        <option value="" disabled selected>-- Select Location --</option>
+                                     </select>
+                                  </div>
+                               @elseif($user->resident_type === 'non-resident')
+                                  <div class="form-group mb-15" id="modal-residence-select-wrapper">
                                      <label class="form-label-sm" style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 6px;">Name of Residence *</label>
-                                     <input required class="form-control" name="residence_name" id="modal_residence_name" type="text" value="{{ $user->hall }}" placeholder="Enter name of residence" style="height: 48px; border-radius: 10px; font-size: 14px;" />
+                                     <select name="hall" id="modal_hall" class="form-control" style="height: 48px; border-radius: 10px; font-size: 14px;" required>
+                                        <option value="" disabled selected>-- Select Residence --</option>
+                                     </select>
                                   </div>
                                @else
                                   <div class="form-group mb-15" id="modal-hall-select-wrapper">
@@ -1869,33 +1884,59 @@
 
                    var instSelect = document.getElementById('modal_institution');
                    var hallSelect = document.getElementById('modal_hall');
+                   var statusIdentity = "{{ $user->status_identity ?? '' }}";
+                   var residentType = "{{ $user->resident_type ?? 'resident' }}";
+                   var isLocation = (residentType === 'location' || statusIdentity === 'non-student');
+                   var currentHall = "{{ $user->hall ?? ($user->location ?? '') }}";
+                   var emptyPrompt = isLocation ? '-- Select Location --' : (residentType === 'non-resident' ? '-- Select Residence --' : '-- Select Hall --');
+                   var noDataPrompt = isLocation ? 'No locations available for this institution' : (residentType === 'non-resident' ? 'No residences available for this institution' : 'No halls available for this institution');
 
                    function loadHallsForSelectedInstitution() {
                       if (!hallSelect) return;
-                      var selectedOption = instSelect.options[instSelect.selectedIndex];
-                      var districtId = selectedOption ? selectedOption.getAttribute('data-id') : null;
+                      var districtId = null;
+                      if (instSelect) {
+                         var selectedOption = instSelect.options[instSelect.selectedIndex];
+                         districtId = selectedOption ? selectedOption.getAttribute('data-id') : null;
+                      }
                       
+                      if (!districtId && "{{ $user->institution }}") {
+                         @if($user->institution)
+                            @php
+                               $userDist = \App\Models\DeliveryDistrict::where('district_name', $user->institution)->first();
+                            @endphp
+                            districtId = "{{ $userDist ? $userDist->id : '' }}";
+                         @endif
+                      }
+
                       if (districtId) {
-                         fetch("{{ url('/hall-get/ajax') }}/" + districtId)
+                         var ajaxUrl = isLocation
+                            ? ("{{ url('/location-get/ajax') }}/" + districtId)
+                            : ("{{ url('/hall-get/ajax') }}/" + districtId + "?type=" + residentType);
+
+                         fetch(ajaxUrl)
                             .then(response => response.json())
                             .then(data => {
                                if (data.length > 0) {
-                                  hallSelect.innerHTML = '<option value="" disabled selected>-- Select Hall --</option>';
+                                  hallSelect.innerHTML = '<option value="" disabled selected>' + emptyPrompt + '</option>';
                                   data.forEach(function(item) {
                                      var opt = document.createElement('option');
-                                     opt.value = item.city;
-                                     opt.textContent = item.city;
+                                     var val = isLocation ? item.location_name : item.city;
+                                     opt.value = val;
+                                     opt.textContent = val;
+                                     if (currentHall && currentHall === val) {
+                                        opt.selected = true;
+                                     }
                                      hallSelect.appendChild(opt);
                                   });
                                } else {
-                                  hallSelect.innerHTML = '<option value="" disabled selected>No halls available for this institution</option>';
+                                  hallSelect.innerHTML = '<option value="" disabled selected>' + noDataPrompt + '</option>';
                                }
                             })
                             .catch(error => {
-                               hallSelect.innerHTML = '<option value="" disabled selected>No halls available for this institution</option>';
+                               hallSelect.innerHTML = '<option value="" disabled selected>' + noDataPrompt + '</option>';
                             });
                       } else {
-                         hallSelect.innerHTML = '<option value="" disabled selected>-- Select Hall --</option>';
+                         hallSelect.innerHTML = '<option value="" disabled selected>' + emptyPrompt + '</option>';
                       }
                    }
 
@@ -1904,6 +1945,8 @@
                       if (instSelect.value) {
                          loadHallsForSelectedInstitution();
                       }
+                   } else if (hallSelect) {
+                      loadHallsForSelectedInstitution();
                    }
 
                   var phoneInput = document.getElementById('modal_phone');

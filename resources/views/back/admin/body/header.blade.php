@@ -109,15 +109,27 @@
                         @forelse($user->notifications as $notification)
                         @php
                            $isUnread = is_null($notification->read_at);
+                           $targetUrl = 'javascript:;';
+                           if (isset($notification->data['complaint_id'])) {
+                              $targetUrl = route('admin.complaints');
+                           } elseif (isset($notification->data['order_id'])) {
+                              $targetUrl = url('admin/order/details/'.$notification->data['order_id']);
+                           } elseif (isset($notification->data['review_id'])) {
+                              $targetUrl = route('pending.review');
+                           } elseif (isset($notification->data['item_request_id'])) {
+                              $targetUrl = route('admin.lifestyle.requests');
+                           } elseif (isset($notification->data['booking_id'])) {
+                              $targetUrl = route('admin.lifestyle.bookings');
+                           }
                         @endphp
-                        <a class="dropdown-item" id="notification-item-{{ $notification->id }}" href="javascript:;" onclick="markNotificationRead('{{ $notification->id }}')" style="background-color: {{ $isUnread ? '#edfbf4' : '#ffffff' }} !important; border-bottom: 1px solid #f1f2f4; padding: 12px 16px;">
+                        <a class="dropdown-item" id="notification-item-{{ $notification->id }}" href="javascript:;" onclick="markNotificationRead('{{ $notification->id }}', '{{ $targetUrl }}')" style="background-color: {{ $isUnread ? '#edfbf4' : '#ffffff' }} !important; border-bottom: 1px solid #f1f2f4; padding: 12px 16px;">
                            <div class="d-flex align-items-start gap-2">
                               <div class="notify {{ $isUnread ? 'bg-light-success text-success' : 'bg-light-secondary text-secondary' }}" style="width: 32px; height: 32px; line-height: 32px; font-size: 16px; margin-right: 0; flex-shrink: 0; margin-top: 2px;">
                                  <i class="bx {{ $isUnread ? 'bx-bell' : 'bx-envelope-open' }}"></i>
                               </div>
                               <div class="flex-grow-1" style="min-width: 0;">
                                  <h6 class="msg-name {{ $isUnread ? 'fw-bold text-dark' : 'text-secondary' }}" style="font-size: 13px; line-height: 1.2; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                                    <span>{{ $isUnread ? 'New Message' : 'Message' }}</span>
+                                    <span>{{ $isUnread ? 'New Notification' : 'Notification' }}</span>
                                     <span class="msg-time text-muted fw-normal" style="font-size: 10px; margin-left: 8px; flex-shrink: 0;">
                                        {{ Carbon\Carbon::parse($notification->created_at)->diffForHumans() }}
                                     </span>
@@ -344,19 +356,27 @@
 </header>
 
 <script>
-   function markNotificationRead(notificationId){
+   function markNotificationRead(notificationId, targetUrl){
        fetch('/admin/mark-notification-as-read/'+notificationId,{
            method: 'POST',
            headers: {
                'Content-Type' : 'application/json',
                'X-CSRF-TOKEN' : '{{ csrf_token() }}'
            },
-           body: JSON.stringify({})
+           body: JSON.stringify({}),
+           keepalive: true
        })
        .then(response => response.json())
        .then(data => {
-           document.getElementById('notification-count').textContent = data.count;
+           if (document.getElementById('notification-count')) {
+               document.getElementById('notification-count').textContent = data.count;
+           }
            
+           if (targetUrl && targetUrl !== 'javascript:;' && targetUrl !== '#') {
+               window.location.href = targetUrl;
+               return;
+           }
+
            // Dynamically transition the clicked notification item to "read" state instantly in UI
            const item = document.getElementById('notification-item-' + notificationId);
            if (item) {
@@ -384,7 +404,7 @@
                    
                    const titleSpan = msgName.querySelector('span:first-child');
                    if (titleSpan) {
-                       titleSpan.textContent = 'Message';
+                       titleSpan.textContent = 'Notification';
                    }
                }
                
@@ -402,7 +422,10 @@
            }
        })
        .catch(error => {
-           console.log('Error',error)
+           console.log('Error', error);
+           if (targetUrl && targetUrl !== 'javascript:;' && targetUrl !== '#') {
+               window.location.href = targetUrl;
+           }
        });
    }
 </script>

@@ -99,6 +99,11 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
     // Route::get('page-contact', 'UserController@page_contact')->name('page_contact');
 
         Route::get('chat-analytics/update', [App\Http\Controllers\Front\UserController::class, 'update_chat_analytics']);
+        Route::get('location-get/ajax/{institution_id}', [App\Http\Controllers\Front\CheckOutController::class, 'location_get_ajax']);
+        Route::get('location-by-name/ajax/{district_name}', [App\Http\Controllers\Front\CheckOutController::class, 'location_by_name_ajax']);
+        Route::get('institution-get/ajax/{region_id}', [App\Http\Controllers\Front\CheckOutController::class, 'institution_get_ajax']);
+        Route::get('hall-get/ajax/{institution_id}', [App\Http\Controllers\Front\CheckOutController::class, 'hall_get_ajax']);
+        Route::get('hall-by-name/ajax/{district_name}', [App\Http\Controllers\Front\CheckOutController::class, 'hall_by_name_ajax']);
 
     // User All Route
     Route::middleware(['auth','role:user'])->group(function() {
@@ -117,8 +122,6 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
         // });
 
         Route::controller(CheckOutController::class)->group(function(){
-            Route::get('institution-get/ajax/{region_id}' , 'institution_get_ajax');
-            Route::get('hall-get/ajax/{institution_id}' , 'hall_get_ajax');
             Route::post('checkout/store' , 'check_out_store')->name('checkout.store');
         });
 
@@ -323,6 +326,15 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('update-hall', 'update_hall')->name('update.hall');
             Route::get('delete-hall/{id}', 'delete_hall')->name('delete.hall');
             Route::get('institution/ajax/{region_id}', 'get_institution');
+        });
+
+        Route::controller(DeliveryAreaController::class)->group(function(){
+            Route::get('locations', 'all_locations')->name('all.locations');
+            Route::get('add-location', 'add_location')->name('add.location');
+            Route::post('store-location', 'store_location')->name('store.location');
+            Route::get('edit-location/{id}', 'edit_location')->name('edit.location');
+            Route::post('update-location', 'update_location')->name('update.location');
+            Route::get('delete-location/{id}', 'delete_location')->name('delete.location');
         });
 
         Route::controller(OrderController::class)->group(function(){

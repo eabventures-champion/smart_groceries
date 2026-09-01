@@ -30,16 +30,20 @@ class UserController extends Controller
         $pendingOrders = Order::where('user_id', $id)->where('email', $user->email)->where('status', 'pending')->count();
         $completedOrders = Order::where('user_id', $id)->where('email', $user->email)->where('status', 'delivered')->count();
 
-        // Fetch halls if needed for the setup prompt
+        // Fetch halls, residences and locations if needed for the setup prompt
         $halls = [];
-        if ($user->status_identity === 'student' && empty($user->hall) && $user->institution) {
+        $residences = [];
+        $locations = [];
+        if (in_array($user->status_identity, ['student', 'partner']) && empty($user->hall) && empty($user->location) && $user->institution) {
             $district = \App\Models\DeliveryDistrict::where('district_name', $user->institution)->first();
             if ($district) {
-                $halls = \App\Models\DeliveryCity::where('district_id', $district->id)->orderBy('city', 'ASC')->get();
+                $halls = \App\Models\DeliveryCity::where('district_id', $district->id)->where('residence_type', 'resident')->orderBy('city', 'ASC')->get();
+                $residences = \App\Models\DeliveryCity::where('district_id', $district->id)->where('residence_type', 'non-resident')->orderBy('city', 'ASC')->get();
+                $locations = \App\Models\DeliveryLocation::where('district_id', $district->id)->orderBy('location_name', 'ASC')->get();
             }
         }
 
-        return view('index', compact('user', 'totalOrders', 'pendingOrders', 'completedOrders', 'halls'));
+        return view('index', compact('user', 'totalOrders', 'pendingOrders', 'completedOrders', 'halls', 'residences', 'locations'));
     }
 
     public function setup_residence(Request $request)
@@ -47,22 +51,23 @@ class UserController extends Controller
         $id = Auth::user()->id;
         $user = User::find($id);
 
-        if ($user->resident_type === 'resident') {
-            $request->validate([
-                'hall' => 'required|string',
-            ]);
-            $user->hall = $request->hall;
-        } else {
-            $request->validate([
-                'residence_name' => 'required|string|max:255',
-            ]);
-            $user->hall = $request->residence_name;
+        $val = $request->hall ?: ($request->residence_name ?: $request->location);
+        if (empty($val)) {
+            $notification = [
+                'message' => 'Please select your hall, residence, or location.',
+                'alert-type' => 'error'
+            ];
+            return redirect()->back()->with($notification);
         }
 
+        $user->hall = $val;
+        if ($user->resident_type === 'location' || $user->status_identity === 'non-student' || $request->has('location')) {
+            $user->location = $val;
+        }
         $user->save();
 
         $notification = [
-            'message' => 'Residence details saved successfully!',
+            'message' => 'Location details saved successfully!',
             'alert-type' => 'success'
         ];
 
@@ -106,10 +111,19 @@ class UserController extends Controller
         if ($request->has('resident_type')) {
             $data->resident_type = $request->resident_type;
         }
-        if ($request->has('hall')) {
+        if ($request->has('location') && !empty($request->location)) {
+            $data->location = $request->location;
+            $data->hall = $request->location;
+        } elseif ($request->has('hall') && !empty($request->hall)) {
             $data->hall = $request->hall;
-        } elseif ($request->has('residence_name')) {
+            if ($data->resident_type !== 'location') {
+                $data->location = null;
+            }
+        } elseif ($request->has('residence_name') && !empty($request->residence_name)) {
             $data->hall = $request->residence_name;
+            if ($data->resident_type !== 'location') {
+                $data->location = null;
+            }
         }
 
         if($request->file('photo')){
@@ -290,14 +304,18 @@ class UserController extends Controller
 
         $institutions = \App\Models\DeliveryDistrict::where('district_name', '!=', '.select institution')->orderBy('district_name', 'ASC')->get();
         $halls = [];
+        $residences = [];
+        $locations = [];
         if ($userData->institution) {
             $district = \App\Models\DeliveryDistrict::where('district_name', $userData->institution)->first();
             if ($district) {
-                $halls = \App\Models\DeliveryCity::where('district_id', $district->id)->orderBy('city', 'ASC')->get();
+                $halls = \App\Models\DeliveryCity::where('district_id', $district->id)->where('residence_type', 'resident')->orderBy('city', 'ASC')->get();
+                $residences = \App\Models\DeliveryCity::where('district_id', $district->id)->where('residence_type', 'non-resident')->orderBy('city', 'ASC')->get();
+                $locations = \App\Models\DeliveryLocation::where('district_id', $district->id)->orderBy('location_name', 'ASC')->get();
             }
         }
 
-        return view('front.user.account_details', compact('userData', 'institutions', 'halls'));
+        return view('front.user.account_details', compact('userData', 'institutions', 'halls', 'residences', 'locations'));
     }
 
     public function user_change_password(){

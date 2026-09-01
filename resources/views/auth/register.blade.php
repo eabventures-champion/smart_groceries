@@ -173,24 +173,55 @@
                                           </div>
                                        @endif
 
-                                       <!-- Student Options Container -->
-                                       <div id="student-options-container">
-                                          <!-- Institution -->
+                                       <!-- Institution Container (Student, Non-Student & Partner) -->
+                                       <div id="institution-container" style="display: none;">
                                           <div class="form-group">
-                                             <select name="institution" id="institution" class="form-control institution-select @error('institution') is-invalid @enderror" required>
+                                             <select name="institution" id="institution" class="form-control institution-select @error('institution') is-invalid @enderror">
                                                 <option value="" disabled {{ old('institution') === null ? 'selected' : '' }}>-- Select Institution --</option>
                                                 @foreach($institutions as $inst)
-                                                   <option value="{{ $inst->district_name }}" {{ old('institution') == $inst->district_name ? 'selected' : '' }}>{{ $inst->district_name }}</option>
+                                                   <option value="{{ $inst->district_name }}" data-id="{{ $inst->id }}" {{ old('institution') == $inst->district_name ? 'selected' : '' }}>{{ $inst->district_name }}</option>
                                                 @endforeach
                                              </select>
                                              @error('institution')
                                              <span class="text-danger">{{ $message }}</span>
                                              @enderror
                                           </div>
+                                       </div>
 
+                                       <!-- Non-Student Options Container -->
+                                       <div id="non-student-options-container" style="display: none;">
+                                          <!-- Location Select -->
+                                          <div class="form-group">
+                                             <select name="location" id="location" class="form-control institution-select @error('location') is-invalid @enderror">
+                                                <option value="" disabled {{ old('location') === null ? 'selected' : '' }}>-- Select Location --</option>
+                                             </select>
+                                             @error('location')
+                                             <span class="text-danger">{{ $message }}</span>
+                                             @enderror
+                                          </div>
+                                       </div>
+
+                                       <!-- Partner Options Container -->
+                                       <div id="partner-options-container" style="display: none;">
+                                          <!-- Partner Location Type Select -->
+                                          <div class="form-group">
+                                             <select name="resident_type" id="partner_resident_type" class="form-control institution-select @error('resident_type') is-invalid @enderror">
+                                                <option value="" disabled {{ old('resident_type') === null ? 'selected' : '' }}>-- Select Location Type --</option>
+                                                <option value="resident" {{ old('resident_type') == 'resident' ? 'selected' : '' }}>Resident (On-Campus Hall)</option>
+                                                <option value="non-resident" {{ old('resident_type') == 'non-resident' ? 'selected' : '' }}>Non-Resident (Off-Campus / Hostel / Residence)</option>
+                                                <option value="location" {{ old('resident_type') == 'location' ? 'selected' : '' }}>Location for Non-Students</option>
+                                             </select>
+                                             @error('resident_type')
+                                             <span class="text-danger">{{ $message }}</span>
+                                             @enderror
+                                          </div>
+                                       </div>
+
+                                       <!-- Student Options Container -->
+                                       <div id="student-options-container" style="display: none;">
                                           <!-- Resident Type -->
                                           <div class="form-group">
-                                             <select name="resident_type" id="resident_type" class="form-control @error('resident_type') is-invalid @enderror" required>
+                                             <select name="resident_type" id="resident_type" class="form-control @error('resident_type') is-invalid @enderror">
                                                 <option value="" disabled {{ old('resident_type') === null ? 'selected' : '' }}>-- Select Resident Type --</option>
                                                 <option value="resident" {{ old('resident_type') == 'resident' ? 'selected' : '' }}>resident</option>
                                                 <option value="non-resident" {{ old('resident_type') == 'non-resident' ? 'selected' : '' }}>non-resident</option>
@@ -209,7 +240,7 @@
                                              <div class="year-select-group">
                                                 <div class="form-group">
                                                    <label class="form-label-sm">Year of Admission</label>
-                                                   <select name="year_of_admission" id="year_of_admission" class="form-control @error('year_of_admission') is-invalid @enderror" required>
+                                                   <select name="year_of_admission" id="year_of_admission" class="form-control @error('year_of_admission') is-invalid @enderror">
                                                       <option value="">-- Select --</option>
                                                       @for($y = date('Y'); $y >= date('Y') - 10; $y--)
                                                          <option value="{{ $y }}" {{ old('year_of_admission') == $y ? 'selected' : '' }}>{{ $y }}</option>
@@ -221,9 +252,9 @@
                                                 </div>
                                                 <div class="form-group">
                                                    <label class="form-label-sm">Year of Completion</label>
-                                                   <select name="year_of_completion" id="year_of_completion" class="form-control @error('year_of_completion') is-invalid @enderror" required>
+                                                   <select name="year_of_completion" id="year_of_completion" class="form-control @error('year_of_completion') is-invalid @enderror">
                                                       <option value="">-- Select --</option>
-                                                      @for($y = date('Y') - 5; $y <= date('Y') + 10; $y++)
+                                                      @for($y = date('Y'); $y <= date('Y') + 10; $y++)
                                                          <option value="{{ $y }}" {{ old('year_of_completion') == $y ? 'selected' : '' }}>{{ $y }}</option>
                                                       @endfor
                                                    </select>
@@ -374,31 +405,112 @@
          }
 
          $(document).ready(function (){
-             $('#status_identity').on('change', function(e, isInitial) {
-                var status = $(this).val();
-                 if (status === 'student') {
-                    if (isInitial) {
-                       $('#student-options-container').show();
-                    } else {
-                       $('#student-options-container').slideDown();
-                    }
-                    $('#institution, #resident_type, #year_of_admission, #year_of_completion').prop('disabled', false);
-                 } else {
-                    if (isInitial) {
-                       $('#student-options-container').hide();
-                    } else {
-                       $('#student-options-container').slideUp();
-                    }
-                    $('#institution, #resident_type, #year_of_admission, #year_of_completion').prop('disabled', true).val('');
+             function loadLocationsForInstitution(institutionName, selectedLocation) {
+                 if (!institutionName) {
+                     $('#location').html('<option value="" disabled selected>-- Select Location --</option>');
+                     return;
                  }
-              });
+                 $.ajax({
+                     url: "{{ url('/location-by-name/ajax') }}/" + encodeURIComponent(institutionName),
+                     type: "GET",
+                     dataType: "json",
+                     success: function(data) {
+                         var locationSelect = $('#location');
+                         locationSelect.empty();
+                         if (data && data.length > 0) {
+                             locationSelect.append('<option value="" disabled ' + (!selectedLocation ? 'selected' : '') + '>-- Select Location --</option>');
+                             $.each(data, function(key, value) {
+                                 var isSel = (selectedLocation && selectedLocation === value.location_name) ? 'selected' : '';
+                                 locationSelect.append('<option value="' + value.location_name + '" ' + isSel + '>' + value.location_name + '</option>');
+                             });
+                         } else {
+                             locationSelect.append('<option value="" disabled selected>No locations available for this institution</option>');
+                         }
+                     },
+                     error: function() {
+                         $('#location').html('<option value="" disabled selected>No locations available for this institution</option>');
+                     }
+                 });
+             }
+
+             $('#institution').on('change', function() {
+                 var instName = $(this).val();
+                 if ($('#status_identity').val() === 'non-student') {
+                     loadLocationsForInstitution(instName, "{{ old('location') }}");
+                 }
+             });
+
+             $('#status_identity').on('change', function(e, isInitial) {
+                 var status = $(this).val();
+                 if (status === 'student') {
+                     if (isInitial) {
+                         $('#institution-container').show();
+                         $('#student-options-container').show();
+                         $('#non-student-options-container').hide();
+                         $('#partner-options-container').hide();
+                     } else {
+                         $('#institution-container').slideDown();
+                         $('#student-options-container').slideDown();
+                         $('#non-student-options-container').slideUp();
+                         $('#partner-options-container').slideUp();
+                     }
+                     $('#institution, #resident_type, #year_of_admission, #year_of_completion').prop('disabled', false);
+                     $('#location, #partner_resident_type').prop('disabled', true).val('');
+                 } else if (status === 'non-student') {
+                     if (isInitial) {
+                         $('#institution-container').show();
+                         $('#non-student-options-container').show();
+                         $('#student-options-container').hide();
+                         $('#partner-options-container').hide();
+                     } else {
+                         $('#institution-container').slideDown();
+                         $('#non-student-options-container').slideDown();
+                         $('#student-options-container').slideUp();
+                         $('#partner-options-container').slideUp();
+                     }
+                     $('#institution, #location').prop('disabled', false);
+                     $('#resident_type, #partner_resident_type, #year_of_admission, #year_of_completion').prop('disabled', true).val('');
+                     
+                     var currentInst = $('#institution').val();
+                     if (currentInst) {
+                         loadLocationsForInstitution(currentInst, "{{ old('location') }}");
+                     }
+                 } else if (status === 'partner') {
+                     if (isInitial) {
+                         $('#institution-container').show();
+                         $('#partner-options-container').show();
+                         $('#student-options-container').hide();
+                         $('#non-student-options-container').hide();
+                     } else {
+                         $('#institution-container').slideDown();
+                         $('#partner-options-container').slideDown();
+                         $('#student-options-container').slideUp();
+                         $('#non-student-options-container').slideUp();
+                     }
+                     $('#institution, #partner_resident_type').prop('disabled', false);
+                     $('#location, #resident_type, #year_of_admission, #year_of_completion').prop('disabled', true).val('');
+                 } else {
+                     if (isInitial) {
+                         $('#institution-container').hide();
+                         $('#student-options-container').hide();
+                         $('#non-student-options-container').hide();
+                         $('#partner-options-container').hide();
+                     } else {
+                         $('#institution-container').slideUp();
+                         $('#student-options-container').slideUp();
+                         $('#non-student-options-container').slideUp();
+                         $('#partner-options-container').slideUp();
+                     }
+                     $('#institution, #location, #resident_type, #partner_resident_type, #year_of_admission, #year_of_completion').prop('disabled', true).val('');
+                 }
+             });
              $('#status_identity').trigger('change', [true]);
 
-              $.validator.addMethod("customEmail", function(value, element) {
-                  return this.optional(element) || /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
-              }, "Please enter a valid email address with a domain extension (e.g. .com)");
+             $.validator.addMethod("customEmail", function(value, element) {
+                 return this.optional(element) || /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
+             }, "Please enter a valid email address with a domain extension (e.g. .com)");
 
-              $('#myForm_type').validate({
+             $('#myForm_type').validate({
                  onfocusout: function(element) {
                      this.element(element);
                  },
@@ -409,70 +521,86 @@
                      this.element(element);
                  },
                  rules: {
-                  name: {
-                     required : true,
-                  },
-                  email: {
-                     required : true,
-                     customEmail: true
-                  },
-                  institution: {
-                     required : true,
-                  },
-                  resident_type: {
-                     required : true,
-                  },
-                  status_identity: {
-                     required : true,
-                  },
-                  year_of_admission: {
-                     required : true,
-                  },
-                  year_of_completion: {
-                     required : true,
-                  },
-                  password: {
-                     required : true,
-                     minlength: 8
-                  },
-                  password_confirmation: {
-                     required : true,
-                     equalTo: "#password"
-                  },
-
+                     name: {
+                         required : true,
+                     },
+                     email: {
+                         required : true,
+                         customEmail: true
+                     },
+                     status_identity: {
+                         required : true,
+                     },
+                     institution: {
+                         required : function() {
+                             var s = $('#status_identity').val();
+                             return s === 'student' || s === 'non-student' || s === 'partner';
+                         }
+                     },
+                     location: {
+                         required : function() {
+                             return $('#status_identity').val() === 'non-student';
+                         }
+                     },
+                     resident_type: {
+                         required : function() {
+                             var s = $('#status_identity').val();
+                             return s === 'student' || s === 'partner';
+                         }
+                     },
+                     year_of_admission: {
+                         required : function() {
+                             return $('#status_identity').val() === 'student';
+                         }
+                     },
+                     year_of_completion: {
+                         required : function() {
+                             return $('#status_identity').val() === 'student';
+                         }
+                     },
+                     password: {
+                         required : true,
+                         minlength: 8
+                     },
+                     password_confirmation: {
+                         required : true,
+                         equalTo: "#password"
+                     },
                  },
                  messages :{
-                  name: {
-                     required : 'Please Enter Your Name',
-                  },
-                  email: {
-                     required : 'Please Enter Your Email',
-                     customEmail: 'Please enter a valid email address (e.g. name@domain.com)'
-                  },
-                  institution: {
-                     required : 'Please Select Your Institution',
-                  },
-                  resident_type: {
-                     required : 'Please Select Your Resident Type',
-                  },
-                  status_identity: {
-                     required : 'Please Select Your Status Identity',
-                  },
-                  year_of_admission: {
-                     required : 'Please Select Admission Year',
-                  },
-                  year_of_completion: {
-                     required : 'Please Select Completion Year',
-                  },
-                  password: {
-                     required : 'Please Enter Your Password',
-                     minlength: 'Your password must be at least 8 characters long'
-                  },
-                  password_confirmation: {
-                     required : 'Please Confirm Your Password',
-                     equalTo: 'Passwords do not match'
-                  },
-
+                     name: {
+                         required : 'Please Enter Your Name',
+                     },
+                     email: {
+                         required : 'Please Enter Your Email',
+                         customEmail: 'Please enter a valid email address (e.g. name@domain.com)'
+                     },
+                     status_identity: {
+                         required : 'Please Select Your Status Identity',
+                     },
+                     institution: {
+                         required : 'Please Select Your Institution',
+                     },
+                     location: {
+                         required : 'Please Select Your Location',
+                     },
+                     resident_type: {
+                         required : 'Please Select Your Location / Resident Type',
+                     },
+                     year_of_admission: {
+                         required : 'Please Select Admission Year',
+                     },
+                     year_of_completion: {
+                         required : 'Please Select Completion Year',
+                     },
+                     password: {
+                         required : 'Please Enter Your Password',
+                         minlength: 'Your password must be at least 8 characters long'
+                     },
+                     password_confirmation: {
+                         required : 'Please Confirm Your Password',
+                         equalTo: 'Passwords do not match'
+                     },
                  },
                  errorElement : 'span',
                  errorPlacement: function (error,element) {
@@ -521,6 +649,81 @@
               }
 
               emailInput.on('input change', checkEmailUnique);
+
+              // ═══ localStorage: persist form entries across page refreshes ═══
+              var STORAGE_KEY = 'sg_register_form';
+
+              function saveFormToStorage() {
+                  var formData = {};
+                  // Save text and email inputs (exclude passwords)
+                  $('#myForm_type input[type="text"], #myForm_type input[type="email"]').each(function() {
+                      if (this.name && this.name !== '_token') {
+                          formData[this.name] = $(this).val();
+                      }
+                  });
+                  // Save select dropdowns
+                  $('#myForm_type select').each(function() {
+                      if (this.name) {
+                          formData[this.name] = $(this).val();
+                      }
+                  });
+                  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(formData)); } catch(e) {}
+              }
+
+              function restoreFormFromStorage() {
+                  var saved;
+                  try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch(e) {}
+                  if (!saved) return;
+
+                  // Only restore if no old() values from server (i.e. fresh page load, not validation redirect)
+                  var hasOldValues = {{ $errors->any() || old('name') ? 'true' : 'false' }};
+                  if (hasOldValues) return;
+
+                  // Restore text and email inputs
+                  $.each(saved, function(fieldName, fieldValue) {
+                      if (!fieldValue) return;
+                      var el = $('#myForm_type [name="' + fieldName + '"]');
+                      if (el.length && el.attr('type') !== 'password') {
+                          el.val(fieldValue);
+                      }
+                  });
+
+                  // Re-trigger status_identity change to show/hide fields
+                  if (saved.status_identity) {
+                      $('#status_identity').val(saved.status_identity).trigger('change', [true]);
+
+                      // Restore selects that depend on status after a short delay
+                      setTimeout(function() {
+                          if (saved.institution) $('#institution').val(saved.institution).trigger('change');
+                          if (saved.resident_type) {
+                              $('#resident_type').val(saved.resident_type);
+                              $('#partner_resident_type').val(saved.resident_type);
+                          }
+                          if (saved.year_of_admission) $('#year_of_admission').val(saved.year_of_admission);
+                          if (saved.year_of_completion) $('#year_of_completion').val(saved.year_of_completion);
+
+                          // For non-student: restore location after locations load
+                          if (saved.status_identity === 'non-student' && saved.location && saved.institution) {
+                              setTimeout(function() {
+                                  $('#location').val(saved.location);
+                              }, 800);
+                          }
+                      }, 300);
+                  }
+              }
+
+              // Restore saved data on page load
+              restoreFormFromStorage();
+
+              // Save on any input/change
+              $('#myForm_type').on('input change', 'input, select', function() {
+                  saveFormToStorage();
+              });
+
+              // Clear storage on successful form submit
+              $('#myForm_type').on('submit', function() {
+                  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+              });
           });
 
       </script>
@@ -592,9 +795,9 @@
             <p style="font-size: 15px; color: #7E7E7E; line-height: 1.6; margin-bottom: 30px; padding: 0 10px;">
                An activation link has been sent to your email address. Please check your inbox (and spam folder) and click the link to activate your account.
             </p>
-            <button type="button" class="btn btn-default hover-up" data-bs-dismiss="modal" style="background-color: #3BB77E; border-color: #3BB77E; color: white; padding: 12px 40px; border-radius: 12px; font-weight: 700; width: 100%; font-size: 14px; box-shadow: 0 4px 12px rgba(59, 183, 126, 0.2);">
+            <a href="{{ route('login') }}" class="btn btn-default hover-up" style="background-color: #3BB77E; border-color: #3BB77E; color: white; padding: 12px 40px; border-radius: 12px; font-weight: 700; width: 100%; font-size: 14px; box-shadow: 0 4px 12px rgba(59, 183, 126, 0.2); display: inline-block; text-align: center; text-decoration: none;">
                Got It, Thanks!
-            </button>
+            </a>
          </div>
       </div>
    </div>
@@ -616,8 +819,14 @@
 
 <script type="text/javascript">
    document.addEventListener("DOMContentLoaded", function() {
-      var actModal = new bootstrap.Modal(document.getElementById('activationModal'));
-      actModal.show();
+      var actModalEl = document.getElementById('activationModal');
+      if (actModalEl) {
+         var actModal = new bootstrap.Modal(actModalEl);
+         actModal.show();
+         actModalEl.addEventListener('hidden.bs.modal', function () {
+            window.location.href = "{{ route('login') }}";
+         });
+      }
    });
 </script>
 @endif

@@ -159,13 +159,23 @@
                </div>
                <div class="col-md-4">
                   <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4; height: 100%;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">District</span>
+                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">Institution</span>
                      <span style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $data['district'] }}</span>
                   </div>
                </div>
                <div class="col-md-4">
                   <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4; height: 100%;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">City / Hall</span>
+                      <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">
+                         @if(Auth::check() && (Auth::user()->status_identity === 'non-student' || (Auth::user()->status_identity === 'partner' && Auth::user()->resident_type === 'location')))
+                            Location
+                         @elseif(Auth::check() && Auth::user()->resident_type === 'non-resident')
+                            Residence
+                         @elseif(Auth::check() && Auth::user()->resident_type === 'resident')
+                            Hall
+                         @else
+                            Hall / Residence / Location
+                         @endif
+                      </span>
                      <span style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $data['city'] }}</span>
                   </div>
                </div>
