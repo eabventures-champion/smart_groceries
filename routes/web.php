@@ -206,6 +206,8 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::get('edit/user/{id}', 'edit_admin_role')->name('edit.admin.role');
             Route::post('update/user/{id}', 'admin_user_update')->name('admin.user.update');
             Route::get('delete/user/{id}', 'delete_admin_role')->name('delete.admin.role');
+
+            Route::get('sales/year-records/{year}', 'getYearSalesRecords')->name('admin.sales.year.records');
         });
 
         Route::controller(BrandController::class)->group(function () {
@@ -363,9 +365,9 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
 
         Route::controller(ReportController::class)->group(function(){
             Route::get('report/view' , 'report_view')->name('report.view');
-            Route::post('search/by/date' , 'search_by_date')->name('search-by-date');
-            Route::post('search/by/month' , 'search_by_month')->name('search-by-month');
-            Route::post('search/by/year' , 'search_by_year')->name('search-by-year');
+            Route::match(['get', 'post'], 'search/by/date' , 'search_by_date')->name('search-by-date');
+            Route::match(['get', 'post'], 'search/by/month' , 'search_by_month')->name('search-by-month');
+            Route::match(['get', 'post'], 'search/by/year' , 'search_by_year')->name('search-by-year');
             Route::get('order/by/user' , 'order_by_user')->name('order.by.user');
             Route::post('search/by/user' , 'search_by_user')->name('search-by-user');
         });

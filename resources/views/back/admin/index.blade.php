@@ -43,17 +43,132 @@
             width: 20%;
         }
     }
+    .clickable-sales-card {
+        cursor: pointer;
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+        position: relative;
+    }
+    .clickable-sales-card:hover {
+        transform: translateY(-4px) scale(1.015);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.2) !important;
+    }
+    .clickable-sales-card .click-badge {
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        background: rgba(255, 255, 255, 0.25);
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        backdrop-filter: blur(4px);
+        color: #fff;
+        padding: 3px 8px;
+        border-radius: 20px;
+        transition: background 0.2s;
+    }
+    .clickable-sales-card:hover .click-badge {
+        background: #ffffff;
+        color: #111827;
+    }
+    .current-month-highlight {
+        border: 2px solid #f97316 !important;
+        background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%) !important;
+        box-shadow: 0 4px 18px rgba(249, 115, 22, 0.22) !important;
+        position: relative;
+    }
+    .current-year-highlight {
+        border: 2px solid #10b981 !important;
+        background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important;
+        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.22) !important;
+        position: relative;
+    }
+    .year-card-selectable {
+        cursor: pointer;
+        transition: all 0.2s ease-in-out;
+    }
+    .year-card-selectable:hover {
+        transform: translateY(-3px);
+        border-color: #0d6efd !important;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12) !important;
+    }
+    .month-stat-card {
+        border-radius: 12px;
+        transition: all 0.2s ease-in-out;
+    }
+    .month-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 14px rgba(0,0,0,0.08);
+    }
 </style>
 
 @php
     $date = date('d F Y');
     $today = App\Models\Order::where('order_date', $date)->sum('amount');
 
-    $month = date('F');
-    $month = App\Models\Order::where('order_month', $month)->sum('amount');
+    $currentMonthName = date('F');
+    $currentYear = date('Y');
 
-    $year = date('Y');
-    $year = App\Models\Order::where('order_year', $year)->sum('amount');
+    $month = App\Models\Order::where('order_month', $currentMonthName)->where('order_year', $currentYear)->sum('amount');
+    if ($month == 0) {
+        $fallbackMonth = App\Models\Order::where('order_month', $currentMonthName)->sum('amount');
+        if ($fallbackMonth > 0) {
+            $month = $fallbackMonth;
+        }
+    }
+
+    $year = App\Models\Order::where('order_year', $currentYear)->sum('amount');
+
+    $allMonthsList = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    $currentYearOrders = App\Models\Order::where('order_year', $currentYear)->orderBy('id', 'desc')->get();
+    $currentYearOrdersCount = $currentYearOrders->count();
+    $currentYearSalesTotal = (float) $currentYearOrders->sum('amount');
+
+    $currentYearMonthlyData = [];
+    $currentYearMonthlyOrdersGrouped = [];
+    $maxMonthSalesInYear = 0;
+    foreach ($allMonthsList as $mName) {
+        $mOrders = $currentYearOrders->where('order_month', $mName);
+        $mSales = (float) $mOrders->sum('amount');
+        if ($mSales > $maxMonthSalesInYear) {
+            $maxMonthSalesInYear = $mSales;
+        }
+        $currentYearMonthlyData[$mName] = [
+            'sales' => $mSales,
+            'count' => $mOrders->count(),
+            'is_current' => ($mName === $currentMonthName),
+        ];
+
+        $orderRecords = [];
+        foreach ($mOrders as $ord) {
+            $orderRecords[] = [
+                'id' => $ord->id,
+                'invoice_no' => $ord->invoice_no,
+                'order_date' => $ord->order_date,
+                'customer_name' => $ord->name ?? 'N/A',
+                'customer_phone' => $ord->phone ?? 'N/A',
+                'amount' => number_format((float)$ord->amount, 2),
+                'status' => $ord->status,
+                'details_url' => route('admin.order.details', $ord->id),
+                'invoice_url' => route('admin.invoice.download', $ord->id),
+            ];
+        }
+        $currentYearMonthlyOrdersGrouped[$mName] = $orderRecords;
+    }
+
+    $availableYears = App\Models\Order::select('order_year', \Illuminate\Support\Facades\DB::raw('SUM(amount) as total_sales'), \Illuminate\Support\Facades\DB::raw('COUNT(*) as total_orders'))
+        ->groupBy('order_year')
+        ->orderBy('order_year', 'desc')
+        ->get();
+
+    if (!$availableYears->contains('order_year', $currentYear)) {
+        $availableYears->prepend((object)[
+            'order_year' => $currentYear,
+            'total_sales' => $year,
+            'total_orders' => $currentYearOrdersCount,
+        ]);
+    }
 
     $pending_count = App\Models\Order::where('status', 'pending')->count();
     $queued_count = App\Models\Order::where('status', 'queued')->count();
@@ -253,7 +368,7 @@
          </div>
       </div>
       <div class="col">
-         <div class="card radius-10 bg-gradient-orange">
+         <div class="card radius-10 bg-gradient-orange clickable-sales-card" data-bs-toggle="modal" data-bs-target="#monthlySalesModal" title="Click to view all monthly sales in {{ $currentYear }}">
             <div class="card-body">
                <div class="d-flex align-items-center">
                   <h5 class="mb-0 text-white">Gh {{ number_format($month, 2) }}</h5>
@@ -262,17 +377,17 @@
                   </div>
                </div>
                <div class="progress my-3 bg-light-transparent" style="height:3px;">
-                  <div class="progress-bar bg-white" role="progressbar" style="width: 55%" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
+                  <div class="progress-bar bg-white" role="progressbar" style="width: {{ $currentYearSalesTotal > 0 ? min(100, round(($month / $currentYearSalesTotal) * 100)) : 0 }}%"></div>
                </div>
                <div class="d-flex align-items-center text-white">
                   <p class="mb-0">Monthly Sale</p>
-                  {{-- <p class="mb-0 ms-auto">+1.2%<span><i class='bx bx-up-arrow-alt'></i></span></p> --}}
+                  <span class="click-badge ms-auto"><i class='bx bx-bar-chart-alt-2 me-1'></i>All Months</span>
                </div>
             </div>
          </div>
       </div>
       <div class="col">
-         <div class="card radius-10 bg-gradient-ohhappiness">
+         <div class="card radius-10 bg-gradient-ohhappiness clickable-sales-card" data-bs-toggle="modal" data-bs-target="#yearlySalesModal" title="Click to view all years and monthly records">
             <div class="card-body">
                <div class="d-flex align-items-center">
                   <h5 class="mb-0 text-white">Gh {{ number_format($year, 2) }}</h5>
@@ -281,11 +396,11 @@
                   </div>
                </div>
                <div class="progress my-3 bg-light-transparent" style="height:3px;">
-                  <div class="progress-bar bg-white" role="progressbar" style="width: 55%" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
+                  <div class="progress-bar bg-white" role="progressbar" style="width: 100%"></div>
                </div>
                <div class="d-flex align-items-center text-white">
                   <p class="mb-0">Yearly Sale</p>
-                  {{-- <p class="mb-0 ms-auto">+5.2%<span><i class='bx bx-up-arrow-alt'></i></span></p> --}}
+                  <span class="click-badge ms-auto"><i class='bx bx-calendar me-1'></i>All Years</span>
                </div>
             </div>
          </div>
@@ -802,6 +917,628 @@
          </div>
       </div>
    </div>
-</div>
-<!--end page wrapper -->
-@endsection
+ </div>
+ <!--end page wrapper -->
+
+ <!-- ============================================================== -->
+ <!-- MODAL 1: MONTHLY SALES BREAKDOWN (CURRENT YEAR)                -->
+ <!-- ============================================================== -->
+ <div class="modal fade" id="monthlySalesModal" tabindex="-1" aria-labelledby="monthlySalesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+       <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 15px 40px rgba(0,0,0,0.15);">
+          <div class="modal-header" style="border-bottom: 1px solid #f1f5f9; background: #ffffff; border-radius: 16px 16px 0 0; padding: 18px 24px;">
+             <div class="d-flex align-items-center">
+                <div class="p-2 rounded-circle me-3" style="background: rgba(249, 115, 22, 0.12); color: #ea580c;">
+                   <i class="bx bx-calendar-star fs-3"></i>
+                </div>
+                <div>
+                   <h5 class="modal-title fw-bold text-dark mb-0" id="monthlySalesModalLabel">Monthly Sales Breakdown — {{ $currentYear }}</h5>
+                   <p class="text-muted mb-0 font-13">All 12 monthly sales in {{ $currentYear }}, with focus on current month ({{ $currentMonthName }})</p>
+                </div>
+             </div>
+             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+
+          <div class="modal-body" style="padding: 24px; background: #fafafa;">
+             <!-- Current Month Spotlight Card -->
+             <div class="current-month-highlight p-3 mb-4 rounded-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                   <div class="d-flex align-items-center">
+                      <div class="me-3 p-3 rounded-circle bg-warning text-dark font-24 shadow-sm" style="width: 54px; height: 54px; display: flex; align-items: center; justify-content: center;">
+                         <i class="bx bxs-star"></i>
+                      </div>
+                      <div>
+                         <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-warning text-dark font-11 fw-bold text-uppercase px-2 py-1"><i class="bx bxs-star me-1"></i>Current Month</span>
+                            <span class="text-muted font-13 fw-semibold">Year {{ $currentYear }}</span>
+                         </div>
+                         <h4 class="fw-bold text-dark mb-0">{{ $currentMonthName }} {{ $currentYear }} Sales</h4>
+                      </div>
+                   </div>
+
+                   <div class="text-end">
+                      <div class="font-12 text-muted text-uppercase fw-bold">Current Month Total</div>
+                      <h3 class="fw-bold text-dark mb-0">Gh {{ number_format($currentYearMonthlyData[$currentMonthName]['sales'], 2) }}</h3>
+                      <div class="font-12 text-muted mt-1">
+                         <span class="badge bg-light text-dark border me-1">{{ $currentYearMonthlyData[$currentMonthName]['count'] }} Orders</span>
+                         <span>{{ $currentYearSalesTotal > 0 ? number_format(($currentYearMonthlyData[$currentMonthName]['sales'] / $currentYearSalesTotal) * 100, 1) : 0 }}% of {{ $currentYear }} Sales</span>
+                      </div>
+                   </div>
+                </div>
+
+                <hr class="my-3" style="opacity: 0.15;">
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                   <div class="font-13 text-secondary">
+                      Showing sales records for current ongoing month. Click below to inspect individual orders.
+                   </div>
+                   <div class="d-flex gap-2">
+                      @if($currentYearMonthlyData[$currentMonthName]['count'] > 0)
+                      <button type="button" class="btn btn-sm btn-dark rounded-pill px-3" onclick="toggleMonthlyOrderDetails('{{ $currentMonthName }}')">
+                         <i class="bx bx-list-ul me-1"></i>Inspect {{ $currentMonthName }} Orders ({{ $currentYearMonthlyData[$currentMonthName]['count'] }})
+                      </button>
+                      @endif
+                      <a href="{{ route('search-by-month', ['month' => $currentMonthName, 'year_name' => $currentYear]) }}" class="btn btn-sm btn-outline-dark rounded-pill px-3">
+                         <i class="bx bx-export me-1"></i>Open Full Report Page
+                      </a>
+                   </div>
+                </div>
+             </div>
+
+             <!-- Year Stats Summary Row -->
+             <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-primary text-primary me-3 font-22">
+                            <i class="bx bx-wallet"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">{{ $currentYear }} Total Sales</div>
+                            <h5 class="fw-bold text-dark mb-0">Gh {{ number_format($currentYearSalesTotal, 2) }}</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-success text-success me-3 font-22">
+                            <i class="bx bx-shopping-bag"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">{{ $currentYear }} Total Orders</div>
+                            <h5 class="fw-bold text-dark mb-0">{{ $currentYearOrdersCount }} Orders</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-info text-info me-3 font-22">
+                            <i class="bx bx-calendar-check"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">Active Sales Months</div>
+                            <h5 class="fw-bold text-dark mb-0">{{ count(array_filter($currentYearMonthlyData, fn($d) => $d['count'] > 0)) }} / 12 Months</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+             </div>
+
+             <!-- All 12 Months Grid -->
+             <div class="d-flex align-items-center justify-content-between mb-2">
+                <h6 class="fw-bold text-dark mb-0"><i class="bx bx-grid-alt me-1 text-primary"></i> All Months of {{ $currentYear }}</h6>
+                <span class="text-muted font-12">Click "View Orders" on any month to inspect details</span>
+             </div>
+
+             <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3 mb-4">
+                @foreach($allMonthsList as $mName)
+                   @php
+                      $mData = $currentYearMonthlyData[$mName];
+                      $isCurrent = $mData['is_current'];
+                      $hasOrders = $mData['count'] > 0;
+                      $pctOfMax = $maxMonthSalesInYear > 0 ? round(($mData['sales'] / $maxMonthSalesInYear) * 100) : 0;
+                   @endphp
+                   <div class="col">
+                      <div class="card month-stat-card mb-0 h-100 @if($isCurrent) current-month-highlight @else bg-white border @endif">
+                         <div class="card-body p-3">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                               <h6 class="fw-bold mb-0 @if($isCurrent) text-dark @else text-secondary @endif">{{ $mName }}</h6>
+                               @if($isCurrent)
+                                  <span class="badge bg-warning text-dark font-10 fw-bold"><i class="bx bxs-star me-1"></i>Current</span>
+                               @elseif($hasOrders)
+                                  <span class="badge bg-light-success text-success font-10">{{ $mData['count'] }} Orders</span>
+                               @else
+                                  <span class="badge bg-light-secondary text-secondary font-10">0 Orders</span>
+                               @endif
+                            </div>
+
+                            <h5 class="fw-bold mb-2 @if($hasOrders) text-dark @else text-muted @endif">Gh {{ number_format($mData['sales'], 2) }}</h5>
+
+                            <div class="progress my-2" style="height: 4px;">
+                               <div class="progress-bar @if($isCurrent) bg-warning @else bg-primary @endif" role="progressbar" style="width: {{ $pctOfMax }}%"></div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center font-12 text-muted mb-2">
+                               <span>{{ $mData['count'] }} {{ Str::plural('order', $mData['count']) }}</span>
+                               <span>{{ $currentYearSalesTotal > 0 ? number_format(($mData['sales'] / $currentYearSalesTotal) * 100, 1) : 0 }}% of year</span>
+                            </div>
+
+                            @if($hasOrders)
+                            <div class="d-flex gap-1 mt-2">
+                               <button type="button" class="btn btn-sm btn-outline-primary w-100 rounded-pill font-11 py-1" onclick="toggleMonthlyOrderDetails('{{ $mName }}')">
+                                  <i class="bx bx-list-ul me-1"></i>View Orders
+                               </button>
+                               <a href="{{ route('search-by-month', ['month' => $mName, 'year_name' => $currentYear]) }}" class="btn btn-sm btn-light border rounded-circle" title="Full Report Page" style="width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center;">
+                                  <i class="bx bx-link-external font-12"></i>
+                               </a>
+                            </div>
+                            @endif
+                         </div>
+                      </div>
+                   </div>
+                @endforeach
+             </div>
+
+             <!-- Expandable Orders Inspector Container -->
+             <div id="monthlyOrdersInspectorCard" class="card border rounded-4 shadow-sm" style="display: none; background: #ffffff;">
+                <div class="card-header bg-white py-3 px-4 d-flex align-items-center justify-content-between" style="border-bottom: 1px solid #f1f5f9;">
+                   <div class="d-flex align-items-center">
+                      <div class="p-2 rounded-circle bg-light-primary text-primary me-2 font-18">
+                         <i class="bx bx-receipt"></i>
+                      </div>
+                      <div>
+                         <h6 id="inspectorMonthTitle" class="fw-bold mb-0 text-dark">Monthly Sales Orders</h6>
+                         <span id="inspectorOrdersCountBadge" class="badge bg-primary rounded-pill font-11">0 Orders</span>
+                      </div>
+                   </div>
+                   <div class="d-flex align-items-center gap-2">
+                      <a id="inspectorMonthReportLink" href="#" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                         <i class="bx bx-export me-1"></i>Full Report Page
+                      </a>
+                      <button type="button" class="btn btn-sm btn-light rounded-circle" onclick="closeMonthlyOrderDetails()" title="Close Inspector">
+                         <i class="bx bx-x fs-5"></i>
+                      </button>
+                   </div>
+                </div>
+                <div class="card-body p-0">
+                   <div class="table-responsive">
+                      <table class="table table-hover align-middle mb-0 font-13">
+                         <thead class="table-light">
+                            <tr>
+                               <th>S/N</th>
+                               <th>Date</th>
+                               <th>Invoice No</th>
+                               <th>Customer</th>
+                               <th>Amount</th>
+                               <th>Status</th>
+                               <th>Action</th>
+                            </tr>
+                         </thead>
+                         <tbody id="inspectorOrdersTbody">
+                            <!-- Populated dynamically via JS -->
+                         </tbody>
+                      </table>
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <div class="modal-footer bg-white" style="border-top: 1px solid #f1f5f9; border-radius: 0 0 16px 16px;">
+             <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+          </div>
+       </div>
+    </div>
+ </div>
+
+ <!-- ============================================================== -->
+ <!-- MODAL 2: YEARLY SALES OVERVIEW & MONTHLY RECORDS DRILLDOWN     -->
+ <!-- ============================================================== -->
+ <div class="modal fade" id="yearlySalesModal" tabindex="-1" aria-labelledby="yearlySalesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+       <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 15px 40px rgba(0,0,0,0.15);">
+          <div class="modal-header" style="border-bottom: 1px solid #f1f5f9; background: #ffffff; border-radius: 16px 16px 0 0; padding: 18px 24px;">
+             <div class="d-flex align-items-center">
+                <div class="p-2 rounded-circle me-3" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
+                   <i class="bx bx-trending-up fs-3"></i>
+                </div>
+                <div>
+                   <h5 class="modal-title fw-bold text-dark mb-0" id="yearlySalesModalLabel">Yearly Sales & Monthly Records</h5>
+                   <p class="text-muted mb-0 font-13">Overview of all recorded years. Click any year to pull all its monthly sales and order records.</p>
+                </div>
+             </div>
+             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+
+          <div class="modal-body" style="padding: 24px; background: #fafafa;">
+             <!-- VIEW 1: ALL YEARS OVERVIEW -->
+             <div id="yearlyAllYearsView">
+                <!-- Current Year Spotlight -->
+                <div class="current-year-highlight p-3 mb-4 rounded-4">
+                   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                      <div class="d-flex align-items-center">
+                         <div class="me-3 p-3 rounded-circle bg-success text-white font-24 shadow-sm" style="width: 54px; height: 54px; display: flex; align-items: center; justify-content: center;">
+                            <i class="bx bxs-calendar-star"></i>
+                         </div>
+                         <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                               <span class="badge bg-success px-2 py-1 font-11 fw-bold text-uppercase"><i class="bx bxs-star me-1"></i>Current Year</span>
+                               <span class="text-muted font-13 fw-semibold">Active Period</span>
+                            </div>
+                            <h4 class="fw-bold text-dark mb-0">Year {{ $currentYear }} Sales</h4>
+                         </div>
+                      </div>
+
+                      <div class="text-end">
+                         <div class="font-12 text-muted text-uppercase fw-bold">{{ $currentYear }} Total Revenue</div>
+                         <h3 class="fw-bold text-dark mb-0">Gh {{ number_format($year, 2) }}</h3>
+                         <div class="font-12 text-muted mt-1">
+                            <span class="badge bg-light text-dark border me-1">{{ $currentYearOrdersCount }} Orders Recorded</span>
+                         </div>
+                      </div>
+                   </div>
+
+                   <hr class="my-3" style="opacity: 0.15;">
+
+                   <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                      <div class="font-13 text-secondary">
+                         Click to pull and explore records for all months in Year {{ $currentYear }}.
+                      </div>
+                      <div>
+                         <button type="button" class="btn btn-success rounded-pill px-4" onclick="loadYearSalesDetails('{{ $currentYear }}')">
+                            <i class="bx bx-folder-open me-1"></i>Pull {{ $currentYear }} Monthly Records & Sales →
+                         </button>
+                      </div>
+                   </div>
+                </div>
+
+                <!-- All Recorded Years Grid -->
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                   <h6 class="fw-bold text-dark mb-0"><i class="bx bx-history me-1 text-primary"></i> All Recorded Years (Click any year to view records)</h6>
+                   <span class="text-muted font-12">{{ count($availableYears) }} {{ Str::plural('Year', count($availableYears)) }} Available</span>
+                </div>
+
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+                   @foreach($availableYears as $yItem)
+                      @php
+                         $isCurrY = ($yItem->order_year == $currentYear);
+                      @endphp
+                      <div class="col">
+                         <div class="card year-card-selectable mb-0 h-100 rounded-3 @if($isCurrY) current-year-highlight @else bg-white border @endif" onclick="loadYearSalesDetails('{{ $yItem->order_year }}')">
+                            <div class="card-body p-3">
+                               <div class="d-flex align-items-center justify-content-between mb-2">
+                                  <h5 class="fw-bold mb-0 text-dark">Year {{ $yItem->order_year }}</h5>
+                                  @if($isCurrY)
+                                     <span class="badge bg-success font-11 px-2 py-1"><i class="bx bxs-star me-1"></i>Current</span>
+                                  @else
+                                     <span class="badge bg-light-primary text-primary font-11">Recorded Year</span>
+                                  @endif
+                               </div>
+
+                               <div class="d-flex align-items-baseline justify-content-between my-2">
+                                  <div>
+                                     <div class="font-11 text-muted text-uppercase fw-semibold">Annual Sales</div>
+                                     <h4 class="fw-bold text-dark mb-0">Gh {{ number_format($yItem->total_sales, 2) }}</h4>
+                                  </div>
+                                  <div class="text-end">
+                                     <div class="font-11 text-muted text-uppercase fw-semibold">Orders</div>
+                                     <span class="badge bg-light text-dark border font-12 fw-bold">{{ $yItem->total_orders }} Orders</span>
+                                  </div>
+                               </div>
+
+                               <hr class="my-2" style="opacity: 0.1;">
+
+                               <div class="d-flex align-items-center justify-content-between font-12 text-primary fw-semibold pt-1">
+                                  <span><i class="bx bx-folder-open me-1"></i>Pull Monthly Records</span>
+                                  <i class="bx bx-chevron-right font-18"></i>
+                               </div>
+                            </div>
+                         </div>
+                      </div>
+                   @endforeach
+                </div>
+             </div>
+
+             <!-- VIEW 2: SELECTED YEAR DRILLDOWN (MONTHLY BREAKDOWN & ORDER RECORDS) -->
+             <div id="yearlySelectedYearView" style="display: none;">
+                <!-- Top Navigation & Summary Bar -->
+                <div class="card border rounded-3 shadow-none mb-3 bg-white">
+                   <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                      <div class="d-flex align-items-center">
+                         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill me-3 px-3" onclick="backToAllYears()">
+                            <i class="bx bx-arrow-back me-1"></i>Back to All Years
+                         </button>
+                         <div>
+                            <h5 class="fw-bold text-dark mb-0">Sales Records for Year <span id="dynYearTitle" class="text-primary"></span></h5>
+                            <span class="text-muted font-12">Monthly breakdown & orders for selected calendar year</span>
+                         </div>
+                      </div>
+
+                      <div class="d-flex flex-wrap align-items-center gap-3">
+                         <div class="text-end">
+                            <span class="font-12 text-muted">Year Total:</span>
+                            <strong id="dynYearTotalSales" class="font-16 text-dark ms-1">Gh 0.00</strong>
+                            <span class="badge bg-light text-dark border ms-2" id="dynYearTotalOrders">0 Orders</span>
+                         </div>
+                         <a id="dynYearReportLink" href="#" class="btn btn-sm btn-primary rounded-pill px-3">
+                            <i class="bx bx-file me-1"></i>Open Year Report Page
+                         </a>
+                      </div>
+                   </div>
+                </div>
+
+                <!-- Loading Spinner -->
+                <div id="yearLoadingSpinner" class="text-center py-5">
+                   <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                      <span class="visually-hidden">Loading...</span>
+                   </div>
+                   <p class="mt-3 text-muted fw-semibold font-14">Pulling monthly sales and order records...</p>
+                </div>
+
+                <!-- Loaded Dynamic Year Content -->
+                <div id="yearLoadedContent" style="display: none;">
+                   <!-- 12 Months Summary Grid -->
+                   <h6 class="fw-bold text-dark mb-2"><i class="bx bx-calendar me-1 text-primary"></i> 12 Months Breakdown</h6>
+                   <div id="dynYearMonthsGrid" class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-2 mb-4">
+                      <!-- Populated dynamically via JS -->
+                   </div>
+
+                   <!-- Monthly Sales Order Records -->
+                   <div class="d-flex align-items-center justify-content-between mb-2">
+                      <h6 class="fw-bold text-dark mb-0"><i class="bx bx-list-check me-1 text-primary"></i> Detailed Order Records by Month</h6>
+                      <span class="text-muted font-12">Expand a month to view individual sales records</span>
+                   </div>
+
+                   <div id="dynYearMonthlyRecords">
+                      <!-- Populated dynamically via JS -->
+                   </div>
+                </div>
+             </div>
+          </div>
+
+          <div class="modal-footer bg-white" style="border-top: 1px solid #f1f5f9; border-radius: 0 0 16px 16px;">
+             <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+          </div>
+       </div>
+    </div>
+ </div>
+
+ <!-- SCRIPT FOR INTERACTIVE SALES MODALS -->
+ <script>
+    const currentYearMonthlyOrders = @json($currentYearMonthlyOrdersGrouped);
+
+    function toggleMonthlyOrderDetails(monthName) {
+        const inspector = document.getElementById('monthlyOrdersInspectorCard');
+        const titleEl = document.getElementById('inspectorMonthTitle');
+        const tableBody = document.getElementById('inspectorOrdersTbody');
+        const countEl = document.getElementById('inspectorOrdersCountBadge');
+        const reportLink = document.getElementById('inspectorMonthReportLink');
+
+        const orders = currentYearMonthlyOrders[monthName] || [];
+        titleEl.textContent = `${monthName} {{ $currentYear }} Sales Orders`;
+        countEl.textContent = `${orders.length} ${orders.length === 1 ? 'Order' : 'Orders'}`;
+        reportLink.href = `{{ route('search-by-month') }}?month=${encodeURIComponent(monthName)}&year_name={{ $currentYear }}`;
+
+        if (orders.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted"><i class="bx bx-info-circle fs-3 d-block mb-1"></i>No order records recorded for ${monthName} {{ $currentYear }}</td></tr>`;
+        } else {
+            let html = '';
+            orders.forEach((ord, index) => {
+                let statusBadge = '<span class="badge bg-primary text-uppercase font-11">' + ord.status + '</span>';
+                if (ord.status === 'delivered') {
+                    statusBadge = '<span class="badge bg-success text-uppercase font-11">Delivered</span>';
+                } else if (ord.status === 'queued') {
+                    statusBadge = '<span class="badge bg-warning text-dark text-uppercase font-11">Queued</span>';
+                } else if (ord.status === 'pending') {
+                    statusBadge = '<span class="badge bg-danger text-uppercase font-11">Pending</span>';
+                }
+
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${ord.order_date}</td>
+                        <td class="fw-bold text-dark">${ord.invoice_no}</td>
+                        <td>
+                            <div class="fw-semibold">${ord.customer_name}</div>
+                            <small class="text-muted">${ord.customer_phone}</small>
+                        </td>
+                        <td class="fw-bold text-dark">Gh ${ord.amount}</td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <a href="${ord.details_url}" class="btn btn-sm btn-info text-white me-1" title="View Order Details"><i class="fa fa-eye"></i></a>
+                            <a href="${ord.invoice_url}" class="btn btn-sm btn-danger" title="Download Invoice"><i class="fa fa-download"></i></a>
+                        </td>
+                    </tr>
+                `;
+            });
+            tableBody.innerHTML = html;
+        }
+
+        inspector.style.display = 'block';
+        inspector.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function closeMonthlyOrderDetails() {
+        document.getElementById('monthlyOrdersInspectorCard').style.display = 'none';
+    }
+
+    function loadYearSalesDetails(year) {
+        document.getElementById('yearlyAllYearsView').style.display = 'none';
+        document.getElementById('yearlySelectedYearView').style.display = 'block';
+        document.getElementById('yearLoadingSpinner').style.display = 'block';
+        document.getElementById('yearLoadedContent').style.display = 'none';
+
+        document.getElementById('dynYearTitle').textContent = year;
+
+        fetch(`{{ url('/admin/sales/year-records') }}/${year}`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('yearLoadingSpinner').style.display = 'none';
+                document.getElementById('yearLoadedContent').style.display = 'block';
+
+                document.getElementById('dynYearTotalSales').textContent = 'Gh ' + data.total_sales;
+                document.getElementById('dynYearTotalOrders').textContent = data.total_orders + ' Orders';
+                document.getElementById('dynYearReportLink').href = data.full_report_url;
+
+                // Render 12 months summary grid
+                let monthsGridHtml = '';
+                let maxSales = 0;
+                data.months.forEach(m => {
+                    if (m.sales_raw > maxSales) maxSales = m.sales_raw;
+                });
+
+                data.months.forEach(m => {
+                    const isCurrent = m.is_current_month;
+                    const highlightClass = isCurrent ? 'current-month-highlight' : (m.orders_count > 0 ? 'bg-white border' : 'bg-white border text-muted');
+                    const badge = isCurrent ? '<span class="badge bg-warning text-dark font-10">Current</span>' : (m.orders_count > 0 ? `<span class="badge bg-light-primary text-primary font-10">${m.orders_count} Orders</span>` : '<span class="badge bg-light-secondary text-secondary font-10">0 Orders</span>');
+                    const pct = maxSales > 0 ? Math.min(100, Math.round((m.sales_raw / maxSales) * 100)) : 0;
+
+                    monthsGridHtml += `
+                        <div class="col">
+                            <div class="card month-stat-card mb-0 h-100 ${highlightClass}">
+                                <div class="card-body p-2">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold font-12 ${isCurrent ? 'text-dark' : 'text-secondary'}">${m.short_month}</span>
+                                        ${badge}
+                                    </div>
+                                    <h6 class="fw-bold mb-1 font-13 ${m.orders_count > 0 ? 'text-dark' : 'text-muted'}">Gh ${m.sales}</h6>
+                                    <div class="progress my-1" style="height: 3px;">
+                                        <div class="progress-bar ${isCurrent ? 'bg-warning' : 'bg-primary'}" role="progressbar" style="width: ${pct}%"></div>
+                                    </div>
+                                    ${m.orders_count > 0 ? `
+                                        <button type="button" class="btn btn-sm btn-outline-primary w-100 mt-2 py-0 font-10 rounded-pill" onclick="scrollToYearMonthOrders('${m.month}')">
+                                            <i class="bx bx-list-ul me-1"></i>Orders (${m.orders_count})
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                document.getElementById('dynYearMonthsGrid').innerHTML = monthsGridHtml;
+
+                // Render monthly orders records
+                let recordsHtml = '';
+                let activeMonths = data.months.filter(m => m.orders_count > 0);
+
+                if (activeMonths.length === 0) {
+                    recordsHtml = `
+                        <div class="text-center py-5 bg-light rounded-4 border">
+                            <i class="bx bx-calendar-x fs-1 text-muted"></i>
+                            <h6 class="mt-2 text-muted fw-bold">No sales records found for Year ${year}</h6>
+                            <p class="font-13 text-muted mb-0">There are no recorded customer orders for this calendar year.</p>
+                        </div>
+                    `;
+                } else {
+                    activeMonths.forEach((m, idx) => {
+                        const isFirst = idx === 0;
+                        let tableRows = '';
+                        m.orders.forEach((ord, oIdx) => {
+                            let statusBadge = '<span class="badge bg-primary text-uppercase font-11">' + ord.status + '</span>';
+                            if (ord.status === 'delivered') {
+                                statusBadge = '<span class="badge bg-success text-uppercase font-11">Delivered</span>';
+                            } else if (ord.status === 'queued') {
+                                statusBadge = '<span class="badge bg-warning text-dark text-uppercase font-11">Queued</span>';
+                            } else if (ord.status === 'pending') {
+                                statusBadge = '<span class="badge bg-danger text-uppercase font-11">Pending</span>';
+                            }
+
+                            tableRows += `
+                                <tr>
+                                    <td>${oIdx + 1}</td>
+                                    <td>${ord.order_date}</td>
+                                    <td class="fw-bold text-dark">${ord.invoice_no}</td>
+                                    <td>
+                                        <div class="fw-semibold">${ord.customer_name}</div>
+                                        <small class="text-muted">${ord.customer_phone}</small>
+                                    </td>
+                                    <td class="fw-bold text-dark">Gh ${ord.amount}</td>
+                                    <td>${statusBadge}</td>
+                                    <td>
+                                        <a href="${ord.details_url}" class="btn btn-sm btn-info text-white me-1" title="View Order Details"><i class="fa fa-eye"></i></a>
+                                        <a href="${ord.invoice_url}" class="btn btn-sm btn-danger" title="Download Invoice"><i class="fa fa-download"></i></a>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+
+                        recordsHtml += `
+                            <div class="card mb-3 border rounded-3 overflow-hidden" id="month-records-${m.month}">
+                                <div class="card-header bg-white d-flex justify-content-between align-items-center py-2 px-3" style="cursor: pointer; border-bottom: 1px solid #f1f5f9;" data-bs-toggle="collapse" data-bs-target="#collapseMonth${m.month}">
+                                    <div class="d-flex align-items-center flex-wrap gap-2">
+                                        <i class="bx bx-calendar-event font-20 text-primary"></i>
+                                        <h6 class="mb-0 fw-bold text-dark">${m.month} ${year}</h6>
+                                        <span class="badge bg-primary rounded-pill font-11">${m.orders_count} Orders</span>
+                                        <span class="badge bg-light-success text-success fw-bold rounded-pill font-12">Total: Gh ${m.sales}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <a href="${m.report_url}" class="btn btn-sm btn-outline-secondary rounded-pill py-0 font-11" onclick="event.stopPropagation();">
+                                            <i class="bx bx-export me-1"></i>Month Report
+                                        </a>
+                                        <i class="bx bx-chevron-down font-18 text-muted"></i>
+                                    </div>
+                                </div>
+                                <div id="collapseMonth${m.month}" class="collapse ${isFirst ? 'show' : ''}">
+                                    <div class="card-body p-0">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover align-middle mb-0 font-13">
+                                                <thead class="table-light">
+                                                    <tr>
+                                                        <th>S/N</th>
+                                                        <th>Date</th>
+                                                        <th>Invoice No</th>
+                                                        <th>Customer</th>
+                                                        <th>Amount</th>
+                                                        <th>Status</th>
+                                                        <th>Action</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    ${tableRows}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                document.getElementById('dynYearMonthlyRecords').innerHTML = recordsHtml;
+            })
+            .catch(err => {
+                console.error(err);
+                document.getElementById('yearLoadingSpinner').style.display = 'none';
+                document.getElementById('yearLoadedContent').style.display = 'block';
+                document.getElementById('dynYearMonthlyRecords').innerHTML = `
+                    <div class="alert alert-danger">Failed to load sales records for year ${year}. Please try again.</div>
+                `;
+            });
+    }
+
+    function backToAllYears() {
+        document.getElementById('yearlySelectedYearView').style.display = 'none';
+        document.getElementById('yearlyAllYearsView').style.display = 'block';
+    }
+
+    function scrollToYearMonthOrders(monthName) {
+        const el = document.getElementById(`month-records-${monthName}`);
+        if (el) {
+            const collapseEl = document.getElementById(`collapseMonth${monthName}`);
+            if (collapseEl && !collapseEl.classList.contains('show')) {
+                const bsCollapse = new bootstrap.Collapse(collapseEl, { toggle: true });
+            }
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+
+    window.toggleMonthlyOrderDetails = toggleMonthlyOrderDetails;
+    window.closeMonthlyOrderDetails = closeMonthlyOrderDetails;
+    window.loadYearSalesDetails = loadYearSalesDetails;
+    window.backToAllYears = backToAllYears;
+    window.scrollToYearMonthOrders = scrollToYearMonthOrders;
+ </script>
+ @endsection

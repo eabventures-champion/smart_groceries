@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Back;
 
 use App\Models\User;
+use App\Models\Order;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -229,5 +230,64 @@ class AdminController extends Controller
 
         return redirect()->back()->with($notification);
 
+    }
+
+    public function getYearSalesRecords(Request $request, $year)
+    {
+        $months = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+        $currentYear = date('Y');
+        $currentMonth = date('F');
+
+        $orders = Order::where('order_year', $year)->orderBy('id', 'desc')->get();
+        $totalSales = (float) $orders->sum('amount');
+        $totalOrders = $orders->count();
+
+        $monthlyData = [];
+        foreach ($months as $m) {
+            $mOrders = $orders->where('order_month', $m);
+            $mSales = (float) $mOrders->sum('amount');
+            $mCount = $mOrders->count();
+
+            $orderRecords = [];
+            foreach ($mOrders as $order) {
+                $orderRecords[] = [
+                    'id' => $order->id,
+                    'invoice_no' => $order->invoice_no,
+                    'order_date' => $order->order_date,
+                    'customer_name' => $order->name ?? 'N/A',
+                    'customer_phone' => $order->phone ?? 'N/A',
+                    'amount' => number_format((float)$order->amount, 2),
+                    'amount_raw' => (float)$order->amount,
+                    'status' => $order->status,
+                    'details_url' => route('admin.order.details', $order->id),
+                    'invoice_url' => route('admin.invoice.download', $order->id),
+                ];
+            }
+
+            $monthlyData[] = [
+                'month' => $m,
+                'short_month' => substr($m, 0, 3),
+                'sales' => number_format($mSales, 2),
+                'sales_raw' => $mSales,
+                'orders_count' => $mCount,
+                'is_current_month' => ($year == $currentYear && $m == $currentMonth),
+                'orders' => $orderRecords,
+                'report_url' => route('search-by-month', ['month' => $m, 'year_name' => $year]),
+            ];
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'year' => (string)$year,
+            'is_current_year' => ($year == $currentYear),
+            'total_sales' => number_format($totalSales, 2),
+            'total_sales_raw' => $totalSales,
+            'total_orders' => $totalOrders,
+            'months' => $monthlyData,
+            'full_report_url' => route('search-by-year', ['year' => $year]),
+        ]);
     }
 }
