@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
 
@@ -69,8 +72,16 @@ class AdminController extends Controller
     }
 
     public function admin_profile_update(Request $request){
-        $id = Auth::user()->id;
-        $data = User::find($id);
+        $id = Auth::id();
+        $data = User::findOrFail($id);
+
+        $request->validate([
+            'username' => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($id)],
+            'address' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
 
         $data->username = $request->username;
         $data->name = $request->name;
@@ -90,12 +101,17 @@ class AdminController extends Controller
         }
         $data->address = $request->address;
 
-        if($request->file('photo')){
+        if($request->hasFile('photo')){
             $file = $request->file('photo');
-            @unlink(public_path('back/assets/images/admin/'.$data->photo));
-            $filename = date('YmdHi').$file->getClientOriginalName();
+            if (!empty($data->photo)) {
+                $oldPath = public_path('back/assets/images/admin/' . basename($data->photo));
+                if (is_file($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
+            $filename = Str::uuid() . '.' . $file->extension();
             $file->move(public_path('back/assets/images/admin'), $filename);
-            $data['photo'] = $filename;
+            $data->photo = $filename;
         }
 
         $data->save();
@@ -116,11 +132,11 @@ class AdminController extends Controller
 
     public function admin_update_password(Request $request){
         $request->validate([
-            'old_password' => 'required',
-            'new_password' => 'required|confirmed'
+            'old_password' => ['required'],
+            'new_password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
-        if(!Hash::check($request->old_password, auth::user()->password)){
+        if(!Hash::check($request->old_password, Auth::user()->password)){
             $notification = array(
                 'message' => 'Old Password does not match!',
                 'alert-type' => 'error'
@@ -128,7 +144,7 @@ class AdminController extends Controller
             return back()->with($notification);
         }
 
-        User::whereId(auth()->user()->id)->update([
+        User::whereId(Auth::id())->update([
             'password' => Hash::make($request->new_password)
         ]);
 

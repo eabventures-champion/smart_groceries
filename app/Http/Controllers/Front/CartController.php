@@ -24,6 +24,11 @@ class CartController extends Controller
 {
     public function add_to_cart(Request $request, $id){
         $data = $request->all();
+        $qty = (int) ($data['quantity'] ?? 0);
+        if ($qty < 1) {
+            return response()->json(['error' => 'Invalid quantity requested']);
+        }
+        $data['quantity'] = $qty;
         // echo "<pre>"; print_r($data); die;
 
         if(Session::has('coupon')){

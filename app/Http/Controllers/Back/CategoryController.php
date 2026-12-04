@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Back;
 
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use Image;
 
@@ -19,14 +20,19 @@ class CategoryController extends Controller
     }
 
     public function store_category(Request $request){
+        $request->validate([
+            'category_name' => ['required', 'string', 'max:255'],
+            'category_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
         $image = $request->file('category_photo');
-        $name_gen = hexdec(uniqid()). '.' . $image->getClientOriginalExtension();
-        Image::make($image)->resize(120, 120)->save('back/assets/images/category/'.$name_gen);
-        $save_url = 'back/assets/images/category/'.$name_gen;
+        $name_gen = Str::uuid() . '.' . $image->extension();
+        Image::make($image)->resize(120, 120)->save(public_path('back/assets/images/category/' . $name_gen));
+        $save_url = 'back/assets/images/category/' . $name_gen;
 
         Category::insert([
             'category_name' => $request->category_name,
-            'category_slug' => strtolower(str_replace('','-', $request->category_name)),
+            'category_slug' => Str::slug($request->category_name),
             'category_photo' => $save_url,
         ]);
 
@@ -44,22 +50,30 @@ class CategoryController extends Controller
     }
 
     public function update_category(Request $request){
-        $category_id = $request->id;
-        $old_image = $request->old_image;
+        $request->validate([
+            'id' => ['required', 'integer', 'exists:categories,id'],
+            'category_name' => ['required', 'string', 'max:255'],
+            'category_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
 
-        if($request->file('category_photo')){
+        $category = Category::findOrFail($request->id);
+
+        if($request->hasFile('category_photo')){
             $image = $request->file('category_photo');
-            $name_gen = hexdec(uniqid()). '.' . $image->getClientOriginalExtension();
-            Image::make($image)->resize(120, 120)->save('back/assets/images/category/'.$name_gen);
-            $save_url = 'back/assets/images/category/'.$name_gen;
+            $name_gen = Str::uuid() . '.' . $image->extension();
+            Image::make($image)->resize(120, 120)->save(public_path('back/assets/images/category/' . $name_gen));
+            $save_url = 'back/assets/images/category/' . $name_gen;
 
-            if(file_exists($old_image)){
-                unlink($old_image);
+            if (!empty($category->category_photo)) {
+                $oldPath = public_path('back/assets/images/category/' . basename($category->category_photo));
+                if (is_file($oldPath)) {
+                    @unlink($oldPath);
+                }
             }
 
-            Category::findOrFail($category_id)->update([
+            $category->update([
                 'category_name' => $request->category_name,
-                'category_slug' => strtolower(str_replace('','-', $request->category_name)),
+                'category_slug' => Str::slug($request->category_name),
                 'category_photo' => $save_url,
             ]);
 
@@ -71,9 +85,9 @@ class CategoryController extends Controller
             return redirect()->route('all.categories')->with($notification);
 
         }else{
-            Category::findOrFail($category_id)->update([
+            $category->update([
                 'category_name' => $request->category_name,
-                'category_slug' => strtolower(str_replace('','-', $request->category_name)),
+                'category_slug' => Str::slug($request->category_name),
             ]);
 
             $notification = array(
@@ -87,10 +101,14 @@ class CategoryController extends Controller
 
     public function delete_category($id){
         $category = Category::findOrFail($id);
-        $img = $category->category_photo;
-        unlink($img); 
+        if (!empty($category->category_photo)) {
+            $oldPath = public_path('back/assets/images/category/' . basename($category->category_photo));
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
 
-        Category::findOrFail($id)->delete();
+        $category->delete();
 
         $notification = array(
             'message' => 'Category Deleted Successfully',

@@ -31,7 +31,9 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
 
 
 
-        Route::get('user/confirm/{code}', 'confirm_user_account');
+        Route::get('user/confirm/{user}/{hash}', 'confirm_user_account')
+            ->middleware(['signed', 'throttle:6,1'])
+            ->name('user.confirm');
     });
 
     Route::controller(ShopController::class)->group(function(){
@@ -58,7 +60,7 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
 
     Route::controller(CartController::class)->group(function(){
 
-        Route::post('coupon-apply', 'coupon_apply');
+        Route::post('coupon-apply', 'coupon_apply')->middleware('throttle:10,1');
         Route::get('coupon-calculation', 'coupon_calculation');
         Route::get('coupon-remove', 'coupon_remove');
         Route::get('checkout', 'checkout_create')->name('checkout');
@@ -154,13 +156,13 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
             Route::post('user/order/confirm-delivery/{order_id}', 'confirm_order_delivery')->name('user.confirm.delivery');
             Route::post('user/mark-notification-as-read/{id}', 'markNotificationAsRead')->name('user.mark.notification.read');
 
-            Route::post('order/tracking' , 'order_tracking')->name('order.tracking');
+            Route::post('order/tracking' , 'order_tracking')->middleware('throttle:10,1')->name('order.tracking');
             Route::get('check-phone-unique', 'check_phone_unique');
             Route::post('user/setup-residence', 'setup_residence')->name('user.setup_residence');
         });
 
         Route::controller(ReviewController::class)->group(function(){
-            Route::post('store/review', 'store_review')->name('store.review');
+            Route::post('store/review', 'store_review')->middleware('throttle:10,1')->name('store.review');
         });
 
         Route::controller(ComplaintController::class)->group(function(){
@@ -205,7 +207,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store/user', 'admin_user_store')->name('admin.user.store');
             Route::get('edit/user/{id}', 'edit_admin_role')->name('edit.admin.role');
             Route::post('update/user/{id}', 'admin_user_update')->name('admin.user.update');
-            Route::get('delete/user/{id}', 'delete_admin_role')->name('delete.admin.role');
+            Route::post('delete/user/{id}', 'delete_admin_role')->name('delete.admin.role');
 
             Route::get('sales/year-records/{year}', 'getYearSalesRecords')->name('admin.sales.year.records');
         });
@@ -216,7 +218,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-brand', 'store_brand')->name('store.brand');
             Route::get('edit-brand/{id}', 'edit_brand')->name('edit.brand');
             Route::post('/update/brand', 'update_brand')->name('update.brand');
-            Route::get('delete-brand/{id}', 'delete_brand')->name('delete.brand');
+            Route::post('delete-brand/{id}', 'delete_brand')->name('delete.brand');
         });
 
         Route::controller(CategoryController::class)->group(function () {
@@ -225,7 +227,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-category', 'store_category')->name('store.category');
             Route::get('edit-category/{id}', 'edit_category')->name('edit.category');
             Route::post('update-category', 'update_category')->name('update.category');
-            Route::get('delete-category/{id}', 'delete_category')->name('delete.category');
+            Route::post('delete-category/{id}', 'delete_category')->name('delete.category');
         });
 
         Route::controller(SubCategoryController::class)->group(function () {
@@ -234,7 +236,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-subcategory', 'store_subcategory')->name('store.subcategory');
             Route::get('edit-subcategory/{id}', 'edit_subcategory')->name('edit.subcategory');
             Route::post('update-subcategory', 'update_subcategory')->name('update.subcategory');
-            Route::get('delete-subcategory/{id}', 'delete_subcategory')->name('delete.subcategory');
+            Route::post('delete-subcategory/{id}', 'delete_subcategory')->name('delete.subcategory');
             Route::get('subcategory/ajax/{category_id}', 'get_sub_category');
         });
 
@@ -246,18 +248,18 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('update-product', 'update_product')->name('update.product');
             Route::post('/update-product/thumbnail', 'update_product_thumbnail')->name('update.product.thumbnail');
             Route::post('update-product/multi-image', 'update_multi_image')->name('update.product.multi_image');
-            Route::get('delete-product/multi-img/{id}', 'delete_multi_image')->name('delete.multi_image');
+            Route::post('delete-product/multi-img/{id}', 'delete_multi_image')->name('delete.multi_image');
             Route::post('store-product/new-multi-image', 'store_new_multi_image')->name('store.new.multi_image');
             Route::get('product-inactive/{id}', 'product_inactive')->name('product.inactive');
             Route::get('product-active/{id}', 'product_active')->name('product.active');
             Route::get('clear-product-variant/{id}', 'clear_product_variant')->name('clear.product.variant');
-            Route::get('delete-product/{id}', 'delete_product')->name('delete.product');
+            Route::post('delete-product/{id}', 'delete_product')->name('delete.product');
 
             // For Product Attributes
             Route::match(['get','post'], 'add-edit-attributes/{id}', 'add_edit_attributes')->name('add.product.attribute');
             Route::get('product-attribute-inactive/{id}', 'product_attribute_inactive')->name('product.attribute.inactive');
             Route::get('product-attribute-active/{id}', 'product_attribute_active')->name('product.attribute.active');
-            Route::get('delete-product-attribute/{id}', 'delete_product_attribute')->name('delete.product.attribute');
+            Route::post('delete-product-attribute/{id}', 'delete_product_attribute')->name('delete.product.attribute');
             Route::post('edit-attribute/{id}', 'edit_attritube');
             Route::post('update-single-attribute/{id}', 'update_single_attribute')->name('update.single.attribute');
             Route::post('update-attributes-order', 'update_attributes_order')->name('update.attributes.order');
@@ -281,7 +283,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-slider', 'store_slider')->name('store.slider');
             Route::get('edit-slider/{id}', 'edit_slider')->name('edit.slider');
             Route::post('update-slider', 'update_slider')->name('update.slider');
-            Route::get('delete-slider/{id}', 'delete_slider')->name('delete.slider');
+            Route::post('delete-slider/{id}', 'delete_slider')->name('delete.slider');
         });
 
         Route::controller(BannerController::class)->group(function(){
@@ -290,7 +292,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-banner', 'store_banner')->name('store.banner');
             Route::get('edit-banner/{id}', 'edit_banner')->name('edit.banner');
             Route::post('update-banner', 'update_banner')->name('update.banner');
-            Route::get('delete-banner/{id}', 'delete_banner')->name('delete.banner');
+            Route::post('delete-banner/{id}', 'delete_banner')->name('delete.banner');
         });
 
         Route::controller(CouponController::class)->group(function(){
@@ -299,7 +301,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-coupon', 'store_coupon')->name('store.coupon');
             Route::get('edit-coupon/{id}', 'edit_coupon')->name('edit.coupon');
             Route::post('update-coupon', 'update_coupon')->name('update.coupon');
-            Route::get('delete-coupon/{id}', 'delete_coupon')->name('delete.coupon');
+            Route::post('delete-coupon/{id}', 'delete_coupon')->name('delete.coupon');
         });
 
         Route::controller(DeliveryAreaController::class)->group(function(){
@@ -308,7 +310,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-region', 'store_region')->name('store.region');
             Route::get('edit-region/{id}', 'edit_region')->name('edit.region');
             Route::post('update-region', 'update_region')->name('update.region');
-            Route::get('delete-region/{id}', 'delete_region')->name('delete.region');
+            Route::post('delete-region/{id}', 'delete_region')->name('delete.region');
         });
 
         Route::controller(DeliveryAreaController::class)->group(function(){
@@ -317,7 +319,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-institution', 'store_institution')->name('store.institution');
             Route::get('edit-institution/{id}', 'edit_institution')->name('edit.institution');
             Route::post('update-institution', 'update_institution')->name('update.institution');
-            Route::get('delete-institution/{id}', 'delete_institution')->name('delete.institution');
+            Route::post('delete-institution/{id}', 'delete_institution')->name('delete.institution');
         });
 
         Route::controller(DeliveryAreaController::class)->group(function(){
@@ -326,7 +328,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-hall', 'store_hall')->name('store.hall');
             Route::get('edit-hall/{id}', 'edit_hall')->name('edit.hall');
             Route::post('update-hall', 'update_hall')->name('update.hall');
-            Route::get('delete-hall/{id}', 'delete_hall')->name('delete.hall');
+            Route::post('delete-hall/{id}', 'delete_hall')->name('delete.hall');
             Route::get('institution/ajax/{region_id}', 'get_institution');
         });
 
@@ -336,7 +338,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store-location', 'store_location')->name('store.location');
             Route::get('edit-location/{id}', 'edit_location')->name('edit.location');
             Route::post('update-location', 'update_location')->name('update.location');
-            Route::get('delete-location/{id}', 'delete_location')->name('delete.location');
+            Route::post('delete-location/{id}', 'delete_location')->name('delete.location');
         });
 
         Route::controller(OrderController::class)->group(function(){
@@ -347,16 +349,16 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::get('confirmed/order' , 'admin_confirmed_order')->name('admin.confirmed.order');
             Route::get('processing/order' , 'admin_processing_order')->name('admin.processing.order');
             Route::get('admin/delivered/order' , 'admin_delivered_order')->name('admin.delivered.order');
-            Route::get('pending/confirm/{order_id}' , 'pending_to_confirm')->name('pending-confirm');
-            Route::get('confirm/processing/{order_id}' , 'confirm_to_process')->name('confirm-processing');
-            Route::get('processing/delivered/{order_id}' , 'process_to_deliver')->name('processing-delivered');
+            Route::post('pending/confirm/{order_id}' , 'pending_to_confirm')->name('pending-confirm');
+            Route::post('confirm/processing/{order_id}' , 'confirm_to_process')->name('confirm-processing');
+            Route::post('processing/delivered/{order_id}' , 'process_to_deliver')->name('processing-delivered');
             Route::get('admin/delivering/order' , 'admin_delivering_order')->name('admin.delivering.order');
             Route::get('invoice/download/{order_id}' , 'admin_invoice_download')->name('admin.invoice.download');
         });
 
         Route::controller(ReturnController::class)->group(function(){
             Route::get('return/request' , 'return_request')->name('return.request');
-            Route::get('return/request/approved/{order_id}' , 'return_request_approved')->name('return.request.approved');
+            Route::post('return/request/approved/{order_id}' , 'return_request_approved')->name('return.request.approved');
             Route::get('complete/return/request' , 'complete_return_request')->name('complete.return.request');
 
             Route::get('return/request/unapproved/{order_id}' , 'return_request_unapproved')->name('return.request.unapproved');
@@ -397,7 +399,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::get('pending/review' , 'pending_review')->name('pending.review');
             Route::get('review/approve/{id}' , 'review_approve')->name('review.approve');
             Route::get('publish/review' , 'publish_review')->name('publish.review');
-            Route::get('review/delete/{id}' , 'review_delete')->name('review.delete');
+            Route::post('review/delete/{id}' , 'review_delete')->name('review.delete');
         });
 
         Route::controller(SiteSettingController::class)->group(function(){
@@ -430,21 +432,21 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('store/permission', 'store_permission')->name('store.permission');
             Route::get('edit/permission/{id}' , 'edit_permission')->name('edit.permission');
             Route::post('update/permission', 'update_permission')->name('update.permission');
-            Route::get('delete/permission/{id}', 'delete_permission')->name('delete.permission');
+            Route::post('delete/permission/{id}', 'delete_permission')->name('delete.permission');
 
             Route::get('all/roles', 'all_roles')->name('all.roles');
             Route::get('add/roles', 'add_roles')->name('add.roles');
             Route::post('store/roles', 'store_roles')->name('store.roles');
             Route::get('edit/roles/{id}', 'edit_roles')->name('edit.roles');
             Route::post('update/roles', 'update_roles')->name('update.roles');
-            Route::get('delete/roles/{id}' , 'delete_roles')->name('delete.roles');
+            Route::post('delete/roles/{id}' , 'delete_roles')->name('delete.roles');
 
             Route::get('add/roles/permission', 'add_roles_permission')->name('add.roles.permission');
             Route::post('store/role/permission', 'role_permisssion_store')->name('role.permission.store');
             Route::get('all/roles/permission', 'all_roles_permission')->name('all.roles.permission');
             Route::get('edit/roles/permission/{id}', 'admin_roles_edit')->name('admin.edit.roles.permission');
             Route::post('update/roles/permission/{id}', 'admin_roles_update')->name('admin.roles.permission.update');
-            Route::get('delete/roles/permission/{id}', 'admin_roles_delete')->name('admin.delete.roles.permission');
+            Route::post('delete/roles/permission/{id}', 'admin_roles_delete')->name('admin.delete.roles.permission');
         });
 
         Route::controller(ExpertManagementController::class)->group(function () {
@@ -539,7 +541,8 @@ if (config('app.env') === 'local') {
 }
 
 Route::get('/sync-assets-hostinger', function() {
-    if (request('key') !== 'groceries_sync_2026') {
+    $expectedKey = env('HOSTINGER_SYNC_KEY');
+    if (empty($expectedKey) || !hash_equals($expectedKey, (string) request('key'))) {
         return response('Unauthorized', 403);
     }
 

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use App\Notifications\RegisterUserNotification;
 use Illuminate\Support\Facades\Mail;
 use App\Models\DeliveryDistrict;
@@ -75,11 +76,10 @@ class RegisteredUserController extends Controller
             }
         }
 
-        $user = User::create([
+        $user = new User([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'status' => "inactive",
             'referred_by' => $referredBy,
             'referral_code' => User::generateReferralCode($request->username ?? $request->name),
             'year_of_admission' => $request->status_identity === 'student' ? $request->year_of_admission : null,
@@ -93,18 +93,29 @@ class RegisteredUserController extends Controller
                 ? User::generateStudentId($request->year_of_admission, $request->year_of_completion)
                 : ($request->status_identity === 'non-student' ? User::generateNonStudentId() : null),
         ]);
+        $user->role = 'user';
+        $user->status = 'inactive';
+        $user->save();
 
         if ($referrer) {
             // Referral commissions are earned upon the customer's first purchase via cumulative tiers
             session()->forget('referrer_code');
         }
 
-        // Activate User after confirming email
-        $email = $request->email;
+        // Activate User after confirming email via cryptographically signed URL (expires in 24h)
+        $email = $user->email;
+        $confirmationUrl = URL::temporarySignedRoute(
+            'user.confirm',
+            now()->addHours(24),
+            [
+                'user' => $user->id,
+                'hash' => sha1($user->email),
+            ]
+        );
         $messageData = [
-            'email' => $request->email,
-            'name' => $request->name,
-            'code' => base64_encode($request->email)
+            'email' => $user->email,
+            'name' => $user->name,
+            'confirmationUrl' => $confirmationUrl,
         ];
 
         Mail::send('emails.user_confirmation_link', $messageData, function($message)use($email){

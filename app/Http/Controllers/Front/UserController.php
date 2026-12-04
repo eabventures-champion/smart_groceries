@@ -12,6 +12,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use App\Notifications\OrderReturnRequestNotification;
@@ -75,7 +78,15 @@ class UserController extends Controller
     }
 
     public function user_profile_update(Request $request){
-        $id = Auth::user()->id;
+        $id = Auth::id();
+
+        $request->validate([
+            'username' => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($id)],
+            'address' => ['nullable', 'string', 'max:500'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
 
         if ($request->has('phone') && !empty($request->phone)) {
             $phoneClean = trim($request->phone);
@@ -97,7 +108,7 @@ class UserController extends Controller
             }
         }
 
-        $data = User::find($id);
+        $data = User::findOrFail($id);
 
         $data->username = $request->username;
         $data->name = $request->name;
@@ -126,12 +137,17 @@ class UserController extends Controller
             }
         }
 
-        if($request->file('photo')){
+        if($request->hasFile('photo')){
             $file = $request->file('photo');
-            @unlink(public_path('front/assets/imgs/users/'.$data->photo));
-            $filename = date('YmdHi').$file->getClientOriginalName();
+            if (!empty($data->photo)) {
+                $oldPath = public_path('front/assets/imgs/users/' . basename($data->photo));
+                if (is_file($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
+            $filename = Str::uuid() . '.' . $file->extension();
             $file->move(public_path('front/assets/imgs/users'), $filename);
-            $data['photo'] = $filename;
+            $data->photo = $filename;
         }
 
         $data->save();
@@ -225,11 +241,11 @@ class UserController extends Controller
 
     public function user_password_update(Request $request){
         $request->validate([
-            'old_password' => 'required',
-            'new_password' => 'required|confirmed'
+            'old_password' => ['required'],
+            'new_password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
-        if(!Hash::check($request->old_password, auth::user()->password)){
+        if(!Hash::check($request->old_password, Auth::user()->password)){
             $notification = array(
                 'message' => 'Old Password does not match!',
                 'alert-type' => 'error'
@@ -237,7 +253,7 @@ class UserController extends Controller
             return back()->with($notification);
         }
 
-        User::whereId(auth()->user()->id)->update([
+        User::whereId(Auth::id())->update([
             'password' => Hash::make($request->new_password)
         ]);
 
@@ -278,10 +294,13 @@ class UserController extends Controller
     }
 
     public function order_tracking(Request $request){
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:50'],
+        ]);
 
-        $invoice = $request->code;
-
-        $track = Order::where('invoice_no', $invoice)->first();
+        $track = Order::where('invoice_no', $validated['code'])
+            ->where('user_id', Auth::id())
+            ->first();
 
         if($track) {
            return view('front.user.user_tracking_order', compact('track'));
@@ -323,16 +342,21 @@ class UserController extends Controller
     }
 
     public function user_order_details($order_id){
-        $order = Order::with('region', 'district', 'city', 'user')->where('id', $order_id)->where('user_id', Auth::id())->first();
-        $orderItem = OrderItem::with('product')->where('order_id', $order_id)->orderBy('id', 'DESC')->get();
+        $order = Order::with('region', 'district', 'city', 'user')
+            ->where('id', $order_id)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+        $orderItem = OrderItem::with('product')->where('order_id', $order->id)->orderBy('id', 'DESC')->get();
 
         return view('front.user.order_details', compact('order', 'orderItem'));
     }
 
     public function user_order_invoice($order_id){
-
-        $order = Order::with('region', 'district', 'city', 'user')->where('id', $order_id)->where('user_id', Auth::id())->first();
-        $orderItem = OrderItem::with('product')->where('order_id', $order_id)->orderBy('id', 'DESC')->get();
+        $order = Order::with('region', 'district', 'city', 'user')
+            ->where('id', $order_id)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+        $orderItem = OrderItem::with('product')->where('order_id', $order->id)->orderBy('id', 'DESC')->get();
 
         $pdf = Pdf::loadView('front.user.order_invoice', compact('order', 'orderItem'))->setPaper('a4')->setOption([
                 'tempDir' => public_path(),
@@ -342,10 +366,16 @@ class UserController extends Controller
     }
 
     public function return_order(Request $request, $order_id){
-        $order = Order::findOrFail($order_id);
+        $validated = $request->validate([
+            'return_reason' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $order = Order::where('id', $order_id)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
         $order->update([
             'return_date' => Carbon::now()->format('d F Y'),
-            'return_reason' => $request->return_reason,
+            'return_reason' => $validated['return_reason'],
             'return_order' => 1, 
         ]);
 

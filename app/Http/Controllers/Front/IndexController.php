@@ -210,49 +210,42 @@ class IndexController extends Controller
          return view('front.product.search_product', compact('products'));
     }
 
-    public function confirm_user_account($code){
-        $email = base64_decode($code);
+    public function confirm_user_account(Request $request, $user, $hash){
+        $user_details = User::findOrFail($user);
 
-        $new_user = User::where('role', 'admin')->get();
-
-        $user_count_email = User::where('email', $email)->count();
-
-        if($user_count_email > 0){
-            $user_details = User::where('email', $email)->first();
-            $user_details->status;
-            if($user_details->status == "active"){
-                $notification = array(
-                    'message' => 'Your account is already activated. You can login',
-                    'alert-type' => 'info'
-                );
-
-                return redirect()->route('login')->with($notification);
-
-            }else{
-                User::where('email', $email)->update(['status' => "active"]);
-
-                // Send Welcome email
-                $messageData = [
-                    'email' => $email,
-                    'name' => $user_details->name,
-                ];
-
-                Mail::send('emails.user_confirmed', $messageData, function($message)use($email){
-                $message->to($email)->subject('Welcome!, Your account is activated');
-                });
-
-                $notification = array(
-                    'message' => 'Your account is now activated, you can login now',
-                    'alert-type' => 'info'
-                );
-
-                return redirect()->route('login')->with($notification);
-            }
-            // Notification::send($new_user, new RegisterUserNotification($request));
-        }
-        else{
-            abort(404);
+        if (!hash_equals(sha1($user_details->email), (string) $hash)) {
+            abort(403, 'Invalid confirmation link.');
         }
 
+        if ($user_details->status === 'active') {
+            $notification = array(
+                'message' => 'Your account is already activated. You can login',
+                'alert-type' => 'info'
+            );
+
+            return redirect()->route('login')->with($notification);
+        }
+
+        $user_details->status = 'active';
+        $user_details->email_verified_at = now();
+        $user_details->save();
+
+        // Send Welcome email
+        $email = $user_details->email;
+        $messageData = [
+            'email' => $email,
+            'name' => $user_details->name,
+        ];
+
+        Mail::send('emails.user_confirmed', $messageData, function($message) use ($email){
+            $message->to($email)->subject('Welcome!, Your account is activated');
+        });
+
+        $notification = array(
+            'message' => 'Your account is now activated, you can login now',
+            'alert-type' => 'info'
+        );
+
+        return redirect()->route('login')->with($notification);
     }
 }

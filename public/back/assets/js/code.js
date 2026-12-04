@@ -1,3 +1,18 @@
+function submitCsrfPost(url) {
+   var token = $('meta[name="csrf-token"]').attr('content');
+   var form = $('<form>', {
+      method: 'POST',
+      action: url
+   });
+   form.append($('<input>', {
+      type: 'hidden',
+      name: '_token',
+      value: token
+   }));
+   $('body').append(form);
+   form.submit();
+}
+
 $(function () {
     $(document).on('click', '#delete', function (e) {
        e.preventDefault();
@@ -12,7 +27,7 @@ $(function () {
           confirmButtonText: 'Yes, delete it!'
        }).then((result) => {
           if (result.isConfirmed) {
-             window.location.href = link
+             submitCsrfPost(link);
              Swal.fire(
                 'Deleted!',
                 'Your file has been deleted.',
@@ -39,7 +54,7 @@ $(function () {
           confirmButtonText: 'Yes, Confirm!'
        }).then((result) => {
           if (result.isConfirmed) {
-             window.location.href = link
+             submitCsrfPost(link);
              Swal.fire(
                 'Confirm!',
                 'Confirm Change',
@@ -68,7 +83,7 @@ $(function () {
           confirmButtonText: 'Yes, Processing!'
        }).then((result) => {
           if (result.isConfirmed) {
-             window.location.href = link
+             submitCsrfPost(link);
              Swal.fire(
                 'Processing!',
                 'Processing Change',
@@ -101,7 +116,7 @@ $(function () {
           confirmButtonText: 'Yes, Delivered!'
        }).then((result) => {
           if (result.isConfirmed) {
-             window.location.href = link
+             submitCsrfPost(link);
              Swal.fire(
                 'Delivered!',
                 'Delivered Change',
@@ -133,7 +148,7 @@ $(function(){
                    confirmButtonText: 'Yes, Approved!'
                  }).then((result) => {
                    if (result.isConfirmed) {
-                     window.location.href = link
+                     submitCsrfPost(link);
                      Swal.fire(
                        'Approved!',
                        'Approved Change',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Back;
 
 use App\Models\Banner;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use Image;
 
@@ -19,11 +20,16 @@ class BannerController extends Controller
     }
 
     public function store_banner(Request $request){
+        $request->validate([
+            'banner_title' => ['nullable', 'string', 'max:255'],
+            'banner_url' => ['nullable', 'string', 'max:500'],
+            'banner_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
 
         $image = $request->file('banner_image');
-        $name_gen = hexdec(uniqid()).'.'.$image->getClientOriginalExtension();
-        Image::make($image)->resize(768,450)->save('back/assets/images/products/banners/'.$name_gen);
-        $save_url = 'back/assets/images/products/banners/'.$name_gen;
+        $name_gen = Str::uuid() . '.' . $image->extension();
+        Image::make($image)->resize(768,450)->save(public_path('back/assets/images/products/banners/' . $name_gen));
+        $save_url = 'back/assets/images/products/banners/' . $name_gen;
 
         Banner::insert([
             'banner_title' => $request->banner_title,
@@ -45,56 +51,65 @@ class BannerController extends Controller
     }// End Method 
 
     public function update_banner(Request $request){
-        $banner_id = $request->id;
-        $old_img = $request->old_image;
-
-        if ($request->file('banner_image')) {
-
-        $image = $request->file('banner_image');
-         $name_gen = hexdec(uniqid()).'.'.$image->getClientOriginalExtension();
-        Image::make($image)->resize(768,450)->save('back/assets/images/products/banners/'.$name_gen);
-        $save_url = 'back/assets/images/products/banners/'.$name_gen;
-
-        if (file_exists($old_img)) {
-           unlink($old_img);
-        }
-
-        Banner::findOrFail($banner_id)->update([
-            'banner_title' => $request->banner_title,
-            'banner_url' => $request->banner_url,
-            'banner_image' => $save_url, 
+        $request->validate([
+            'id' => ['required', 'integer', 'exists:banners,id'],
+            'banner_title' => ['nullable', 'string', 'max:255'],
+            'banner_url' => ['nullable', 'string', 'max:500'],
+            'banner_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-       $notification = array(
-            'message' => 'Banner Updated with image Successfully',
-            'alert-type' => 'success'
-        );
+        $banner = Banner::findOrFail($request->id);
 
-        return redirect()->route('all.banner')->with($notification); 
+        if ($request->hasFile('banner_image')) {
+            $image = $request->file('banner_image');
+            $name_gen = Str::uuid() . '.' . $image->extension();
+            Image::make($image)->resize(768,450)->save(public_path('back/assets/images/products/banners/' . $name_gen));
+            $save_url = 'back/assets/images/products/banners/' . $name_gen;
 
+            if (!empty($banner->banner_image)) {
+                $oldPath = public_path('back/assets/images/products/banners/' . basename($banner->banner_image));
+                if (is_file($oldPath)) {
+                    @unlink($oldPath);
+                }
+            }
+
+            $banner->update([
+                'banner_title' => $request->banner_title,
+                'banner_url' => $request->banner_url,
+                'banner_image' => $save_url, 
+            ]);
+
+           $notification = array(
+                'message' => 'Banner Updated with image Successfully',
+                'alert-type' => 'success'
+            );
+
+            return redirect()->route('all.banner')->with($notification); 
         } else {
+            $banner->update([
+                'banner_title' => $request->banner_title,
+                'banner_url' => $request->banner_url, 
+            ]);
 
-            Banner::findOrFail($banner_id)->update([
-            'banner_title' => $request->banner_title,
-            'banner_url' => $request->banner_url, 
-        ]);
+           $notification = array(
+                'message' => 'Banner Updated without image Successfully',
+                'alert-type' => 'success'
+            );
 
-       $notification = array(
-            'message' => 'Banner Updated without image Successfully',
-            'alert-type' => 'success'
-        );
-
-        return redirect()->route('all.banner')->with($notification); 
-
+            return redirect()->route('all.banner')->with($notification); 
         } // end else
     }// End Method 
 
     public function delete_banner($id){
         $banner = Banner::findOrFail($id);
-        $img = $banner->banner_image;
-        unlink($img); 
+        if (!empty($banner->banner_image)) {
+            $oldPath = public_path('back/assets/images/products/banners/' . basename($banner->banner_image));
+            if (is_file($oldPath)) {
+                @unlink($oldPath);
+            }
+        }
 
-        Banner::findOrFail($id)->delete();
+        $banner->delete();
 
         $notification = array(
             'message' => 'Banner Deleted Successfully',

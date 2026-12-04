@@ -10,7 +10,7 @@
     {{-- <tr><td>&nbsp;</td></tr> --}}
     {{-- <tr><td>Welcome to the best grocery delivery service</td></tr><br><br> --}}
     <tr><td>Please click on the link below to activate your account</td></tr><br>
-    <tr><td><a href="{{ url('user/confirm/'.$code) }}">{{ url('user/confirm/'.$code) }}</a></td></tr><br><br>
+    <tr><td><a href="{{ $confirmationUrl }}">{{ $confirmationUrl }}</a></td></tr><br><br>
     {{-- <tr><td>&nbsp;</td></tr> --}}
     <tr><td>Best Regards,</td></tr><br>
     <tr><td>Smart Groceries</td></tr>
