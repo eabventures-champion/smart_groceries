@@ -409,6 +409,13 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('seo/setting/update', 'seo_setting_update')->name('seo.setting.update');
         });
 
+        // Developer-only System Maintenance Mode controls
+        Route::middleware('developer')->controller(MaintenanceController::class)->group(function(){
+            Route::get('system/maintenance', 'index')->name('admin.maintenance.index');
+            Route::post('system/maintenance/settings', 'update')->name('admin.maintenance.update');
+            Route::post('system/maintenance/toggle', 'toggle')->name('admin.maintenance.toggle');
+        });
+
         Route::controller(RecognitionTierController::class)->group(function(){
             Route::get('recognition/tiers', 'all_tiers')->name('all.recognition.tiers');
             Route::post('recognition/tier/store', 'store_tier')->name('admin.store.recognition.tier');

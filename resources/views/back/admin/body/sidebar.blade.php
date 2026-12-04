@@ -400,6 +400,16 @@
             </li>
             <li> <a href="{{ route('all.recognition.tiers') }}"><i class="bx bx-right-arrow-alt"></i>Recognition Tiers</a>
             </li>
+            @if(Auth::user()->isDeveloper())
+            <li>
+               <a href="{{ route('admin.maintenance.index') }}" class="d-flex justify-content-between align-items-center" style="width: 100%;">
+                  <span><i class="bx bx-right-arrow-alt"></i>Maintenance Mode</span>
+                  @if(\App\Http\Middleware\CheckMaintenanceMode::isEnabled())
+                     <span class="badge bg-danger text-white" style="font-size: 9px; padding: 2px 6px; border-radius: 10px; margin-right: 15px;">ON</span>
+                  @endif
+               </a>
+            </li>
+            @endif
          </ul>
       </li>
       {{-- @endif --}}

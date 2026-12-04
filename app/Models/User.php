@@ -67,6 +67,28 @@ class User extends Authenticatable
         return Cache::has('user-is-online' . $this->id);
     }
 
+    /**
+     * Check whether this admin user holds the Developer role (case-insensitive)
+     * or explicit maintenance.manage permission.
+     */
+    public function isDeveloper(): bool
+    {
+        if ($this->role !== 'admin') {
+            return false;
+        }
+
+        $roleNames = $this->roles->pluck('name')->map(fn ($name) => strtolower(trim((string) $name)));
+        if ($roleNames->contains('developer')) {
+            return true;
+        }
+
+        try {
+            return $this->hasPermissionTo('maintenance.manage');
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
     public static function getpermissionGroups(){
         $permission_groups = DB::table('permissions')->select('group_name')->groupBy('group_name')->get();
         return $permission_groups;

@@ -50,6 +50,16 @@
          @include('back.admin.body.header')
 
          <div class="page-wrapper">
+            @if(\App\Http\Middleware\CheckMaintenanceMode::isEnabled())
+               <div class="alert alert-danger d-flex justify-content-between align-items-center mb-0 rounded-0 py-2 px-4" role="alert">
+                  <div>
+                     <strong><i class="bx bx-wrench me-1"></i> Maintenance Mode is ACTIVE</strong> — Customers currently see the maintenance page.
+                  </div>
+                  @if(Auth::check() && Auth::user()->isDeveloper())
+                     <a href="{{ route('admin.maintenance.index') }}" class="btn btn-sm btn-light text-danger fw-semibold">Manage</a>
+                  @endif
+               </div>
+            @endif
             @yield('content')
          </div>
 
