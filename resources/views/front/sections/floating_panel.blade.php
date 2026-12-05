@@ -342,13 +342,26 @@
     /* Sub-panels (readers/booking overlays) */
     .sg-sub-panel {
         position: absolute !important;
-        inset: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
         top: 68px !important; /* height of header */
+        height: calc(100% - 68px) !important;
         background: white !important;
         z-index: 50 !important;
         display: flex !important;
         flex-direction: column !important;
+        overflow: hidden !important;
+        overscroll-behavior: contain !important;
         box-shadow: inset 0 4px 10px rgba(0,0,0,0.05) !important;
+    }
+    .sg-sub-panel > .sg-scrollbar {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        overscroll-behavior: contain !important;
+        touch-action: pan-y !important;
     }
     .sg-sub-panel.hidden {
         display: none !important;
@@ -1031,7 +1044,7 @@
                 </button>
                 <span class="sg-badge sg-badge-success" style="font-size: 8px;">Health Tip</span>
             </div>
-            <div class="sg-scrollbar" style="padding: 20px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;">
+            <div id="affiliate-terms-scroll" class="sg-scrollbar" style="padding: 18px 18px 44px; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px;">
                 <h3 id="article-read-title" style="margin: 0; font-size: 14px; font-weight: 800; color: #2d3748; line-height: 1.4;">Article Title</h3>
                 <div id="article-read-content" style="font-size: 11px; color: #4a5568; line-height: 1.6;">
                     <!-- Content -->
@@ -1047,7 +1060,7 @@
                 </button>
                 <span class="sg-badge sg-badge-success" style="font-size: 9px;">Affiliate Policy</span>
             </div>
-            <div class="sg-scrollbar" style="padding: 20px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;">
+            <div id="affiliate-terms-scroll" class="sg-scrollbar" style="padding: 18px 18px 44px; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 12px;">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <span style="width: 36px; height: 36px; border-radius: 10px; background: #ecfdf5; color: #16a34a; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
@@ -1119,10 +1132,14 @@
 
     function openAffiliateTerms() {
         $('#affiliate-terms-panel').removeClass('hidden');
+        $('.sg-drawer-body').css('overflow-y', 'hidden');
+        var scroller = document.getElementById('affiliate-terms-scroll');
+        if (scroller) { scroller.scrollTop = 0; }
     }
 
     function closeAffiliateTerms() {
         $('#affiliate-terms-panel').addClass('hidden');
+        $('.sg-drawer-body').css('overflow-y', 'auto');
     }
 
     // Switch between Tab contents inside the drawer
