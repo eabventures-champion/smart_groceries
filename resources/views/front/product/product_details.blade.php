@@ -1028,30 +1028,189 @@
         color: #ffffff !important;
     }
 
-    /* Mobile Optimizations */
+    /* Prevent stacked gallery slides flashing before Slick initializes */
+    .product-image-slider:not(.slick-initialized) .sg-pd-figure:not(:first-child) {
+        display: none !important;
+    }
+
+    /* Mobile Optimizations (<= 767px) */
     @media (max-width: 767px) {
+        .sg-pd-breadcrumb-bar {
+            padding: 8px 0;
+            margin-bottom: 12px;
+        }
+        .sg-pd-bc {
+            font-size: 12px;
+            gap: 5px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: none;
+        }
+        .sg-pd-bc::-webkit-scrollbar {
+            display: none;
+        }
+        .sg-pd-back-link {
+            font-size: 11.5px;
+            padding: 4px 10px;
+            flex-shrink: 0;
+        }
         .sg-pd-card {
-            padding: 18px 16px;
-            border-radius: 18px;
+            padding: 14px 14px 18px;
+            border-radius: 16px;
+        }
+        .sg-pd-gallery-stage {
+            padding: 10px;
+            border-radius: 14px;
         }
         .sg-pd-figure {
-            height: 220px;
+            height: 200px !important;
         }
         .sg-pd-figure img {
-            max-height: 200px !important;
+            max-height: 185px !important;
+        }
+        .sg-pd-thumbs {
+            margin-top: 8px;
+        }
+        .sg-pd-thumbs .sg-pd-thumb-item {
+            height: 58px !important;
+            padding: 4px !important;
+            border-radius: 10px !important;
+        }
+        .sg-pd-top-meta {
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .sg-pd-cat-pill,
+        .sg-pd-brand-pill,
+        .sg-pd-stock-pill {
+            font-size: 11px !important;
+            padding: 3px 9px !important;
         }
         .sg-pd-title {
-            font-size: 22px !important;
+            font-size: 20px !important;
+            line-height: 1.25 !important;
+            margin-bottom: 4px !important;
+        }
+        .sg-pd-short-desc {
+            font-size: 13px !important;
+            margin-bottom: 12px !important;
+        }
+        .sg-pd-price-box {
+            padding: 10px 14px !important;
+            border-radius: 13px !important;
+            margin-bottom: 14px !important;
         }
         .sg-pd-current-price {
-            font-size: 26px !important;
+            font-size: 24px !important;
         }
+        .sg-pd-old-price {
+            font-size: 13.5px !important;
+        }
+        .sg-pd-options-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin-bottom: 14px !important;
+        }
+        .sg-pd-options-grid > :only-child {
+            grid-column: 1 / -1;
+        }
+        .sg-pd-field-label {
+            font-size: 10.5px !important;
+            margin-bottom: 4px !important;
+        }
+        .sg-pd-actions-row {
+            display: flex !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+            gap: 8px !important;
+            margin-bottom: 14px !important;
+        }
+        .sg-pd-qty.detail-qty {
+            width: 104px !important;
+            max-width: 104px !important;
+            height: 44px !important;
+            flex-shrink: 0;
+        }
+        .sg-pd-add-btn {
+            flex: 1 !important;
+            height: 44px !important;
+            padding: 0 14px !important;
+            font-size: 14px !important;
+            white-space: nowrap;
+        }
+        .sg-pd-wish-btn.action-btn {
+            width: 44px !important;
+            height: 44px !important;
+            flex-shrink: 0;
+        }
+        /* Compact 3-column horizontal trust bar instead of 3 tall rows */
         .sg-pd-trust-strip {
-            grid-template-columns: 1fr;
-            gap: 8px;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 6px;
+            padding: 10px 8px;
+            border-radius: 12px;
+        }
+        .sg-pd-trust-item {
+            flex-direction: column;
+            text-align: center;
+            gap: 4px;
+            font-size: 10.5px;
+            line-height: 1.25;
+        }
+        .sg-pd-meta-grid {
+            gap: 6px;
+        }
+        .sg-pd-meta-chip {
+            font-size: 11px;
+            padding: 4px 9px;
+        }
+        .sg-pd-desc-card {
+            padding: 16px;
+            border-radius: 16px;
+            margin-top: 18px !important;
+        }
+        .sg-pd-desc-body {
+            font-size: 13.5px;
+        }
+        .sg-pd-related {
+            margin-top: 24px !important;
+        }
+        .sg-pd-related-title {
+            font-size: 18px !important;
+        }
+        .sg-rel-card {
+            padding: 9px;
+            border-radius: 14px;
+        }
+        .sg-rel-media {
+            height: 120px;
+            border-radius: 11px;
+            margin-bottom: 8px;
+        }
+        .sg-rel-img-link {
+            padding: 8px;
+        }
+        .sg-rel-title {
+            font-size: 13px !important;
+            margin-bottom: 6px !important;
+        }
+        .sg-rel-price {
+            font-size: 13.5px;
+        }
+        .sg-rel-add {
+            padding: 5px 9px;
+            font-size: 11.5px;
         }
         .sg-rel-actions {
             opacity: 1;
+            top: 6px;
+            right: 6px;
+        }
+        .sg-rel-icon-btn {
+            width: 26px !important;
+            height: 26px !important;
+            font-size: 11px;
         }
         .zoomContainer,
         .zoomLens,
