@@ -1,10 +1,10 @@
 @php
-$products = \Illuminate\Support\Facades\Cache::remember('home_new_products', 3600, function() {
+$products = \Illuminate\Support\Facades\Cache::remember('home_new_products_v2', 3600, function() {
     return App\Models\Product::where('status', 1)
         ->with('category:id,category_name')
         ->select(App\Models\Product::searchSelectColumns())
         ->orderBy('id','DESC')
-        ->limit(12)
+        ->limit(15)
         ->get();
 });
 $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all', 3600, function() {
@@ -109,12 +109,12 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
          <div class="tab-pane fade" id="category{{ $category->id }}" role="tabpanel" aria-labelledby="nav-tab-cat-{{ $category->id }}">
             <div class="row g-3 sg-hp-grid">
                @php
-               $catwiseProduct = \Illuminate\Support\Facades\Cache::remember('home_catwise_products_'.$category->id, 3600, function() use ($category) {
+               $catwiseProduct = \Illuminate\Support\Facades\Cache::remember('home_catwise_products_v2_'.$category->id, 3600, function() use ($category) {
                    return App\Models\Product::where('category_id', $category->id)
                        ->where('status', 1)
                        ->select(App\Models\Product::searchSelectColumns())
                        ->orderBy('id', 'DESC')
-                       ->limit(12)
+                       ->limit(15)
                        ->get();
                });
                @endphp
@@ -377,12 +377,45 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
               box-shadow: 0 6px 16px rgba(59, 183, 126, 0.3) !important;
           }
 
+          /* 5-Column Desktop Product Grid (3 on Tablet, 2 on Mobile) */
+          .sg-hp-grid {
+              display: grid !important;
+              grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+              gap: 14px !important;
+              margin: 0 !important;
+          }
+          .sg-hp-grid > div {
+              width: 100% !important;
+              max-width: 100% !important;
+              padding: 0 !important;
+              margin: 0 !important;
+          }
+          .sg-hp-grid > .col-12 {
+              grid-column: 1 / -1;
+          }
+          @media (max-width: 1199px) {
+              .sg-hp-grid {
+                  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+              }
+          }
+          @media (max-width: 991px) {
+              .sg-hp-grid {
+                  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+              }
+          }
+          @media (max-width: 767px) {
+              .sg-hp-grid {
+                  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                  gap: 10px !important;
+              }
+          }
+
           /* Elevated Home Product Cards */
           .sg-home-card {
               background: #ffffff;
               border: 1px solid #eef2f6;
-              border-radius: 18px;
-              padding: 12px;
+              border-radius: 16px;
+              padding: 11px;
               height: 100%;
               display: flex;
               flex-direction: column;
@@ -398,11 +431,11 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
 
           .sg-hc-media {
               position: relative;
-              height: 175px;
-              border-radius: 14px;
+              height: 155px;
+              border-radius: 13px;
               background: #f8fafc;
               overflow: hidden;
-              margin-bottom: 12px;
+              margin-bottom: 10px;
               display: flex;
               align-items: center;
               justify-content: center;
