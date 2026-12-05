@@ -143,13 +143,25 @@
                      <th> </th>
                      <th>
                         @if($order->status == 'queued')
-                        <a href="{{ route('admin.queued-confirm',$order->id) }}" class="btn btn-sm btn-block btn-success" id="confirm" >Approve & Confirm Order</a>
+                        <form method="POST" action="{{ route('admin.queued-confirm', $order->id) }}" class="d-inline js-confirm-form" data-confirm-title="Approve & Confirm Order?" data-confirm-text="Once confirmed, it moves to confirmed orders." data-confirm-button="Yes, Confirm!">
+                           @csrf
+                           <button type="submit" class="btn btn-sm btn-block btn-success">Approve & Confirm Order</button>
+                        </form>
                         @elseif($order->status == 'pending')
-                        <a href="{{ route('pending-confirm',$order->id) }}" class="btn btn-sm btn-block btn-success" id="confirm" >Confirm Order</a>
+                        <form method="POST" action="{{ route('pending-confirm', $order->id) }}" class="d-inline js-confirm-form" data-confirm-title="Are you sure to Confirm?" data-confirm-text="Once Confirm, it moves to confirmed?" data-confirm-button="Yes, Confirm!">
+                           @csrf
+                           <button type="submit" class="btn btn-sm btn-block btn-success">Confirm Order</button>
+                        </form>
                         @elseif($order->status == 'confirmed')
-                        <a href="{{ route('confirm-processing',$order->id) }}" class="btn btn-sm btn-block btn-success" id="processing" >Processing Order</a>
+                        <form method="POST" action="{{ route('confirm-processing', $order->id) }}" class="d-inline js-confirm-form" data-confirm-title="Are you sure to Processing?" data-confirm-text="Once Processing, item is ready to be delivered?" data-confirm-button="Yes, Processing!">
+                           @csrf
+                           <button type="submit" class="btn btn-sm btn-block btn-success">Processing Order</button>
+                        </form>
                         @elseif($order->status == 'processing')
-                        <a href="{{ route('processing-delivered',$order->id) }}" class="btn btn-sm btn-block btn-success" id="delivered" >Initiate Delivery</a>
+                        <form method="POST" action="{{ route('processing-delivered', $order->id) }}" class="d-inline js-confirm-form" data-confirm-title="Initiate Delivery?" data-confirm-text="Once initiated, the order moves to Out for Delivery and the customer is notified." data-confirm-button="Yes, Initiate Delivery!">
+                           @csrf
+                           <button type="submit" class="btn btn-sm btn-block btn-success">Initiate Delivery</button>
+                        </form>
                         @elseif($order->status == 'delivering')
                         <button class="btn btn-sm btn-block btn-secondary" disabled>Awaiting Customer Confirmation</button>
                         @endif

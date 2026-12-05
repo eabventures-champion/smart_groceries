@@ -221,7 +221,7 @@
       @endif
       </script>
       <script src="https://cdn.jsdelivr.net/npm/sweetalert2@10"></script>
-      <script src="{{ asset('back/assets/js/code.js') }}"></script>
+      <script src="{{ asset('back/assets/js/code.js?v=' . (file_exists(public_path('back/assets/js/code.js')) ? filemtime(public_path('back/assets/js/code.js')) : '1.0')) }}"></script>
       <script src="{{ asset('back/assets/plugins/input-tags/js/tagsinput.js') }}"></script>
       {{-- <script src='https://cdn.tiny.cloud/1/vdqx2klew412up5bcbpwivg1th6nrh3murc6maz8bukgos4v/tinymce/5/tinymce.min.js' referrerpolicy="origin"></script> --}}
       <script src="https://cdn.tiny.cloud/1/7ehj2utmvpcruqhy711yyib5x2kewibik7xk0ibm3yfyt5vh/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>

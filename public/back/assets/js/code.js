@@ -13,6 +13,34 @@ function submitCsrfPost(url) {
    form.submit();
 }
 
+/// Confirm Form Submissions
+$(function () {
+   $(document).on('submit', 'form.js-confirm-form', function (e) {
+      var form = this;
+      if (form.dataset.confirmed === 'true' || typeof Swal === 'undefined') {
+         return true;
+      }
+      e.preventDefault();
+      var title = $(form).data('confirm-title') || 'Are you sure?';
+      var text = $(form).data('confirm-text') || 'Please confirm this action.';
+      var confirmButtonText = $(form).data('confirm-button') || 'Yes, proceed!';
+      Swal.fire({
+         title: title,
+         text: text,
+         icon: 'warning',
+         showCancelButton: true,
+         confirmButtonColor: '#3085d6',
+         cancelButtonColor: '#d33',
+         confirmButtonText: confirmButtonText
+      }).then((result) => {
+         if (result.isConfirmed) {
+            form.dataset.confirmed = 'true';
+            form.submit();
+         }
+      });
+   });
+});
+
 $(function () {
     $(document).on('click', '#delete', function (e) {
        e.preventDefault();

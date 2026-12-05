@@ -49,7 +49,10 @@
                      <td>{{ ($item->created_at)->diffForHumans() }}</td>
                      <td>
                         <a href="{{ route('admin.order.details',$item->id) }}" class="btn btn-sm btn-info" title="Details"><i class="fa fa-eye"></i> </a>
-                        <a href="{{ route('admin.queued-confirm', $item->id) }}" class="btn btn-sm btn-success" title="Approve & Confirm" onclick="return confirm('Are you sure you want to approve this queued order?');"><i class="fa fa-check"></i> </a>
+                        <form method="POST" action="{{ route('admin.queued-confirm', $item->id) }}" class="d-inline js-confirm-form" data-confirm-title="Approve & Confirm Order?" data-confirm-text="Are you sure you want to approve this queued order?" data-confirm-button="Yes, Approve!">
+                           @csrf
+                           <button type="submit" class="btn btn-sm btn-success" title="Approve & Confirm"><i class="fa fa-check"></i></button>
+                        </form>
                      </td>
                   </tr>
                   @endforeach
