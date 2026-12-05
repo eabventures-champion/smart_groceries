@@ -452,26 +452,55 @@
 
     .sg-pd-thumbs {
         margin-top: 12px !important;
+        padding: 0 !important;
     }
 
-    .sg-pd-thumbs div {
-        border-radius: 10px;
+    /* Reset Slick internal wrappers so they don't render nested boxes */
+    .sg-pd-thumbs .slick-list,
+    .sg-pd-thumbs .slick-track {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    .sg-pd-thumbs .slick-track {
+        display: flex !important;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .sg-pd-thumbs .slick-slide {
+        border-radius: 12px !important;
         overflow: hidden;
-        border: 2px solid #eef2f6;
-        background: #f8fafc;
-        padding: 4px;
+        border: 2px solid #e2e8f0 !important;
+        background: #ffffff !important;
+        padding: 5px !important;
+        margin: 0 !important;
         cursor: pointer;
-        transition: border-color 0.18s ease;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.16s ease;
     }
 
-    .sg-pd-thumbs div.slick-current {
-        border-color: #3bb77e;
+    .sg-pd-thumbs .slick-slide > div {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+    }
+
+    .sg-pd-thumbs .slick-slide.slick-current {
+        border-color: #3bb77e !important;
+        box-shadow: 0 4px 12px rgba(59, 183, 126, 0.2) !important;
     }
 
     .sg-pd-thumbs img {
-        height: 58px;
-        width: 100%;
+        height: 56px !important;
+        width: 100% !important;
         object-fit: contain;
+        display: block;
+        border-radius: 7px;
     }
 
     /* Product Info Column */
@@ -1060,22 +1089,47 @@
             border-radius: 16px;
         }
         .sg-pd-gallery-stage {
-            padding: 10px;
-            border-radius: 14px;
+            padding: 12px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #f8fafc 0%, #f0fdf4 100%);
+            border: 1px solid #e6f4ec;
+        }
+        .sg-pd-gallery .product-image-slider .slick-list {
+            background: transparent !important;
+            border-radius: 12px !important;
         }
         .sg-pd-figure {
-            height: 200px !important;
+            height: 220px !important;
+            background: transparent !important;
+            border-radius: 12px !important;
         }
         .sg-pd-figure img {
-            max-height: 185px !important;
+            max-height: 200px !important;
+            max-width: 92% !important;
+            filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.08));
         }
         .sg-pd-thumbs {
-            margin-top: 8px;
+            margin-top: 10px !important;
         }
-        .sg-pd-thumbs .sg-pd-thumb-item {
+        .sg-pd-thumbs .slick-track {
+            justify-content: center;
+            gap: 8px;
+            width: auto !important;
+            transform: none !important;
+        }
+        .sg-pd-thumbs .slick-slide {
+            width: 58px !important;
             height: 58px !important;
+            flex: 0 0 58px !important;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
             padding: 4px !important;
-            border-radius: 10px !important;
+            border-radius: 12px !important;
+        }
+        .sg-pd-thumbs img {
+            height: 46px !important;
+            width: 46px !important;
         }
         .sg-pd-top-meta {
             gap: 6px;
