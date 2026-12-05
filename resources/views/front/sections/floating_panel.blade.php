@@ -637,6 +637,16 @@
             <span class="sg-tooltip">Request an Item</span>
         </button>
 
+        <!-- Tab 5: Suggestions & Complaints -->
+        <a href="{{ Auth::check() ? route('user.complaints') : route('login') }}" class="sg-dock-btn" title="Suggestions & Complaints" style="text-decoration: none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px;">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                <line x1="9" y1="9" x2="15" y2="9"></line>
+                <line x1="9" y1="13" x2="15" y2="13"></line>
+            </svg>
+            <span class="sg-tooltip">Suggestions &amp; Complaints</span>
+        </a>
+
         <!-- Hide/Toggle Tab -->
         <button id="sg-hide-btn" style="background: transparent; border: none; padding: 10px; cursor: pointer; color: #a0aec0;" title="Hide SG Panel">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width: 16px; height: 16px;">
@@ -653,16 +663,6 @@
     </svg>
     <span class="sg-vertical-text" style="font-size: 9px; font-weight: 900; letter-spacing: 0.5px; margin: 4px 0;">SG Panel</span>
 </div>
-
-<!-- Interactive suggestion and complaint floating button -->
-<a href="{{ Auth::check() ? route('user.complaints') : route('login') }}" id="complaint-floating-btn" title="Suggestions & Complaints">
-   <div class="pulse-ring"></div>
-   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-      <line x1="9" y1="9" x2="15" y2="9"></line>
-      <line x1="9" y1="13" x2="15" y2="13"></line>
-   </svg>
-</a>
 
 <!-- Sliding Side Drawer Panel -->
 <div id="sg-floating-drawer">
