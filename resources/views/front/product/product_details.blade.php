@@ -67,12 +67,16 @@
                         <div class="product-image-slider">
                             @if($multiImage->isEmpty())
                                 <figure class="sg-pd-figure">
-                                    <img src="{{ asset($product->product_thumbnail) }}" alt="{{ $product->product_name }}" />
+                                    <span class="sg-pd-figure-inner">
+                                        <img src="{{ asset($product->product_thumbnail) }}" alt="{{ $product->product_name }}" />
+                                    </span>
                                 </figure>
                             @else
                                 @foreach($multiImage as $img)
                                     <figure class="sg-pd-figure">
-                                        <img src="{{ asset($img->photo_name) }}" alt="{{ $product->product_name }}" />
+                                        <span class="sg-pd-figure-inner">
+                                            <img src="{{ asset($img->photo_name) }}" alt="{{ $product->product_name }}" />
+                                        </span>
                                     </figure>
                                 @endforeach
                             @endif
@@ -432,22 +436,32 @@
         background: transparent !important;
         border: none !important;
         margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
     }
 
     .sg-pd-figure {
         margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+    }
+
+    .sg-pd-figure-inner {
         height: 320px;
-        display: flex !important;
+        width: 100%;
+        display: flex;
         align-items: center;
         justify-content: center;
     }
 
     .sg-pd-figure img {
-        max-height: 300px !important;
+        max-height: 290px !important;
         max-width: 100% !important;
         width: auto !important;
+        height: auto !important;
         object-fit: contain;
         margin: 0 auto;
+        display: block;
     }
 
     .sg-pd-thumbs {
@@ -1095,29 +1109,31 @@
             border: 1px solid #e6f4ec;
             text-align: center;
         }
+        .detail-gallery .product-image-slider,
+        .sg-pd-gallery .product-image-slider {
+            max-width: 100% !important;
+            width: 100% !important;
+            margin: 0 auto !important;
+            border: none !important;
+            background: transparent !important;
+        }
         .sg-pd-gallery .product-image-slider .slick-list {
             background: transparent !important;
             border-radius: 12px !important;
             margin: 0 auto !important;
-        }
-        .sg-pd-gallery .product-image-slider .slick-slide {
-            display: flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-        }
-        .sg-pd-figure {
-            height: 165px !important;
             width: 100% !important;
-            background: transparent !important;
-            border-radius: 12px !important;
+        }
+        .sg-pd-figure-inner {
+            height: 155px !important;
+            width: 100%;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
-            margin: 0 auto !important;
+            background: transparent !important;
         }
         .sg-pd-figure img {
-            max-height: 145px !important;
-            max-width: 145px !important;
+            max-height: 138px !important;
+            max-width: 138px !important;
             width: auto !important;
             height: auto !important;
             margin: 0 auto !important;
@@ -1127,6 +1143,7 @@
         }
         .sg-pd-thumbs {
             margin-top: 10px !important;
+            width: 100% !important;
             text-align: center !important;
         }
         .sg-pd-thumbs .slick-list {

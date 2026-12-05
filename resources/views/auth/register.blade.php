@@ -385,6 +385,7 @@
       </style>
    </head>
    <body>
+      @include('front.body.pre_loader')
       @include('front.body.header')
 
       @php
