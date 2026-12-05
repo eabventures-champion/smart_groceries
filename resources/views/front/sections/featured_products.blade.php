@@ -321,12 +321,16 @@
 
         .sg-mf-quick {
             position: absolute;
-            top: 6px;
+            top: auto;
+            bottom: 6px;
+            left: 6px;
             right: 6px;
             z-index: 2;
             display: flex;
-            flex-direction: column;
-            gap: 4px;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
         }
 
         .sg-mf-mini-icon {
@@ -341,6 +345,7 @@
             align-items: center;
             justify-content: center;
             font-size: 11px;
+            pointer-events: auto;
         }
 
         .sg-mf-cat {

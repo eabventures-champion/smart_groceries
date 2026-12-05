@@ -31,20 +31,7 @@ class ShopController extends Controller
         }
 
         $sort = (string) $request->input('sort', 'latest');
-        switch ($sort) {
-            case 'price_asc':
-                $products->orderByRaw('CAST(selling_price AS DECIMAL(10,2)) ASC');
-                break;
-            case 'price_desc':
-                $products->orderByRaw('CAST(selling_price AS DECIMAL(10,2)) DESC');
-                break;
-            case 'discount':
-                $products->orderByRaw('COALESCE(CAST(discount_price AS DECIMAL(10,2)), 0) DESC, id DESC');
-                break;
-            default:
-                $products->orderBy('id', 'DESC');
-                break;
-        }
+        $products->applyCatalogSort($sort);
 
         $products = $products->paginate(20)->withQueryString();
 

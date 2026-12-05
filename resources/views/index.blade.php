@@ -366,29 +366,155 @@
 .quick-link-item .link-icon.red { background: #fdf2f8; color: #db2777; }
 
 /* ── Responsive ── */
-@media (max-width: 768px) {
+@media (max-width: 991px) {
+   .dashboard-page-bg.account-mobile-padding {
+      padding-top: 16px !important;
+      padding-bottom: 36px !important;
+   }
+}
+
+@media (max-width: 767px) {
+   .student-dashboard-hero {
+      padding: 18px 16px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+   }
+   .hero-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+   }
+   .hero-greeting {
+      font-size: 10.5px;
+      letter-spacing: 1px;
+      margin-bottom: 3px;
+   }
+   .hero-name {
+      font-size: 21px;
+      margin-bottom: 0;
+   }
+   .dashboard-avatar {
+      flex-shrink: 0;
+   }
+   .dashboard-avatar img {
+      width: 56px;
+      height: 56px;
+      border-width: 2.5px;
+   }
+   .hero-badges-wrap {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+   }
+   .student-id-badge {
+      padding: 5px 12px;
+      font-size: 12px;
+      letter-spacing: 0.8px;
+   }
+   .status-pill {
+      padding: 5px 11px;
+      font-size: 11px;
+   }
+   .premium-dashboard-card {
+      padding: 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+   }
+   .premium-card-title {
+      font-size: 12.5px;
+      margin-bottom: 12px;
+   }
    .stats-grid {
       grid-template-columns: repeat(3, 1fr) !important;
-      gap: 10px !important;
+      gap: 8px !important;
+      margin-bottom: 14px !important;
    }
    .stat-card {
-      padding: 16px 8px !important;
-      border-radius: 16px !important;
+      padding: 13px 6px !important;
+      border-radius: 14px !important;
    }
    .stat-card .stat-icon {
-      font-size: 24px !important;
+      font-size: 20px !important;
+      margin-bottom: 5px !important;
    }
    .stat-card .stat-value {
-      font-size: 22px !important;
+      font-size: 20px !important;
    }
    .stat-card .stat-label {
-      font-size: 11px !important;
+      font-size: 10.5px !important;
+      margin-top: 3px !important;
    }
    .academic-row {
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 10px 8px;
+      margin-top: 10px;
+   }
+   .academic-item {
+      min-width: 0;
+   }
+   .academic-item .value {
+      font-size: 18px;
+   }
+   .academic-item .label {
+      font-size: 9.5px;
+      letter-spacing: 0.3px;
    }
    .academic-divider {
       display: none;
+   }
+   .progress-section {
+      margin-top: 16px;
+   }
+   .completion-badge {
+      padding: 12px 14px;
+      gap: 10px;
+      margin-top: 14px;
+      border-radius: 12px;
+   }
+   .completion-badge .badge-icon {
+      font-size: 22px;
+   }
+   .completion-badge .badge-text {
+      font-size: 12px;
+   }
+   .completion-badge .badge-text strong {
+      font-size: 13.5px;
+   }
+   .quick-links-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 9px !important;
+   }
+   .quick-link-item {
+      padding: 11px 10px;
+      gap: 9px;
+      font-size: 12.5px;
+      border-radius: 12px;
+   }
+   .quick-link-item:last-child:nth-child(odd) {
+      grid-column: span 2;
+   }
+   .quick-link-item .link-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      font-size: 15px;
+   }
+   .sg-partner-banner,
+   .sg-partner-code-row {
+      flex-wrap: wrap !important;
+      gap: 10px !important;
+      padding: 12px 14px !important;
+   }
+   .sg-partner-banner .ms-auto-mob {
+      margin-left: 0 !important;
    }
 }
 </style>
@@ -399,7 +525,7 @@
          <div class="col-lg-12 m-auto">
             <div class="row">
                @include('front.user.dashboard_sidebar_menu')
-               <div class="col-md-9">
+               <div class="col-12 col-lg-9">
                   <div class="tab-content account dashboard-content pl-50 mobile-pl-50">
                      <div class="tab-pane fade active show" id="dashboard" role="tabpanel" aria-labelledby="dashboard-tab">
 
@@ -425,8 +551,8 @@
 
                         <div class="student-dashboard-hero {{ $heroClass }}">
                            <div class="hero-content">
-                              <div class="d-flex align-items-center justify-content-between flex-wrap" style="gap:16px;">
-                                 <div>
+                              <div class="hero-top-row d-flex align-items-center justify-content-between" style="gap:16px;">
+                                 <div style="min-width: 0;">
                                     <div class="hero-greeting">
                                        @if($isPartner)
                                           Welcome back, Partner
@@ -439,53 +565,6 @@
                                        @endif
                                     </div>
                                     <div class="hero-name">{{ $user->name }}</div>
-
-                                    @if($isPartner)
-                                       <div class="student-id-badge" style="background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.4); color: #fef08a;">
-                                          <span class="id-icon">👑</span>
-                                          PARTNER ACCREDITED
-                                       </div>
-                                    @elseif($user->student_id)
-                                       <div class="student-id-badge">
-                                          <span class="id-icon">🪪</span>
-                                          {{ $user->student_id }}
-                                       </div>
-                                    @endif
-
-                                    <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
-                                        @if($isPartner)
-                                           <span class="status-pill partner-pill" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.4); font-weight: 700; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); font-size: 13px; padding: 7px 18px;">
-                                              <i class="fa-solid fa-handshake" style="margin-right: 6px;"></i> Verified Partner Institution
-                                           </span>
-                                           @if(!empty($user->institution))
-                                           <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
-                                              🏫 {{ $user->institution }}
-                                           </span>
-                                           @endif
-                                        @elseif($user->status_identity === 'non-student')
-                                           <span class="status-pill" style="background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.35); color: #ffffff; font-weight: 600;">
-                                              <i class="fa-solid fa-user me-1"></i> Non-Student
-                                           </span>
-                                        @else
-                                           @if($isCompleted)
-                                              <span class="status-pill">🎓 Alumni &mdash; Completed</span>
-                                           @elseif($isExisting)
-                                              <span class="status-pill">🎓 Active Student</span>
-                                           @else
-                                              <span class="status-pill">👤 Member</span>
-                                           @endif
-
-                                           @if($user->resident_type === 'resident')
-                                              <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
-                                                 🏢 Resident Student
-                                              </span>
-                                           @elseif($user->resident_type === 'non-resident')
-                                              <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
-                                                 🏡 Non-Resident Student
-                                              </span>
-                                           @endif
-                                        @endif
-                                    </div>
                                  </div>
 
                                  <div class="dashboard-avatar">
@@ -497,6 +576,53 @@
                                     @endif
                                  </div>
                               </div>
+
+                              <div class="hero-badges-wrap" style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                                 @if($isPartner)
+                                    <div class="student-id-badge" style="background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.4); color: #fef08a;">
+                                       <span class="id-icon">👑</span>
+                                       PARTNER ACCREDITED
+                                    </div>
+                                 @elseif($user->student_id)
+                                    <div class="student-id-badge">
+                                       <span class="id-icon">🪪</span>
+                                       {{ $user->student_id }}
+                                    </div>
+                                 @endif
+
+                                 @if($isPartner)
+                                    <span class="status-pill partner-pill" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.4); font-weight: 700; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); font-size: 13px; padding: 7px 18px;">
+                                       <i class="fa-solid fa-handshake" style="margin-right: 6px;"></i> Verified Partner Institution
+                                    </span>
+                                    @if(!empty($user->institution))
+                                    <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
+                                       🏫 {{ $user->institution }}
+                                    </span>
+                                    @endif
+                                 @elseif($user->status_identity === 'non-student')
+                                    <span class="status-pill" style="background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.35); color: #ffffff; font-weight: 600;">
+                                       <i class="fa-solid fa-user me-1"></i> Non-Student
+                                    </span>
+                                 @else
+                                    @if($isCompleted)
+                                       <span class="status-pill">🎓 Alumni &mdash; Completed</span>
+                                    @elseif($isExisting)
+                                       <span class="status-pill">🎓 Active Student</span>
+                                    @else
+                                       <span class="status-pill">👤 Member</span>
+                                    @endif
+
+                                    @if($user->resident_type === 'resident')
+                                       <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
+                                          🏢 Resident Student
+                                       </span>
+                                    @elseif($user->resident_type === 'non-resident')
+                                       <span class="status-pill" style="background: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; font-weight: 600;">
+                                          🏡 Non-Resident Student
+                                       </span>
+                                    @endif
+                                 @endif
+                              </div>
                            </div>
                         </div>
 
@@ -506,13 +632,13 @@
                            <div class="premium-card-title" style="color: #0284c7;">
                               <i class="fa-solid fa-handshake" style="color: #0284c7; font-size: 18px;"></i> Partner Account Overview
                            </div>
-                           <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 16px 20px; background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-radius: 14px; border: 1px solid #bae6fd;">
+                           <div class="sg-partner-banner" style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 16px 20px; background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-radius: 14px; border: 1px solid #bae6fd;">
                               <span style="font-size: 28px;">🤝</span>
                               <div>
                                  <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #0284c7; font-weight: 800;">Account Status</div>
                                  <div style="font-size: 16px; font-weight: 800; color: #0f172a;">Official Institutional Partner</div>
                               </div>
-                              <div style="margin-left: auto;">
+                              <div class="ms-auto-mob" style="margin-left: auto;">
                                  <span class="badge bg-success text-white px-3 py-2" style="font-size: 12px; font-weight: 700; border-radius: 20px;">
                                     <i class="fa-solid fa-circle-check me-1"></i> Active Partner
                                  </span>
@@ -528,7 +654,7 @@
                            </div>
                            @endif
                            @if($user->referral_code)
-                           <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0;">
+                           <div class="sg-partner-code-row" style="display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0;">
                               <div>
                                  <div style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: 700;">Partner Code</div>
                                  <div style="font-family: 'Courier New', monospace; font-size: 16px; font-weight: 800; color: #0284c7;">{{ $user->referral_code }}</div>

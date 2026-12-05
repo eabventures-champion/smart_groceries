@@ -75,8 +75,8 @@ class IndexController extends Controller
     }
 
     public function cat_wise_product(Request $request, $id, $slug){
-        $breadcat = Category::where('id', $id)->first();
-        $products = Product::where('status', 1);
+        $breadcat = Category::where('id', $id)->firstOrFail();
+        $products = Product::where('status', 1)->with('category:id,category_name');
 
         $filter_category = [];
         if (!empty($request->category)) {
@@ -105,22 +105,32 @@ class IndexController extends Controller
             $products->whereIn('brand_id', $brandIds);
         }
 
-        $products = $products->orderBy('id', 'DESC')->paginate(10)->withQueryString();
+        $sort = (string) $request->input('sort', 'latest');
+        $products->applyCatalogSort($sort);
+
+        $products = $products->paginate(20)->withQueryString();
         
         if ($request->ajax() || $request->has('ajax') || $request->wantsJson()) {
-            return view('front.product.shop_grid_partial', compact('products'));
+            return view('front.product.shop_grid_partial', compact('products', 'sort'))->render();
         }
 
         $categories = Category::orderBy('category_name', 'ASC')->get();
+        $subcategories = SubCategory::where('category_id', $breadcat->id)
+            ->withCount(['products' => function ($q) {
+                $q->where('status', 1);
+            }])
+            ->orderBy('subcategory_name', 'ASC')
+            ->get();
+        $parentProductCount = Product::where('category_id', $breadcat->id)->where('status', 1)->count();
         $brands = Brand::orderBy('brand_name', 'ASC')->get();
-        $newProduct = Product::orderBy('id', 'DESC')->limit(3)->get();
+        $newProduct = Product::where('status', 1)->orderBy('id', 'DESC')->limit(3)->get();
 
-        return view('front.product.category_view', compact('products', 'categories', 'brands', 'breadcat', 'newProduct', 'filter_category', 'filter_subcategory'));
+        return view('front.product.category_view', compact('products', 'categories', 'subcategories', 'parentProductCount', 'brands', 'breadcat', 'newProduct', 'filter_category', 'filter_subcategory', 'sort'));
     }
 
     public function sub_cat_wise_product(Request $request, $id, $slug){
-        $breadsubcat = SubCategory::where('id',$id)->first();
-        $products = Product::where('status', 1);
+        $breadsubcat = SubCategory::with('category')->where('id', $id)->firstOrFail();
+        $products = Product::where('status', 1)->with('category:id,category_name');
 
         $filter_category = [];
         if (!empty($request->category)) {
@@ -149,17 +159,28 @@ class IndexController extends Controller
             $products->whereIn('brand_id', $brandIds);
         }
 
-        $products = $products->orderBy('id', 'DESC')->paginate(10)->withQueryString();
+        $sort = (string) $request->input('sort', 'latest');
+        $products->applyCatalogSort($sort);
+
+        $products = $products->paginate(20)->withQueryString();
 
         if ($request->ajax() || $request->has('ajax') || $request->wantsJson()) {
-            return view('front.product.shop_grid_partial', compact('products'));
+            return view('front.product.shop_grid_partial', compact('products', 'sort'))->render();
         }
 
         $categories = Category::orderBy('category_name','ASC')->get();
+        $parentCat = $breadsubcat->category;
+        $subcategories = SubCategory::where('category_id', $parentCat->id)
+            ->withCount(['products' => function ($q) {
+                $q->where('status', 1);
+            }])
+            ->orderBy('subcategory_name', 'ASC')
+            ->get();
+        $parentProductCount = Product::where('category_id', $parentCat->id)->where('status', 1)->count();
         $brands = Brand::orderBy('brand_name', 'ASC')->get();
-        $newProduct = Product::orderBy('id','DESC')->limit(3)->get();
+        $newProduct = Product::where('status', 1)->orderBy('id','DESC')->limit(3)->get();
 
-        return view('front.product.subcategory_view', compact('products', 'categories', 'brands', 'breadsubcat', 'newProduct', 'filter_category', 'filter_subcategory'));
+        return view('front.product.subcategory_view', compact('products', 'categories', 'subcategories', 'parentProductCount', 'brands', 'breadsubcat', 'newProduct', 'filter_category', 'filter_subcategory', 'sort'));
     }
 
     public function product_view_ajax($id){

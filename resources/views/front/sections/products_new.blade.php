@@ -955,14 +955,21 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
              .sg-hc-actions {
                  opacity: 1;
                  transform: none;
-                 top: 6px;
+                 top: auto;
+                 bottom: 6px;
+                 left: 6px;
                  right: 6px;
-                 gap: 4px;
+                 flex-direction: row;
+                 justify-content: space-between;
+                 align-items: center;
+                 gap: 0;
+                 pointer-events: none;
              }
              .sg-hc-icon-btn {
                  width: 26px !important;
                  height: 26px !important;
                  font-size: 11px;
+                 pointer-events: auto;
              }
              .sg-hub-container {
                  padding: 16px 14px;

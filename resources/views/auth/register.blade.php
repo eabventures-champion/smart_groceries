@@ -645,8 +645,6 @@
          </div>
       </main>
 
-      @include('front.body.pre_loader')
-
       <!-- Core JS -->
       <script src="{{ asset('front/assets/js/vendor/jquery-3.6.0.min.js') }}"></script>
       <script src="{{ asset('front/assets/js/vendor/bootstrap.bundle.min.js') }}"></script>

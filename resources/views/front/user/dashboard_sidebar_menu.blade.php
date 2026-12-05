@@ -5,7 +5,56 @@ $user = Auth::user();
 $ordersCount = \App\Models\Order::where('user_id', $userId)->count();
 $returnOrdersCount = \App\Models\Order::where('user_id', $userId)->where('return_order', '>', 0)->count();
 @endphp
-<div class="col-md-3 d-none d-lg-block">
+
+{{-- Mobile Horizontal Dashboard Navigation --}}
+<div class="col-12 d-block d-lg-none mb-3">
+   <nav class="sg-mob-dash-nav" aria-label="Account navigation">
+      <a class="sg-mob-dash-pill {{ ($route == 'dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}">
+         <i class="fi fi-ss-home"></i>
+         <span>Dashboard</span>
+      </a>
+      <a class="sg-mob-dash-pill {{ ($route == 'user.order.page') ? 'is-active' : '' }}" href="{{ route('user.order.page') }}">
+         <i class="fi fi-rs-order-history"></i>
+         <span>Orders</span>
+         @if($ordersCount > 0)
+            <span class="sg-mob-dash-badge">{{ $ordersCount }}</span>
+         @endif
+      </a>
+      <a class="sg-mob-dash-pill {{ ($route == 'user.bookings') ? 'is-active' : '' }}" href="{{ route('user.bookings') }}">
+         <i class="fi fi-rs-calendar"></i>
+         <span>Bookings</span>
+      </a>
+      <a class="sg-mob-dash-pill {{ ($route == 'return.order.page') ? 'is-active' : '' }}" href="{{ route('return.order.page') }}">
+         <i class="fi fi-rr-truck-arrow-left"></i>
+         <span>Returns</span>
+         @if($returnOrdersCount > 0)
+            <span class="sg-mob-dash-badge is-danger">{{ $returnOrdersCount }}</span>
+         @endif
+      </a>
+      <a class="sg-mob-dash-pill {{ ($route == 'user.track.order') ? 'is-active' : '' }}" href="{{ route('user.track.order') }}">
+         <i class="fi fi-rs-map-location-track"></i>
+         <span>Track Order</span>
+      </a>
+      <a class="sg-mob-dash-pill {{ ($route == 'user.complaints') ? 'is-active' : '' }}" href="{{ route('user.complaints') }}">
+         <i class="fi fi-rs-document-signed"></i>
+         <span>Complaints</span>
+      </a>
+      <a class="sg-mob-dash-pill {{ ($route == 'user.account.page') ? 'is-active' : '' }}" href="{{ route('user.account.page') }}">
+         <i class="fi-rs-user"></i>
+         <span>Account</span>
+      </a>
+      <a class="sg-mob-dash-pill {{ ($route == 'user.change.password') ? 'is-active' : '' }}" href="{{ route('user.change.password') }}">
+         <i class="fi fi-rr-lock"></i>
+         <span>Password</span>
+      </a>
+      <a class="sg-mob-dash-pill is-logout" href="{{ route('user.logout') }}">
+         <i class="fi-rs-sign-out"></i>
+         <span>Logout</span>
+      </a>
+   </nav>
+</div>
+
+<div class="col-lg-3 d-none d-lg-block">
    <div class="premium-sidebar-card">
       <!-- User Avatar Header -->
       <div class="sidebar-user-header">
@@ -201,4 +250,76 @@ $returnOrdersCount = \App\Models\Order::where('user_id', $userId)->where('return
    .sidebar-logout .sidebar-nav-icon {
       color: #ef4444;
    }
+
+   /* Mobile Horizontal Dashboard Nav */
+   .sg-mob-dash-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px 2px 4px;
+      scrollbar-width: none;
+   }
+   .sg-mob-dash-nav::-webkit-scrollbar {
+      display: none;
+   }
+   .sg-mob-dash-pill {
+      flex: 0 0 auto;
+      display: inline-flex !important;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #475569 !important;
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none !important;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: all 0.16s ease;
+   }
+   .sg-mob-dash-pill i {
+      font-size: 13px;
+      line-height: 1;
+   }
+   .sg-mob-dash-pill.is-active {
+      background: linear-gradient(135deg, #1b8a4a 0%, #3bb77e 100%);
+      border-color: #3bb77e;
+      color: #ffffff !important;
+      box-shadow: 0 4px 12px rgba(59, 183, 126, 0.28);
+   }
+   .sg-mob-dash-pill.is-logout {
+      color: #dc2626 !important;
+      border-color: #fecaca;
+      background: #fef2f2;
+   }
+   .sg-mob-dash-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+   }
+   .sg-mob-dash-pill.is-active .sg-mob-dash-badge {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+   }
+   .sg-mob-dash-badge.is-danger {
+      background: #fee2e2;
+      color: #dc2626;
+   }
 </style>
+
+<script>
+   document.addEventListener('DOMContentLoaded', function () {
+      var activePill = document.querySelector('.sg-mob-dash-pill.is-active');
+      if (activePill && activePill.scrollIntoView) {
+         activePill.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+      }
+   });
+</script>

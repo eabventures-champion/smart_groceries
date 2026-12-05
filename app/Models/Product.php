@@ -45,6 +45,23 @@ class Product extends Model
         return $this->hasMany(ProductAttribute::class)->orderBy('sort_order', 'asc')->orderBy('id', 'asc');
     }
 
+    /**
+     * Apply catalog sorting option to a Product query.
+     */
+    public function scopeApplyCatalogSort($query, ?string $sort)
+    {
+        switch ($sort) {
+            case 'price_asc':
+                return $query->orderByRaw('CAST(selling_price AS DECIMAL(10,2)) ASC');
+            case 'price_desc':
+                return $query->orderByRaw('CAST(selling_price AS DECIMAL(10,2)) DESC');
+            case 'discount':
+                return $query->orderByRaw('COALESCE(CAST(discount_price AS DECIMAL(10,2)), 0) DESC, id DESC');
+            default:
+                return $query->orderBy('id', 'DESC');
+        }
+    }
+
     public static function get_attribute($product_id, $size){
         $trimmed = trim((string)$size);
         $product_attribute = ProductAttribute::where('product_id', $product_id)

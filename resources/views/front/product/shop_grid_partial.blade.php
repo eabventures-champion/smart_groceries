@@ -1,6 +1,5 @@
 @php
     $currentSort = $sort ?? request('sort', 'latest');
-    $isShopRoute = Route::currentRouteName() === 'shop.page';
 @endphp
 
 <div class="sg-shop-toolbar">
@@ -10,21 +9,19 @@
     </div>
 
     <div class="sg-toolbar-controls">
-        @if($isShopRoute)
-            <div class="sg-sort-wrap">
-                <label for="shop-sort-select" class="sg-sort-label">Sort:</label>
-                <select id="shop-sort-select" class="sg-sort-select">
-                    <option value="latest" {{ $currentSort === 'latest' ? 'selected' : '' }}>Newest First</option>
-                    <option value="price_asc" {{ $currentSort === 'price_asc' ? 'selected' : '' }}>Price: Low to High</option>
-                    <option value="price_desc" {{ $currentSort === 'price_desc' ? 'selected' : '' }}>Price: High to Low</option>
-                    <option value="discount" {{ $currentSort === 'discount' ? 'selected' : '' }}>Biggest Discounts</option>
-                </select>
-            </div>
-            <button type="button" class="sg-reset-btn" onclick="resetFilters()">
-                <i class="fi fi-rs-refresh"></i>
-                <span>Reset</span>
-            </button>
-        @endif
+        <div class="sg-sort-wrap">
+            <label for="shop-sort-select" class="sg-sort-label">Sort:</label>
+            <select id="shop-sort-select" class="sg-sort-select">
+                <option value="latest" {{ $currentSort === 'latest' ? 'selected' : '' }}>Newest First</option>
+                <option value="price_asc" {{ $currentSort === 'price_asc' ? 'selected' : '' }}>Price: Low to High</option>
+                <option value="price_desc" {{ $currentSort === 'price_desc' ? 'selected' : '' }}>Price: High to Low</option>
+                <option value="discount" {{ $currentSort === 'discount' ? 'selected' : '' }}>Biggest Discounts</option>
+            </select>
+        </div>
+        <button type="button" class="sg-reset-btn" onclick="resetFilters()">
+            <i class="fi fi-rs-refresh"></i>
+            <span>Reset</span>
+        </button>
     </div>
 </div>
 
@@ -108,11 +105,9 @@
                 </div>
                 <h4>No products match your filters</h4>
                 <p>Try clearing some category or brand filters to explore more items in our catalog.</p>
-                @if($isShopRoute)
-                    <button type="button" class="sg-empty-reset-btn" onclick="resetFilters()">
-                        <i class="fi fi-rs-refresh"></i> Show All Products
-                    </button>
-                @endif
+                <button type="button" class="sg-empty-reset-btn" onclick="resetFilters()">
+                    <i class="fi fi-rs-refresh"></i> Show All Products
+                </button>
             </div>
         </div>
     @endforelse

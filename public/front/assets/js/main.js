@@ -5,9 +5,11 @@
     function dismissPreloader() {
         if (preloaderDismissed) return;
         preloaderDismissed = true;
-        $("#preloader-active").fadeOut(180);
+        $('[id="preloader-active"]').fadeOut(180);
         $("body").css({ overflow: "visible" });
-        $("#onloadModal").modal("show");
+        if ($("#onloadModal").length && $.fn.modal) {
+            $("#onloadModal").modal("show");
+        }
     }
     $(document).ready(function () {
         setTimeout(dismissPreloader, 120);
@@ -31,15 +33,19 @@
     });
 
     /*------ ScrollUp -------- */
-    $.scrollUp({
-        scrollText: '<i class="fi-rs-arrow-small-up"></i>',
-        easingType: "linear",
-        scrollSpeed: 900,
-        animation: "fade"
-    });
+    if ($.fn.scrollUp) {
+        $.scrollUp({
+            scrollText: '<i class="fi-rs-arrow-small-up"></i>',
+            easingType: "linear",
+            scrollSpeed: 900,
+            animation: "fade"
+        });
+    }
 
     /*------ Wow Active ----*/
-    new WOW().init();
+    if (typeof WOW !== "undefined") {
+        new WOW().init();
+    }
 
     //sidebar sticky
     if ($(".sticky-sidebar").length) {
@@ -77,6 +83,7 @@
     // }
 
     /*------ Hero slider 1 ----*/
+    if ($.fn.slick) {
     $(".hero-slider-1").slick({
         slidesToShow: 1,
         slidesToScroll: 1,
@@ -262,18 +269,22 @@
     $('button[data-bs-toggle="tab"]').on("shown.bs.tab", function (e) {
         $(".carausel-4-columns").slick("setPosition");
     });
+    }
 
     /*------ Timer Countdown ----*/
 
-    $("[data-countdown]").each(function () {
-        var $this = $(this),
-            finalDate = $(this).data("countdown");
-        $this.countdown(finalDate, function (event) {
-            $(this).html(event.strftime("" + '<span class="countdown-section"><span class="countdown-amount hover-up">%D</span><span class="countdown-period"> days </span></span>' + '<span class="countdown-section"><span class="countdown-amount hover-up">%H</span><span class="countdown-period"> hours </span></span>' + '<span class="countdown-section"><span class="countdown-amount hover-up">%M</span><span class="countdown-period"> mins </span></span>' + '<span class="countdown-section"><span class="countdown-amount hover-up">%S</span><span class="countdown-period"> sec </span></span>'));
+    if ($.fn.countdown) {
+        $("[data-countdown]").each(function () {
+            var $this = $(this),
+                finalDate = $(this).data("countdown");
+            $this.countdown(finalDate, function (event) {
+                $(this).html(event.strftime("" + '<span class="countdown-section"><span class="countdown-amount hover-up">%D</span><span class="countdown-period"> days </span></span>' + '<span class="countdown-section"><span class="countdown-amount hover-up">%H</span><span class="countdown-period"> hours </span></span>' + '<span class="countdown-section"><span class="countdown-amount hover-up">%M</span><span class="countdown-period"> mins </span></span>' + '<span class="countdown-section"><span class="countdown-amount hover-up">%S</span><span class="countdown-period"> sec </span></span>'));
+            });
         });
-    });
+    }
 
     /*------ Product slider active 1 ----*/
+    if ($.fn.slick) {
     $(".product-slider-active-1").slick({
         slidesToShow: 5,
         slidesToScroll: 1,
@@ -421,6 +432,7 @@
             }
         ]
     });
+    }
 
     /*----------------------------
         Category toggle function
@@ -510,62 +522,68 @@
     /*-------------------------------------
         Product details big image slider
     ---------------------------------------*/
-    $(".pro-dec-big-img-slider").slick({
-        slidesToShow: 1,
-        slidesToScroll: 1,
-        arrows: false,
-        draggable: false,
-        fade: false,
-        asNavFor: ".product-dec-slider-small , .product-dec-slider-small-2"
-    });
+    if ($.fn.slick) {
+        $(".pro-dec-big-img-slider").slick({
+            slidesToShow: 1,
+            slidesToScroll: 1,
+            arrows: false,
+            draggable: false,
+            fade: false,
+            asNavFor: ".product-dec-slider-small , .product-dec-slider-small-2"
+        });
 
-    /*---------------------------------------
-        Product details small image slider
-    -----------------------------------------*/
-    $(".product-dec-slider-small").slick({
-        slidesToShow: 4,
-        slidesToScroll: 1,
-        asNavFor: ".pro-dec-big-img-slider",
-        dots: false,
-        focusOnSelect: true,
-        fade: false,
-        arrows: false,
-        responsive: [
-            {
-                breakpoint: 991,
-                settings: {
-                    slidesToShow: 3
+        /*---------------------------------------
+            Product details small image slider
+        -----------------------------------------*/
+        $(".product-dec-slider-small").slick({
+            slidesToShow: 4,
+            slidesToScroll: 1,
+            asNavFor: ".pro-dec-big-img-slider",
+            dots: false,
+            focusOnSelect: true,
+            fade: false,
+            arrows: false,
+            responsive: [
+                {
+                    breakpoint: 991,
+                    settings: {
+                        slidesToShow: 3
+                    }
+                },
+                {
+                    breakpoint: 767,
+                    settings: {
+                        slidesToShow: 4
+                    }
+                },
+                {
+                    breakpoint: 575,
+                    settings: {
+                        slidesToShow: 2
+                    }
                 }
-            },
-            {
-                breakpoint: 767,
-                settings: {
-                    slidesToShow: 4
-                }
-            },
-            {
-                breakpoint: 575,
-                settings: {
-                    slidesToShow: 2
-                }
-            }
-        ]
-    });
+            ]
+        });
+    }
 
     /*-----------------------
         Magnific Popup
     ------------------------*/
-    $(".img-popup").magnificPopup({
-        type: "image",
-        gallery: {
-            enabled: true
-        }
-    });
+    if ($.fn.magnificPopup) {
+        $(".img-popup").magnificPopup({
+            type: "image",
+            gallery: {
+                enabled: true
+            }
+        });
+    }
 
     /*---------------------
         Select active
     --------------------- */
-    $(".select-active").select2();
+    if ($.fn.select2) {
+        $(".select-active").select2();
+    }
 
     /*--- Checkout toggle function ----*/
     $(".checkout-click1").on("click", function (e) {
@@ -605,24 +623,28 @@
     }
 
     /*---- CounterUp ----*/
-    $(".count").counterUp({
-        delay: 10,
-        time: 2000
-    });
+    if ($.fn.counterUp) {
+        $(".count").counterUp({
+            delay: 10,
+            time: 2000
+        });
+    }
 
     // Isotope active
-    $(".grid").imagesLoaded(function () {
-        // init Isotope
-        var $grid = $(".grid").isotope({
-            itemSelector: ".grid-item",
-            percentPosition: true,
-            layoutMode: "masonry",
-            masonry: {
-                // use outer width of grid-sizer for columnWidth
-                columnWidth: ".grid-item"
-            }
+    if ($.fn.imagesLoaded && $.fn.isotope) {
+        $(".grid").imagesLoaded(function () {
+            // init Isotope
+            var $grid = $(".grid").isotope({
+                itemSelector: ".grid-item",
+                percentPosition: true,
+                layoutMode: "masonry",
+                masonry: {
+                    // use outer width of grid-sizer for columnWidth
+                    columnWidth: ".grid-item"
+                }
+            });
         });
-    });
+    }
 
     /*====== SidebarSearch ======*/
     function sidebarSearch() {
@@ -732,10 +754,12 @@
     /*-----Modal----*/
 
     $(".modal").on("shown.bs.modal", function (e) {
-        $(".product-image-slider").slick("setPosition");
-        $(".slider-nav-thumbnails").slick("setPosition");
+        if ($.fn.slick) {
+            $(".product-image-slider").slick("setPosition");
+            $(".slider-nav-thumbnails").slick("setPosition");
+        }
 
-        if (window.innerWidth > 991.98) {
+        if (window.innerWidth > 991.98 && $.fn.elevateZoom) {
             $(".product-image-slider .slick-active img").elevateZoom({
                 zoomType: "inner",
                 cursor: "crosshair",
@@ -746,7 +770,7 @@
     });
 
     /*--- Mobile Banner Slider ---*/
-    if ($(".mobile-banner-slick").length > 0) {
+    if ($.fn.slick && $(".mobile-banner-slick").length > 0) {
         $(".mobile-banner-slick").slick({
             slidesToShow: 1,
             slidesToScroll: 1,
@@ -760,13 +784,15 @@
     }
 
     /*--- VSticker ----*/
-    $("#news-flash").vTicker({
-        speed: 500,
-        pause: 3000,
-        animation: "fade",
-        mousePause: false,
-        showItems: 1
-    });
+    if ($.fn.vTicker) {
+        $("#news-flash").vTicker({
+            speed: 500,
+            pause: 3000,
+            animation: "fade",
+            mousePause: false,
+            showItems: 1
+        });
+    }
 
 })(jQuery);
 
