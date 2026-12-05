@@ -12,7 +12,7 @@
       <meta name="csrf-token" content="{{ csrf_token() }}">
 
       {{-- <meta name="viewport" content="width=device-width, initial-scale=1" /> --}}
-      <meta name="viewport" content="width=device-width, height=device-height,  initial-scale=1.0, user-scalable=no;user-scalable=0;"/>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
       <meta property="og:title" content="" />
       <meta property="og:type" content="" />
       <meta property="og:url" content="" />
@@ -560,6 +560,15 @@
             }
             .product-cart-wrap .product-content-wrap {
                padding: 4px 8px 8px 8px !important;
+            }
+         }
+
+         @media (max-width: 991px) {
+            input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not(.qty-val),
+            textarea,
+            select {
+               font-size: 16px !important;
+               touch-action: manipulation;
             }
          }
        </style>

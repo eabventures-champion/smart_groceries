@@ -373,6 +373,36 @@
             color: #15803d !important;
         }
 
+        @media (max-width: 991px) {
+            html, body {
+                overflow-x: hidden;
+            }
+            .sg-rp-stage {
+                overflow-x: hidden;
+            }
+            .sg-rp-card,
+            .sg-rp-right,
+            .sg-rp-input-wrap {
+                min-width: 0;
+                max-width: 100%;
+            }
+            input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
+            select,
+            textarea {
+                font-size: 16px !important;
+                line-height: 1.4 !important;
+                touch-action: manipulation;
+            }
+            .sg-rp-input.form-control {
+                height: 48px !important;
+                padding: 0 44px 0 42px !important;
+                box-sizing: border-box !important;
+            }
+            .sg-rp-input.form-control::placeholder {
+                font-size: 14px !important;
+            }
+        }
+
         @media (max-width: 767px) {
             .sg-rp-stage {
                 padding: 20px 0 44px;

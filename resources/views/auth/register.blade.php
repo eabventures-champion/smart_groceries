@@ -369,6 +369,38 @@
             flex-shrink: 0;
          }
 
+         @media (max-width: 991px) {
+            html, body {
+               overflow-x: hidden;
+            }
+            .sg-reg-stage {
+               overflow-x: hidden;
+            }
+            .sg-reg-card,
+            .sg-reg-form-pane,
+            .sg-field-group {
+               min-width: 0;
+               max-width: 100%;
+            }
+            input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
+            select,
+            textarea {
+               font-size: 16px !important;
+               line-height: 1.4 !important;
+               touch-action: manipulation;
+            }
+            .sg-reg-input.form-control,
+            .sg-reg-select.form-control,
+            select.institution-select,
+            select.status-identity-select {
+               height: 45px !important;
+               box-sizing: border-box !important;
+            }
+            .sg-reg-input.form-control::placeholder {
+               font-size: 13.5px !important;
+            }
+         }
+
          @media (max-width: 767px) {
             .sg-reg-stage {
                padding: 18px 0 36px;

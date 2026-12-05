@@ -402,11 +402,39 @@
          }
 
          @media (max-width: 991px) {
+            html, body {
+               overflow-x: hidden;
+            }
             .sg-auth-stage {
                padding: 20px 0 36px;
+               overflow-x: hidden;
+            }
+            .sg-auth-card,
+            .sg-auth-right,
+            .sg-input-wrap {
+               min-width: 0;
+               max-width: 100%;
             }
             .sg-auth-right {
                padding: 28px 22px;
+            }
+            input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
+            select,
+            textarea {
+               font-size: 16px !important;
+               line-height: 1.4 !important;
+               touch-action: manipulation;
+            }
+            .sg-auth-input.form-control {
+               height: 48px !important;
+               padding: 0 14px 0 42px !important;
+               box-sizing: border-box !important;
+            }
+            .password-wrapper input {
+               padding-right: 46px !important;
+            }
+            .sg-auth-input.form-control::placeholder {
+               font-size: 14px !important;
             }
          }
 
