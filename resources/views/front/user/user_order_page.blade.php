@@ -212,21 +212,23 @@
         border-color: #cbd5e1;
         transform: translateY(-1px);
     }
-    .action-btn-confirm {
-        width: auto;
-        padding: 0 14px;
-        gap: 5px;
-        font-size: 12px;
-        font-weight: 600;
-        font-family: 'Inter', sans-serif;
-        background: linear-gradient(135deg, #3bb77e 0%, #29a56c 100%);
+    .orders-table button.action-btn-confirm {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        padding: 0;
+        font-size: 14px;
+        border: none;
+        background: #3bb77e;
         color: #fff;
         border-radius: 10px;
         box-shadow: 0 2px 8px rgba(59,183,126,0.2);
     }
-    .action-btn-confirm:hover {
+    .orders-table button.action-btn-confirm:hover {
+        background: #2da56e !important;
+        background-color: #2da56e !important;
         transform: translateY(-1px);
-        box-shadow: 0 4px 14px rgba(59,183,126,0.35);
+        box-shadow: 0 4px 12px rgba(59,183,126,0.3);
         color: #fff;
     }
 
@@ -426,7 +428,6 @@
                                                 <th>S/N</th>
                                                 <th>Order Placed</th>
                                                 <th>Total</th>
-                                                <th>Status</th>
                                                 <th>Est. Delivery Date</th>
                                                 <th>Order Delivered</th>
                                                 <th>Action</th>
@@ -440,28 +441,30 @@
                                                     <div>{{ $order->created_at->format('d M Y, h:i A') }}</div>
                                                     <div><span class="invoice-cell">#{{ $order->invoice_no }}</span></div>
                                                 </td>
-                                                <td class="amount-cell">Gh {{ number_format($order->amount, 2) }}</td>
-                                                <td>
-                                                    @if($order->status == 'queued')
-                                                        <span class="status-badge status-queued"><span class="badge-dot"></span>Queued</span>
-                                                    @elseif($order->status == 'pending')
-                                                        <span class="status-badge status-pending"><span class="badge-dot"></span>Pending</span>
-                                                    @elseif($order->status == 'confirmed')
-                                                        <span class="status-badge status-confirmed"><span class="badge-dot"></span>Confirmed</span>
-                                                    @elseif($order->status == 'processing')
-                                                        <span class="status-badge status-processing"><span class="badge-dot"></span>Processing</span>
-                                                    @elseif($order->status == 'delivering')
-                                                        <span class="status-badge status-delivering"><span class="badge-dot"></span>Out for Delivery</span>
-                                                    @elseif($order->status == 'delivered')
-                                                        <span class="status-badge status-delivered"><span class="badge-dot"></span>Delivered</span>
-                                                        @if($order->return_order == 1)
-                                                            <span class="status-badge status-return-pending" style="margin-left: 4px;"><span class="badge-dot"></span>Return Pending</span>
-                                                        @elseif($order->return_order == 2)
-                                                            <span class="status-badge status-return-approved" style="margin-left: 4px;"><span class="badge-dot"></span>Returned Approved</span>
-                                                        @elseif($order->return_order == 3)
-                                                            <span class="status-badge status-return-denied" style="margin-left: 4px;"><span class="badge-dot"></span>Return Not Approved</span>
+                                                <td class="amount-cell">
+                                                    <div>Gh {{ number_format($order->amount, 2) }}</div>
+                                                    <div style="margin-top: 5px; display: flex; flex-wrap: wrap; gap: 4px;">
+                                                        @if($order->status == 'queued')
+                                                            <span class="status-badge status-queued"><span class="badge-dot"></span>Queued</span>
+                                                        @elseif($order->status == 'pending')
+                                                            <span class="status-badge status-pending"><span class="badge-dot"></span>Pending</span>
+                                                        @elseif($order->status == 'confirmed')
+                                                            <span class="status-badge status-confirmed"><span class="badge-dot"></span>Confirmed</span>
+                                                        @elseif($order->status == 'processing')
+                                                            <span class="status-badge status-processing"><span class="badge-dot"></span>Processing</span>
+                                                        @elseif($order->status == 'delivering')
+                                                            <span class="status-badge status-delivering"><span class="badge-dot"></span>Out for Delivery</span>
+                                                        @elseif($order->status == 'delivered')
+                                                            <span class="status-badge status-delivered"><span class="badge-dot"></span>Delivered</span>
+                                                            @if($order->return_order == 1)
+                                                                <span class="status-badge status-return-pending"><span class="badge-dot"></span>Return Pending</span>
+                                                            @elseif($order->return_order == 2)
+                                                                <span class="status-badge status-return-approved"><span class="badge-dot"></span>Returned Approved</span>
+                                                            @elseif($order->return_order == 3)
+                                                                <span class="status-badge status-return-denied"><span class="badge-dot"></span>Return Not Approved</span>
+                                                            @endif
                                                         @endif
-                                                    @endif
+                                                    </div>
                                                 </td>
                                                 <td class="date-cell">
                                                     @php
@@ -514,8 +517,8 @@
                                                         @if($order->status == 'delivering')
                                                         <form action="{{ route('user.confirm.delivery', $order->id) }}" method="POST" style="display:inline; margin:0;" onsubmit="return confirm('Are you sure you have received this delivery?');">
                                                             @csrf
-                                                            <button type="submit" title="Confirm Receipt" class="action-btn-confirm">
-                                                                <i class="fa-solid fa-check"></i> Confirm
+                                                            <button type="submit" title="Confirm Receipt" aria-label="Confirm Receipt" class="action-btn-confirm">
+                                                                <i class="fa-solid fa-check"></i>
                                                             </button>
                                                         </form>
                                                         @endif
