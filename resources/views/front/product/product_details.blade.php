@@ -1093,43 +1093,71 @@
             border-radius: 16px;
             background: linear-gradient(145deg, #f8fafc 0%, #f0fdf4 100%);
             border: 1px solid #e6f4ec;
+            text-align: center;
         }
         .sg-pd-gallery .product-image-slider .slick-list {
             background: transparent !important;
             border-radius: 12px !important;
+            margin: 0 auto !important;
+        }
+        .sg-pd-gallery .product-image-slider .slick-slide {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
         }
         .sg-pd-figure {
-            height: 220px !important;
+            height: 165px !important;
+            width: 100% !important;
             background: transparent !important;
             border-radius: 12px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            margin: 0 auto !important;
         }
         .sg-pd-figure img {
-            max-height: 200px !important;
-            max-width: 92% !important;
-            filter: drop-shadow(0 8px 18px rgba(15, 23, 42, 0.08));
+            max-height: 145px !important;
+            max-width: 145px !important;
+            width: auto !important;
+            height: auto !important;
+            margin: 0 auto !important;
+            display: block !important;
+            border-radius: 12px;
+            filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.08));
         }
         .sg-pd-thumbs {
             margin-top: 10px !important;
+            text-align: center !important;
+        }
+        .sg-pd-thumbs .slick-list {
+            display: flex !important;
+            justify-content: center !important;
+            margin: 0 auto !important;
         }
         .sg-pd-thumbs .slick-track {
-            justify-content: center;
-            gap: 8px;
+            display: flex !important;
+            justify-content: center !important;
+            align-items: center !important;
+            gap: 10px !important;
             width: auto !important;
+            margin: 0 auto !important;
             transform: none !important;
         }
         .sg-pd-thumbs .slick-slide {
-            width: 58px !important;
-            height: 58px !important;
-            flex: 0 0 58px !important;
+            float: none !important;
+            width: 54px !important;
+            height: 54px !important;
+            flex: 0 0 54px !important;
             display: flex !important;
-            align-items: center;
-            justify-content: center;
+            align-items: center !important;
+            justify-content: center !important;
             padding: 4px !important;
             border-radius: 12px !important;
         }
         .sg-pd-thumbs img {
-            height: 46px !important;
-            width: 46px !important;
+            height: 42px !important;
+            width: 42px !important;
+            margin: 0 auto !important;
         }
         .sg-pd-top-meta {
             gap: 6px;
