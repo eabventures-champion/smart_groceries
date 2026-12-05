@@ -89,10 +89,17 @@ class Product extends Model
 
     public function getProductThumbnailAttribute($value)
     {
-        if (empty($value) || !file_exists(public_path($value))) {
+        static $existsCache = [];
+
+        if (empty($value)) {
             return 'back/assets/images/admin/no_image.jpg';
         }
-        return $value;
+
+        if (!array_key_exists($value, $existsCache)) {
+            $existsCache[$value] = file_exists(public_path($value));
+        }
+
+        return $existsCache[$value] ? $value : 'back/assets/images/admin/no_image.jpg';
     }
 
     public function totalStock()
@@ -143,6 +150,137 @@ class Product extends Model
         }
     }
 
+    public static function searchSelectColumns(): array
+    {
+        return [
+            'id',
+            'category_id',
+            'product_name',
+            'product_slug',
+            'product_thumbnail',
+            'selling_price',
+            'discount_price',
+        ];
+    }
+
+    public static function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+    }
+
+    protected static function buildBooleanFulltextQuery(array $tokens): string
+    {
+        $parts = [];
+        foreach ($tokens as $token) {
+            $clean = preg_replace('/[+\-><()~*"@]+/', '', $token);
+            if ($clean !== '' && mb_strlen($clean) >= 3) {
+                $parts[] = '+' . $clean . '*';
+            }
+        }
+        return implode(' ', $parts);
+    }
+
+    protected static function applyRelevanceOrder($query, string $term)
+    {
+        $escaped = static::escapeLike($term);
+
+        return $query->orderByRaw(
+            'CASE WHEN product_name = ? THEN 1 WHEN product_name LIKE ? THEN 2 WHEN product_name LIKE ? THEN 3 ELSE 4 END ASC, id DESC',
+            [$term, $escaped . '%', '% ' . $escaped . '%']
+        );
+    }
+
+    public static function buildSearchQuery(string $rawTerm, bool $forceFallback = false)
+    {
+        $term = trim(preg_replace('/\s+/', ' ', $rawTerm));
+        $query = static::query()->where('status', 1)->select(static::searchSelectColumns());
+
+        if ($term === '') {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $tokens = array_values(array_filter(explode(' ', $term), fn ($t) => $t !== ''));
+        $isMysql = in_array(\Illuminate\Support\Facades\DB::getDriverName(), ['mysql', 'mariadb'], true);
+        $booleanQuery = $isMysql ? static::buildBooleanFulltextQuery($tokens) : '';
+
+        if (!$forceFallback && $booleanQuery !== '') {
+            $query->whereRaw(
+                'MATCH(product_name, product_tags, product_code) AGAINST (? IN BOOLEAN MODE)',
+                [$booleanQuery]
+            );
+        } elseif (!$forceFallback && count($tokens) === 1) {
+            $escaped = static::escapeLike($tokens[0]);
+            $query->where('product_name', 'LIKE', $escaped . '%');
+        } else {
+            $query->where(function ($outer) use ($tokens) {
+                foreach ($tokens as $token) {
+                    $escaped = static::escapeLike($token);
+                    $outer->where(function ($q) use ($escaped) {
+                        $q->where('product_name', 'LIKE', '%' . $escaped . '%')
+                          ->orWhere('product_tags', 'LIKE', '%' . $escaped . '%')
+                          ->orWhere('product_code', 'LIKE', '%' . $escaped . '%');
+                    });
+                }
+            });
+        }
+
+        return static::applyRelevanceOrder($query, $term);
+    }
+
+    public static function searchItems(string $rawTerm, int $limit = 6)
+    {
+        try {
+            $results = static::buildSearchQuery($rawTerm, false)
+                ->with('category:id,category_name')
+                ->limit($limit)
+                ->get();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return static::buildSearchQuery($rawTerm, true)
+                ->with('category:id,category_name')
+                ->limit($limit)
+                ->get();
+        }
+
+        if ($results->isEmpty() && trim($rawTerm) !== '') {
+            $results = static::buildSearchQuery($rawTerm, true)
+                ->with('category:id,category_name')
+                ->limit($limit)
+                ->get();
+        }
+
+        return $results;
+    }
+
+    public static function searchItemsPaginated(string $rawTerm, int $perPage = 20)
+    {
+        try {
+            $results = static::buildSearchQuery($rawTerm, false)->paginate($perPage)->withQueryString();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return static::buildSearchQuery($rawTerm, true)->paginate($perPage)->withQueryString();
+        }
+
+        if ($results->total() === 0 && trim($rawTerm) !== '') {
+            $results = static::buildSearchQuery($rawTerm, true)->paginate($perPage)->withQueryString();
+        }
+
+        return $results;
+    }
+
+    public static function searchCacheVersion(): int
+    {
+        return (int) \Illuminate\Support\Facades\Cache::rememberForever('product_search_cache_version', fn () => 1);
+    }
+
+    public static function bumpSearchCache(): void
+    {
+        \Illuminate\Support\Facades\Cache::forever('product_search_cache_version', static::searchCacheVersion() + 1);
+        \Illuminate\Support\Facades\Cache::forget('search_sidebar_categories');
+        \Illuminate\Support\Facades\Cache::forget('search_sidebar_new_products');
+        \Illuminate\Support\Facades\Cache::forget('home_featured_products');
+        \Illuminate\Support\Facades\Cache::forget('home_featured_categories');
+        \Illuminate\Support\Facades\Cache::forget('footer_popular_products');
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -151,11 +289,13 @@ class Product extends Model
             $product->checkStockAndAlert();
             \Illuminate\Support\Facades\Cache::forget('home_new_products');
             \Illuminate\Support\Facades\Cache::forget('home_catwise_products_'.$product->category_id);
+            static::bumpSearchCache();
         });
 
         static::deleted(function ($product) {
             \Illuminate\Support\Facades\Cache::forget('home_new_products');
             \Illuminate\Support\Facades\Cache::forget('home_catwise_products_'.$product->category_id);
+            static::bumpSearchCache();
         });
     }
 }

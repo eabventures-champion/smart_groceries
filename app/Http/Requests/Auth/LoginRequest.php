@@ -47,19 +47,11 @@ class LoginRequest extends FormRequest
             ->orWhere('username', $loginInput)
             ->first();
 
-        if (!$user) {
+        if (!$user || ! Auth::attempt(['email' => $user->email, 'password' => $this->input('password')], $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => 'No account found with this username or email.',
-            ]);
-        }
-
-        if (! Auth::attempt(['email' => $user->email, 'password' => $this->input('password')], $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
-
-            throw ValidationException::withMessages([
-                'password' => 'The password you entered is incorrect.',
+                'email' => 'Invalid credentials.',
             ]);
         }
 

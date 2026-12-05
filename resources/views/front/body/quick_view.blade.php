@@ -1,215 +1,904 @@
-<!-- Modal -->
-<!-- Quick view -->
+<!-- Quick View Modal -->
 <style>
-@media (max-width: 767px) {
    #quickViewModal .modal-dialog {
-      margin: 16px auto !important;
-      width: calc(100% - 32px) !important;
-      max-width: calc(100% - 32px) !important;
+      max-width: 780px !important;
+      margin: 24px auto;
    }
-   #quickViewModal .modal-content {
-      padding: 20px 15px !important;
-      border-radius: 20px !important;
+
+   #quickViewModal .sg-qv-content {
+      border-radius: 24px !important;
+      border: 1px solid rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 28px 65px -16px rgba(15, 23, 42, 0.25) !important;
+      overflow: visible !important;
+      background: #ffffff;
+      position: relative;
+      font-family: 'Inter', sans-serif;
    }
-   #quickViewModal .quickview-columns-wrap {
-      display: flex !important;
-      flex-direction: row !important;
-      gap: 10px !important;
-      margin-bottom: 15px !important;
-      align-items: stretch !important;
+
+   .sg-qv-accent-bar {
+      height: 4px;
+      width: 100%;
+      border-radius: 24px 24px 0 0;
+      background: linear-gradient(90deg, #3bb77e 0%, #f59e0b 50%, #3bb77e 100%);
    }
-   #quickViewModal .detail-gallery.quickview {
-      flex: 1 1 50% !important;
-      width: 50% !important;
-      height: 145px !important;
-      margin-bottom: 0 !important;
-      border-radius: 12px !important;
+
+   .sg-qv-drag-handle {
+      display: none;
    }
-   #quickViewModal .detail-gallery.quickview img {
-      max-height: 115px !important;
-      padding: 8px !important;
+
+   .sg-qv-close {
+      position: absolute !important;
+      top: 14px;
+      right: 14px;
+      z-index: 25;
+      width: 34px;
+      height: 34px;
+      border-radius: 50% !important;
+      background-color: #f1f5f9 !important;
+      opacity: 1 !important;
+      transition: background-color 0.16s ease, transform 0.16s ease;
    }
-   #quickViewModal .quickview-info-wrap {
-      flex: 1 1 50% !important;
-      width: 50% !important;
-      padding: 10px 12px !important;
-      border-radius: 12px !important;
-      gap: 6px !important;
+
+   .sg-qv-close:hover {
+      background-color: #e2e8f0 !important;
+      transform: rotate(90deg);
+   }
+
+   .sg-qv-body {
+      padding: 24px 26px !important;
+   }
+
+   /* ===== CSS Grid Layout (Desktop 2-col, Mobile Compact Sheet) ===== */
+   .sg-qv-grid {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      grid-template-areas:
+         "media header"
+         "media controls"
+         "meta  controls";
+      gap: 14px 24px;
+      align-items: start;
+   }
+
+   .sg-qv-media { grid-area: media; }
+   .sg-qv-meta { grid-area: meta; }
+   .sg-qv-header { grid-area: header; padding-right: 28px; }
+   .sg-qv-controls { grid-area: controls; display: flex; flex-direction: column; }
+
+   /* Left Image Stage */
+   .sg-qv-stage {
+      position: relative;
+      height: 264px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #f8fafc 0%, #f0fdf4 100%);
+      border: 1px solid #e6f4ec;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow: hidden;
+   }
+
+   .sg-qv-stage.is-loading::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 25%, rgba(255, 255, 255, 0.7) 50%, transparent 75%);
+      background-size: 200% 100%;
+      animation: sgQvShimmer 1s infinite linear;
+   }
+
+   @keyframes sgQvShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+   }
+
+   .sg-qv-img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      transition: opacity 0.18s ease, transform 0.25s ease;
+   }
+
+   .sg-qv-stage:hover .sg-qv-img {
+      transform: scale(1.04);
+   }
+
+   /* Meta Strip */
+   .sg-qv-meta-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+   }
+
+   .sg-qv-meta-box {
+      background: #f8fafc;
+      border: 1px solid #eef2f6;
+      border-radius: 11px;
+      padding: 8px 8px;
+      text-align: center;
+      min-width: 0;
+   }
+
+   .sg-qv-meta-label {
+      display: block;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      margin-bottom: 2px;
+   }
+
+   .sg-qv-meta-val {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #253d4e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+   }
+
+   /* Status, Title & Price Header */
+   .sg-qv-status-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+   }
+
+   .sg-qv-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px !important;
+      border-radius: 999px !important;
       font-size: 11px !important;
-      justify-content: center !important;
-      box-sizing: border-box !important;
+      font-weight: 700 !important;
    }
-   #quickViewModal .quickview-info-wrap strong {
-      font-size: 11px !important;
-      margin-bottom: 1px !important;
+
+   .sg-qv-badge--in {
+      background: #ecfdf5 !important;
+      color: #15803d !important;
+      border: 1px solid #bbf7d0;
    }
-   #quickViewModal .quickview-info-wrap span {
-      font-size: 11px !important;
+
+   .sg-qv-badge--out {
+      background: #fef2f2 !important;
+      color: #b91c1c !important;
+      border: 1px solid #fecaca;
+   }
+
+   .sg-qv-qty-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+   }
+
+   .sg-qv-qty-pill strong {
+      color: #253d4e;
+   }
+
+   .sg-qv-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+   }
+
+   .sg-qv-title {
+      font-family: 'Outfit', sans-serif !important;
+      font-size: 22px !important;
+      font-weight: 800 !important;
+      color: #253d4e !important;
       line-height: 1.2 !important;
+      margin: 0 !important;
+      letter-spacing: -0.02em;
    }
-   #quickViewModal .detail-info {
-      padding-left: 0 !important;
-      padding-right: 0 !important;
+
+   /* Tame dynamic variant stock pill injected into #modal-qty-stock */
+   #modal-qty-stock {
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
    }
-   #quickViewModal .product-price-cover {
-      padding: 8px 10px !important;
-      min-height: auto !important;
-      border-radius: 10px !important;
+   #modal-qty-stock .badge,
+   #modal-qty-stock span {
+      font-size: 11px !important;
+      padding: 3px 9px !important;
+      border-radius: 999px !important;
    }
-   #quickViewModal .product-price {
-      flex-wrap: wrap !important;
-      justify-content: center !important;
-      gap: 4px !important;
+
+   .sg-qv-price-banner {
+      background: linear-gradient(135deg, #f0fdf4 0%, #f8fafc 100%);
+      border: 1px solid #dcfce7;
+      border-radius: 13px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
    }
-   #quickViewModal .product-price .current-price {
-      font-size: 20px !important;
-      white-space: nowrap !important;
+
+   .sg-qv-current-price {
+      font-family: 'Outfit', sans-serif !important;
+      font-size: 25px !important;
+      font-weight: 800 !important;
+      color: #3bb77e !important;
+      line-height: 1 !important;
    }
-   #quickViewModal .product-price .old-price {
+
+   .sg-qv-old-price {
+      font-size: 14px !important;
+      font-weight: 600 !important;
+      color: #94a3b8 !important;
+      text-decoration: line-through;
+   }
+
+   /* Selectors */
+   .sg-qv-selectors {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+   }
+
+   .sg-qv-select-slot {
+      position: relative;
+      min-width: 0;
+   }
+
+   .sg-qv-field-label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+      margin-bottom: 5px;
+   }
+
+   /* Keep native select accessible to existing jQuery handlers while rendering custom UI */
+   .sg-qv-native-select {
+      position: absolute !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+   }
+
+   .sg-csel {
+      position: relative;
+      width: 100%;
+   }
+
+   .sg-csel-trigger {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 12px !important;
+      border: 1.5px solid #e2e8f0 !important;
+      background: #f8fafc !important;
+      color: #253d4e !important;
       font-size: 13px !important;
-      white-space: nowrap !important;
+      font-weight: 600 !important;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
    }
-}
 
-/* Modern Appealing Dropdown Select Styling for Quick View Modal */
-#quickViewModal select.form-control {
-   appearance: none !important;
-   -webkit-appearance: none !important;
-   -moz-appearance: none !important;
-   background-color: #f8fafc !important;
-   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23253D4E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
-   background-repeat: no-repeat !important;
-   background-position: right 14px center !important;
-   background-size: 14px 14px !important;
-   border: 1.5px solid #e2e8f0 !important;
-   border-radius: 10px !important;
-   padding: 8px 36px 8px 14px !important;
-   font-family: 'Outfit', 'Inter', sans-serif !important;
-   font-size: 14px !important;
-   font-weight: 600 !important;
-   color: #253D4E !important;
-   height: 44px !important;
-   width: 100% !important;
-   box-sizing: border-box !important;
-   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02) !important;
-   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-   cursor: pointer !important;
-}
+   .sg-csel-trigger:hover {
+      background: #ffffff !important;
+      border-color: #3bb77e !important;
+   }
 
-#quickViewModal select.form-control:hover {
-   background-color: #ffffff !important;
-   border-color: #3bb77e !important;
-   box-shadow: 0 4px 12px rgba(59, 183, 126, 0.12) !important;
-}
+   .sg-csel.is-open .sg-csel-trigger {
+      background: #ffffff !important;
+      border-color: #3bb77e !important;
+      box-shadow: 0 0 0 3px rgba(59, 183, 126, 0.16) !important;
+   }
 
-#quickViewModal select.form-control:focus {
-   background-color: #ffffff !important;
-   border-color: #3bb77e !important;
-   box-shadow: 0 0 0 3px rgba(59, 183, 126, 0.2) !important;
-   outline: none !important;
-}
+   .sg-csel-value {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+   }
 
-#quickViewModal select.form-control option {
-   font-family: 'Outfit', 'Inter', sans-serif !important;
-   font-size: 14px !important;
-   font-weight: 500 !important;
-   color: #253D4E !important;
-   background: #ffffff !important;
-   padding: 10px !important;
-}
+   .sg-csel-value.is-placeholder {
+      color: #94a3b8;
+      font-weight: 500;
+   }
+
+   .sg-csel-caret {
+      flex-shrink: 0;
+      color: #64748b;
+      display: inline-flex;
+      transition: transform 0.18s ease, color 0.18s ease;
+   }
+
+   .sg-csel.is-open .sg-csel-caret {
+      transform: rotate(180deg);
+      color: #3bb77e;
+   }
+
+   .sg-csel-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 13px;
+      padding: 5px;
+      box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.22), 0 6px 14px -6px rgba(15, 23, 42, 0.08);
+      max-height: 190px;
+      overflow-y: auto;
+      display: none;
+      animation: sgCselPop 0.14s ease-out;
+   }
+
+   .sg-csel.is-open .sg-csel-menu {
+      display: block;
+   }
+
+   @keyframes sgCselPop {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+   }
+
+   .sg-csel-option {
+      width: 100%;
+      border: none !important;
+      background: transparent !important;
+      padding: 8px 10px !important;
+      border-radius: 9px !important;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      color: #334155 !important;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+   }
+
+   .sg-csel-option:hover {
+      background: #f0fdf4 !important;
+      color: #15803d !important;
+   }
+
+   .sg-csel-option.is-selected {
+      background: #ecfdf5 !important;
+      color: #15803d !important;
+      font-weight: 700 !important;
+   }
+
+   .sg-csel-check {
+      color: #3bb77e;
+      display: inline-flex;
+      opacity: 0;
+      flex-shrink: 0;
+   }
+
+   .sg-csel-option.is-selected .sg-csel-check {
+      opacity: 1;
+   }
+
+   /* Actions Bar */
+   .sg-qv-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+   }
+
+   .sg-qv-qty.detail-qty {
+      width: 116px !important;
+      max-width: 116px !important;
+      height: 44px !important;
+      margin: 0 !important;
+      flex-shrink: 0;
+      border-radius: 999px !important;
+      border: 1px solid #d1fae5 !important;
+      background: #f0fdf4 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      padding: 0 6px !important;
+   }
+
+   .sg-qv-qty.detail-qty a {
+      width: 28px !important;
+      height: 28px !important;
+      border-radius: 50% !important;
+      background: #3bb77e !important;
+      color: #ffffff !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-weight: 800 !important;
+      font-size: 16px !important;
+      line-height: 1 !important;
+      text-decoration: none !important;
+      position: static !important;
+      transform: none !important;
+   }
+
+   .sg-qv-qty.detail-qty .qty-val {
+      width: 34px !important;
+      text-align: center !important;
+      border: none !important;
+      background: transparent !important;
+      font-weight: 800 !important;
+      font-size: 15px !important;
+      color: #253d4e !important;
+      padding: 0 !important;
+      margin: 0 !important;
+   }
+
+   .sg-qv-add-btn {
+      flex: 1;
+      height: 44px !important;
+      border: none !important;
+      border-radius: 999px !important;
+      background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%) !important;
+      color: #ffffff !important;
+      font-family: 'Outfit', sans-serif !important;
+      font-size: 14.5px !important;
+      font-weight: 700 !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(59, 183, 126, 0.28) !important;
+      transition: filter 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease !important;
+   }
+
+   .sg-qv-add-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(59, 183, 126, 0.38) !important;
+   }
+
+   .sg-qv-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #e2e8f0;
+   }
+
+   .sg-qv-full-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #3bb77e !important;
+      text-decoration: none !important;
+      transition: color 0.15s ease;
+   }
+
+   .sg-qv-full-link:hover {
+      color: #2ca36c !important;
+   }
+
+   .sg-qv-delivery-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #64748b;
+   }
+
+   /* =====================================================
+      Mobile Bottom-Sheet Redesign (<= 767px)
+      Fits comfortably in 375x667 without cutting off CTA!
+      ===================================================== */
+   @media (max-width: 767px) {
+      #quickViewModal .modal-dialog {
+         margin: 0 !important;
+         width: 100% !important;
+         max-width: 100% !important;
+         min-height: 100% !important;
+         display: flex !important;
+         align-items: flex-end !important;
+      }
+
+      #quickViewModal .sg-qv-content {
+         width: 100% !important;
+         border-radius: 22px 22px 0 0 !important;
+         border-bottom: none !important;
+         max-height: 90vh;
+         overflow-y: auto !important;
+         -webkit-overflow-scrolling: touch;
+      }
+
+      .sg-qv-accent-bar {
+         display: none;
+      }
+
+      .sg-qv-drag-handle {
+         display: block;
+         width: 40px;
+         height: 4px;
+         border-radius: 999px;
+         background: #cbd5e1;
+         margin: 10px auto 2px;
+      }
+
+      .sg-qv-close {
+         top: 12px;
+         right: 12px;
+         width: 30px;
+         height: 30px;
+      }
+
+      .sg-qv-body {
+         padding: 12px 16px 18px !important;
+      }
+
+      /* Compact horizontal top band: 92px image left + title/price right */
+      .sg-qv-grid {
+         grid-template-columns: 92px minmax(0, 1fr);
+         grid-template-areas:
+            "media    header"
+            "meta     meta"
+            "controls controls";
+         gap: 12px 12px;
+      }
+
+      .sg-qv-stage {
+         height: 92px;
+         width: 92px;
+         padding: 8px;
+         border-radius: 14px;
+      }
+
+      .sg-qv-header {
+         padding-right: 26px;
+      }
+
+      .sg-qv-status-row {
+         gap: 6px;
+         margin-bottom: 4px;
+      }
+
+      .sg-qv-badge {
+         padding: 2px 8px !important;
+         font-size: 10.5px !important;
+      }
+
+      .sg-qv-qty-pill {
+         font-size: 10.5px;
+      }
+
+      .sg-qv-title-row {
+         gap: 6px;
+         margin-bottom: 6px;
+      }
+
+      .sg-qv-title {
+         font-size: 17px !important;
+      }
+
+      .sg-qv-price-banner {
+         padding: 6px 10px;
+         border-radius: 10px;
+         gap: 6px;
+      }
+
+      .sg-qv-current-price {
+         font-size: 19px !important;
+      }
+
+      .sg-qv-old-price {
+         font-size: 12.5px !important;
+      }
+
+      /* Compact 1-row meta strip */
+      .sg-qv-meta-strip {
+         gap: 6px;
+      }
+
+      .sg-qv-meta-box {
+         padding: 6px 6px;
+         border-radius: 9px;
+      }
+
+      .sg-qv-meta-label {
+         font-size: 9px;
+      }
+
+      .sg-qv-meta-val {
+         font-size: 11px;
+      }
+
+      /* Keep selectors side-by-side 2 columns on mobile! */
+      .sg-qv-selectors {
+         grid-template-columns: repeat(2, minmax(0, 1fr));
+         gap: 8px;
+         margin-bottom: 12px;
+      }
+
+      .sg-qv-field-label {
+         font-size: 10px;
+         margin-bottom: 4px;
+      }
+
+      .sg-csel-trigger {
+         height: 38px;
+         padding: 0 10px;
+         font-size: 12.5px !important;
+         border-radius: 10px !important;
+      }
+
+      .sg-csel-menu {
+         top: auto;
+         bottom: calc(100% + 6px);
+         max-height: 165px;
+      }
+
+      .sg-qv-actions {
+         gap: 8px;
+      }
+
+      .sg-qv-qty.detail-qty {
+         width: 104px !important;
+         max-width: 104px !important;
+         height: 42px !important;
+      }
+
+      .sg-qv-add-btn {
+         height: 42px !important;
+         font-size: 14px !important;
+      }
+
+      .sg-qv-footer-row {
+         margin-top: 10px;
+         padding-top: 8px;
+      }
+
+      .sg-qv-delivery-chip {
+         font-size: 11px;
+      }
+   }
 </style>
+
 <div class="modal fade custom-modal" id="quickViewModal" tabindex="-1" aria-labelledby="quickViewModalLabel" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered" style="max-width: 760px !important; margin: 30px auto; top: auto !important; transform: none !important;">
-      <div class="modal-content" style="border-radius: 24px; padding: 30px; border: 1px solid #f1f2f4; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.08); border-top: 5px solid #3bb77e; position: relative;">
-         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" id="closeModal" style="position: absolute; right: 20px; top: 20px; z-index: 99; cursor: pointer;"></button>
-         <div class="modal-body" style="padding: 0;">
-            <div class="row">
-               <div class="col-md-5 col-sm-12 col-xs-12">
-                  <div class="quickview-columns-wrap">
-                     <div class="detail-gallery quickview" style="border: 1px solid #f1f2f4; border-radius: 16px; background: #fafbfc; overflow: hidden; display: flex; align-items: center; justify-content: center; height: 260px; margin-bottom: 20px;">
-                        <img src=" " alt="product image" id="pimage" style="max-height: 100%; max-width: 100%; object-fit: contain; padding: 15px;" />
-                     </div>
-                      {{-- properties --}}
-                      <div class="quickview-info-wrap" style="font-family: 'Inter', sans-serif; font-size: 13px; color: #7e7e7e; background: #f8f9fa; padding: 16px; border-radius: 12px; border: 1px solid #f1f2f4; width: 100%; display: flex; flex-direction: column; gap: 12px; text-align: left;">
-                         <div>
-                            <strong style="color: #253D4E; font-weight: 800; font-size: 13px; display: block; margin-bottom: 2px;">Brand:</strong>
-                            <span id="pbrand" style="color: #7e7e7e; font-weight: 500; display: block;"></span>
-                         </div>
-                         <div>
-                            <strong style="color: #253D4E; font-weight: 800; font-size: 13px; display: block; margin-bottom: 2px;">Category:</strong>
-                            <span id="pcategory" style="color: #7e7e7e; font-weight: 500; display: block;"></span>
-                         </div>
-                         <div>
-                            <strong style="color: #253D4E; font-weight: 800; font-size: 13px; display: block; margin-bottom: 2px;">Code:</strong>
-                            <span id="pcode" style="color: #7e7e7e; font-weight: 500; display: block;"></span>
-                         </div>
-                      </div>
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content sg-qv-content">
+         <div class="sg-qv-accent-bar" aria-hidden="true"></div>
+         <div class="sg-qv-drag-handle" aria-hidden="true"></div>
+         <button type="button" class="btn-close sg-qv-close" data-bs-dismiss="modal" aria-label="Close" id="closeModal"></button>
+
+         <div class="modal-body sg-qv-body">
+            <div class="sg-qv-grid">
+
+               {{-- Product Image Stage --}}
+               <div class="sg-qv-media">
+                  <div class="sg-qv-stage" id="sgQvStage">
+                     <img src="" alt="Product image" id="pimage" class="sg-qv-img" decoding="async" />
                   </div>
                </div>
-               
-               <div class="col-md-7 col-sm-12 col-xs-12">
-                  <div class="detail-info pl-20 pr-10" style="font-family: 'Outfit', sans-serif;">
 
-                     {{-- stock availability --}}
-                     <div class="mb-15">
-                        <span class="badge badge-pill" id="available" style="background: rgba(46, 204, 113, 0.1); color: #2ecc71; padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 30px; display: none;"></span>
-                        <span class="badge badge-pill" id="stockout" style="background: rgba(231, 76, 60, 0.1); color: #e74c3c; padding: 6px 12px; font-size: 12px; font-weight: 700; border-radius: 30px; display: none;"></span>
-                        <p class="in-stock text-brand mb-0 mt-5" id="call_us" style="font-size: 12px; font-weight: 600; color: #e74c3c;"></p>
-                        <div class="total-qty-stock mt-2" style="font-size: 13px; color: #7e7e7e; font-family: 'Inter', sans-serif;">
-                           Total Qty: <span id="quantity_stock" style="font-weight: 700; color: #253D4E;"></span> <span class="in-stock text-brand" id="total_stock" style="font-weight: 700;"></span>
+               {{-- Compact Brand / Category / Code Strip --}}
+               <div class="sg-qv-meta">
+                  <div class="sg-qv-meta-strip">
+                     <div class="sg-qv-meta-box">
+                        <span class="sg-qv-meta-label">Brand</span>
+                        <span class="sg-qv-meta-val" id="pbrand">&mdash;</span>
+                     </div>
+                     <div class="sg-qv-meta-box">
+                        <span class="sg-qv-meta-label">Category</span>
+                        <span class="sg-qv-meta-val" id="pcategory">&mdash;</span>
+                     </div>
+                     <div class="sg-qv-meta-box">
+                        <span class="sg-qv-meta-label">Code</span>
+                        <span class="sg-qv-meta-val" id="pcode">&mdash;</span>
+                     </div>
+                  </div>
+               </div>
+
+               {{-- Product Status, Name & Price --}}
+               <div class="sg-qv-header detail-info">
+                  <div class="sg-qv-status-row">
+                     <span class="badge sg-qv-badge sg-qv-badge--in" id="available" style="display: none;"></span>
+                     <span class="badge sg-qv-badge sg-qv-badge--out" id="stockout" style="display: none;"></span>
+                     <span class="sg-qv-qty-pill">
+                        Qty: <strong id="quantity_stock"></strong><strong id="total_stock" class="text-brand"></strong>
+                     </span>
+                  </div>
+
+                  <p id="call_us" style="font-size: 11.5px; font-weight: 600; color: #dc2626; margin: 0 0 4px 0;"></p>
+
+                  <div class="sg-qv-title-row">
+                     <h3 class="title-detail sg-qv-title"><span id="pname"></span></h3>
+                     <div id="modal-qty-stock"></div>
+                  </div>
+
+                  <div class="sg-qv-price-banner">
+                     <span class="current-price sg-qv-current-price">Gh&nbsp;<span id="pprice"></span></span>
+                     <span class="old-price sg-qv-old-price"><span id="hide_curreny">Gh</span>&nbsp;<span id="oldprice"></span></span>
+                  </div>
+               </div>
+
+               {{-- Options, Quantity & Add to Cart --}}
+               <div class="sg-qv-controls">
+                  <input type="hidden" id="product_id">
+                  <span id="pvendor_id" style="display: none;"></span>
+
+                  <div class="sg-qv-selectors quickview-attributes-col">
+                     <div id="sizeArea" class="sg-qv-select-slot">
+                        <span class="sg-qv-field-label">Size / Pack</span>
+                        <select class="form-control unicase-form-control size sg-qv-native-select" id="getPrice_modal" name="size"></select>
+                        <div class="sg-csel" data-for="getPrice_modal" data-placeholder="Select size">
+                           <button type="button" class="sg-csel-trigger" aria-haspopup="listbox" aria-expanded="false">
+                              <span class="sg-csel-value is-placeholder">Select size</span>
+                              <span class="sg-csel-caret" aria-hidden="true">
+                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                              </span>
+                           </button>
+                           <div class="sg-csel-menu" role="listbox"></div>
                         </div>
                      </div>
 
-                     {{-- product name & in-stock badge --}}
-                     <div class="product-title-stock-wrap d-flex align-items-center flex-wrap gap-3 mb-15">
-                        <h3 class="title-detail mb-0" style="font-size: 22px; font-weight: 800; color: #253D4E; line-height: 1.3; margin: 0;"><span id="pname"></span></h3>
-                        <div id="modal-qty-stock" style="font-size: 13px; color: #e74c3c; font-weight: 600; display: inline-flex; align-items: center; margin: 0;"></div>
+                     <div id="colorArea" class="sg-qv-select-slot">
+                        <span class="sg-qv-field-label">Variant</span>
+                        <select class="form-control unicase-form-control sg-qv-native-select" id="color" name="color"></select>
+                        <div class="sg-csel" data-for="color" data-placeholder="Select variant">
+                           <button type="button" class="sg-csel-trigger" aria-haspopup="listbox" aria-expanded="false">
+                              <span class="sg-csel-value is-placeholder">Select variant</span>
+                              <span class="sg-csel-caret" aria-hidden="true">
+                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                              </span>
+                           </button>
+                           <div class="sg-csel-menu" role="listbox"></div>
+                        </div>
                      </div>
+                  </div>
 
-                      {{-- sizes & variants side-by-side with price --}}
-                      <input type="hidden" id="product_id">
-                      <div class="quickview-attributes-price-wrap" style="display: flex; gap: 15px; align-items: stretch; margin-bottom: 20px;">
-                         <!-- Selectors Column (Left) -->
-                         <div class="quickview-attributes-col" style="flex: 1 1 50%; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-                            {{-- sizes --}}
-                            <div id="sizeArea" style="width: 100%;">
-                               <select class="form-control unicase-form-control size" id="getPrice_modal" name="size" style="border-radius: 8px; border: 1px solid #ececec; padding: 8px 12px; font-size: 14px; height: 42px; width: 100%; box-sizing: border-box;"></select>
-                            </div>
+                  <div class="sg-qv-actions">
+                     <div class="detail-qty sg-qv-qty">
+                        <a href="#" class="qty-down" aria-label="Decrease quantity">-</a>
+                        <input type="text" name="qty" id="qty" class="qty-val" value="1" min="1">
+                        <a href="#" class="qty-up" aria-label="Increase quantity">+</a>
+                     </div>
+                     <button type="button" class="sg-qv-add-btn" onclick="addToCart()">
+                        <i class="fi-rs-shopping-cart"></i>
+                        <span>Add to Cart</span>
+                     </button>
+                  </div>
 
-                            {{-- color --}}
-                            <div id="colorArea" style="width: 100%;">
-                               <select class="form-control unicase-form-control" id="color" name="color" style="border-radius: 8px; border: 1px solid #ececec; padding: 8px 12px; font-size: 14px; height: 42px; width: 100%; box-sizing: border-box;">
-                               </select>
-                            </div>
-
-                            {{-- quantities --}}
-                             <div class="detail-qty border radius" style="border-radius: 25px; display: flex; align-items: center; justify-content: space-between; border: 1.5px solid #e2e8f0; padding: 4px 10px; background: #fff; height: 44px; width: 100%; max-width: 100%; margin: 0; box-sizing: border-box; overflow: hidden;">
-                                <a href="#" class="qty-up" style="background-color: #3bb77e; color: #ffffff; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; line-height: 1; text-decoration: none; box-shadow: 0 2px 4px rgba(59, 183, 126, 0.2);">+</a>
-                                <input type="text" name="qty" id="qty" class="qty-val" value="1" min="1" style="width: 28px; text-align: center; border: none; font-weight: 800; color: #253D4E; margin: 0; font-size: 14px; background: transparent; padding: 0;">
-                                <a href="#" class="qty-down" style="background-color: #3bb77e; color: #ffffff; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; line-height: 1; text-decoration: none; box-shadow: 0 2px 4px rgba(59, 183, 126, 0.2);">-</a>
-                             </div>
-                         </div>
-
-                         <!-- Price Column (Right) -->
-                         <div class="quickview-price-col" style="flex: 1 1 50%; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;">
-                            <div class="product-price-cover" style="background: #fdfaf3; border-radius: 12px; padding: 10px 14px; border: 1px solid #f9ebd1; width: 100%; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; align-items: center; box-sizing: border-box; margin-bottom: 0 !important;">
-                               <div class="product-price primary-color d-flex align-items-center justify-content-center" style="gap: 8px; font-family: 'Inter', sans-serif; flex-wrap: wrap;">
-                                  <span class="current-price text-brand" style="font-size: 22px; font-weight: 800; color: #3bb77e; white-space: nowrap;">Gh&nbsp;<span id="pprice"></span></span>
-                                  <span class="old-price text-muted" style="text-decoration: line-through; font-size: 14px; font-weight: 500; display: inline-flex; white-space: nowrap;"><span id="hide_curreny">Gh</span>&nbsp;<span id="oldprice"></span></span>
-                               </div>
-                            </div>
-
-                            <div class="product-extra-link2" style="margin: 0; width: 100%;">
-                               <button type="submit" class="btn w-100" onclick="addToCart()" style="background-color: #3bb77e !important; border: none; color: #fff; height: 44px; padding: 0 15px; font-family: 'Outfit', sans-serif; font-weight: 700; border-radius: 25px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.3s ease; box-shadow: 0 8px 20px rgba(59, 183, 126, 0.25); cursor: pointer;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 12px 25px rgba(59, 183, 126, 0.35)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 8px 20px rgba(59, 183, 126, 0.25)';">
-                                  <i class="fi-rs-shopping-cart"></i> Add to cart
-                               </button>
-                            </div>
-                         </div>
-                      </div>
+                  <div class="sg-qv-footer-row">
+                     <a href="{{ route('shop.page') }}" id="qvFullDetailsLink" class="sg-qv-full-link">
+                        <span>Full product details</span> &rarr;
+                     </a>
+                     <span class="sg-qv-delivery-chip">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        Fast Campus Drop
+                     </span>
                   </div>
                </div>
+
             </div>
          </div>
       </div>
    </div>
 </div>
+
+<script>
+   (function () {
+      function syncOneCustomSelect(wrapper) {
+         var selectId = wrapper.getAttribute('data-for');
+         var nativeSelect = document.getElementById(selectId);
+         if (!nativeSelect) return;
+
+         var placeholder = wrapper.getAttribute('data-placeholder') || 'Select option';
+         var valueEl = wrapper.querySelector('.sg-csel-value');
+         var menuEl = wrapper.querySelector('.sg-csel-menu');
+         var options = Array.prototype.slice.call(nativeSelect.options);
+
+         menuEl.innerHTML = '';
+         var selectedText = '';
+
+         options.forEach(function (opt) {
+            if (opt.disabled) return;
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sg-csel-option' + (opt.selected ? ' is-selected' : '');
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('data-val', opt.value);
+            btn.innerHTML =
+               '<span>' + opt.text + '</span>' +
+               '<span class="sg-csel-check" aria-hidden="true">' +
+                  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+               '</span>';
+
+            if (opt.selected) {
+               selectedText = opt.text;
+            }
+
+            btn.addEventListener('click', function () {
+               nativeSelect.value = opt.value;
+               if (window.jQuery) {
+                  window.jQuery(nativeSelect).trigger('change');
+               } else {
+                  nativeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+               }
+               syncOneCustomSelect(wrapper);
+               wrapper.classList.remove('is-open');
+               wrapper.querySelector('.sg-csel-trigger').setAttribute('aria-expanded', 'false');
+            });
+
+            menuEl.appendChild(btn);
+         });
+
+         if (selectedText) {
+            valueEl.textContent = selectedText;
+            valueEl.classList.remove('is-placeholder');
+         } else {
+            valueEl.textContent = placeholder;
+            valueEl.classList.add('is-placeholder');
+         }
+      }
+
+      window.refreshQuickViewDropdowns = function () {
+         document.querySelectorAll('#quickViewModal .sg-csel').forEach(function (wrapper) {
+            wrapper.classList.remove('is-open');
+            syncOneCustomSelect(wrapper);
+         });
+      };
+
+      document.addEventListener('click', function (e) {
+         var trigger = e.target.closest('#quickViewModal .sg-csel-trigger');
+         if (trigger) {
+            e.preventDefault();
+            var wrapper = trigger.closest('.sg-csel');
+            var willOpen = !wrapper.classList.contains('is-open');
+            document.querySelectorAll('#quickViewModal .sg-csel.is-open').forEach(function (openEl) {
+               openEl.classList.remove('is-open');
+               openEl.querySelector('.sg-csel-trigger').setAttribute('aria-expanded', 'false');
+            });
+            if (willOpen) {
+               wrapper.classList.add('is-open');
+               trigger.setAttribute('aria-expanded', 'true');
+            }
+            return;
+         }
+
+         if (!e.target.closest('#quickViewModal .sg-csel')) {
+            document.querySelectorAll('#quickViewModal .sg-csel.is-open').forEach(function (openEl) {
+               openEl.classList.remove('is-open');
+               openEl.querySelector('.sg-csel-trigger').setAttribute('aria-expanded', 'false');
+            });
+         }
+      });
+
+      document.addEventListener('keydown', function (e) {
+         if (e.key === 'Escape') {
+            document.querySelectorAll('#quickViewModal .sg-csel.is-open').forEach(function (openEl) {
+               openEl.classList.remove('is-open');
+               openEl.querySelector('.sg-csel-trigger').setAttribute('aria-expanded', 'false');
+            });
+         }
+      });
+   })();
+</script>

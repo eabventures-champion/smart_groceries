@@ -121,7 +121,10 @@
         'July', 'August', 'September', 'October', 'November', 'December'
     ];
 
-    $currentYearOrders = App\Models\Order::where('order_year', $currentYear)->orderBy('id', 'desc')->get();
+    $currentYearOrders = App\Models\Order::select('id', 'invoice_no', 'order_date', 'order_month', 'name', 'phone', 'amount', 'status')
+        ->where('order_year', $currentYear)
+        ->orderBy('id', 'desc')
+        ->get();
     $currentYearOrdersCount = $currentYearOrders->count();
     $currentYearSalesTotal = (float) $currentYearOrders->sum('amount');
 
@@ -170,14 +173,32 @@
         ]);
     }
 
-    $pending_count = App\Models\Order::where('status', 'pending')->count();
-    $queued_count = App\Models\Order::where('status', 'queued')->count();
-    $vendor_count = App\Models\User::where('status', 'active')->where('role','vendor')->count();
-    $customer_count = App\Models\User::where('status', 'active')->where('role','user')->count();
-    $partner_count = App\Models\User::where('status_identity', 'partner')->count();
+    $orderStats = \Illuminate\Support\Facades\DB::table('orders')
+        ->selectRaw("
+            COUNT(*) as total_orders,
+            SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_count,
+            SUM(CASE WHEN status = 'queued' THEN 1 ELSE 0 END) as queued_count,
+            SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as delivered_count
+        ")
+        ->first();
 
-    $total_orders_count = App\Models\Order::count();
-    $total_delivered_count = App\Models\Order::where('status', 'delivered')->count();
+    $pending_count = (int) ($orderStats->pending_count ?? 0);
+    $queued_count = (int) ($orderStats->queued_count ?? 0);
+    $total_orders_count = (int) ($orderStats->total_orders ?? 0);
+    $total_delivered_count = (int) ($orderStats->delivered_count ?? 0);
+
+    $userStats = \Illuminate\Support\Facades\DB::table('users')
+        ->selectRaw("
+            SUM(CASE WHEN status = 'active' AND role = 'vendor' THEN 1 ELSE 0 END) as vendor_count,
+            SUM(CASE WHEN status = 'active' AND role = 'user' THEN 1 ELSE 0 END) as customer_count,
+            SUM(CASE WHEN status_identity = 'partner' THEN 1 ELSE 0 END) as partner_count
+        ")
+        ->first();
+
+    $vendor_count = (int) ($userStats->vendor_count ?? 0);
+    $customer_count = (int) ($userStats->customer_count ?? 0);
+    $partner_count = (int) ($userStats->partner_count ?? 0);
+
     $total_experts_count = App\Models\Expert::count();
     $pending_payouts_count = App\Models\AffiliatePayout::where('status', 'pending')->count();
     $pending_complaints_count = App\Models\Complaint::where('status', 'pending')->count();

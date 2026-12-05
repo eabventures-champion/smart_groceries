@@ -22,7 +22,7 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
         Route::get('product/category/{id}/{slug}', 'cat_wise_product');
         Route::get('product/subcategory/{id}/{slug}', 'sub_cat_wise_product');
         Route::get('product/view/modal/{id}', 'product_view_ajax');
-        Route::post('search', 'product_search')->name('product.search');
+        Route::match(['get', 'post'], 'search', 'product_search')->name('product.search');
         Route::post('search-product', 'search_product');
 
         Route::get('about-us', 'about_us')->name('about_us');
@@ -115,6 +115,7 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
             Route::get('get-wishlist-product', 'get_wish_list_product');
             Route::get('wishlist-remove/{id}', 'wish_list_remove');
             Route::post('wishlist-bulk-delete', 'wish_list_bulk_delete');
+            Route::post('wishlist-move-all-to-cart', 'wish_list_move_all_to_cart')->name('wishlist.move_all_to_cart');
         });
 
         // Route::controller(CompareController::class)->group(function(){
@@ -186,9 +187,17 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
 });
 
 Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(){
-    Route::get('smart/login', 'AdminController@login')->middleware(RedirectIfAuthenticated::class)->name('admin.login');
+    Route::get('smart/login', 'AdminAuthController@showLogin')->middleware(RedirectIfAuthenticated::class)->name('admin.login');
+    Route::post('smart/login', 'AdminAuthController@authenticate')->middleware([RedirectIfAuthenticated::class, 'throttle:10,1'])->name('admin.login.submit');
 
     Route::middleware(['auth', 'role:admin'])->group(function () {
+        Route::get('smart/verify-2fa', 'AdminAuthController@showTwoFactor')->name('admin.2fa.show');
+        Route::post('smart/verify-2fa', 'AdminAuthController@verifyTwoFactor')->middleware('throttle:10,1')->name('admin.2fa.verify');
+        Route::post('smart/verify-2fa/resend', 'AdminAuthController@resendTwoFactor')->middleware('throttle:3,1')->name('admin.2fa.resend');
+        Route::get('logout', 'AdminController@logout')->name('admin.logout');
+    });
+
+    Route::middleware(['auth', 'role:admin', 'admin.security'])->group(function () {
 
         Route::controller(AdminController::class)->group(function(){
             Route::get('dashboard', 'dashboard')->name('admin.dashboard');
@@ -196,7 +205,6 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('profile/update', 'admin_profile_update')->name('admin.profile.update');
             Route::get('change/password', 'admin_change_password')->name('admin.change.password');
             Route::post('update/password', 'admin_update_password')->name('admin.update.password');
-            Route::get('logout', 'logout')->name('admin.logout');
 
             Route::post('mark-notification-as-read/{id}', 'mark_as_read');
             Route::post('mark-all-notification-as-read', 'mark_all_as_read');
@@ -424,7 +432,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::get('recognition/tier/delete/{id}', 'delete_tier')->name('admin.delete.recognition.tier');
         });
 
-        Route::get('run-migrations-secure', function() {
+        Route::middleware('developer')->get('run-migrations-secure', function() {
             try {
                 \Illuminate\Support\Facades\Artisan::call('migrate');
                 return "Migrations run successfully!<br><pre>" . \Illuminate\Support\Facades\Artisan::output() . "</pre>";

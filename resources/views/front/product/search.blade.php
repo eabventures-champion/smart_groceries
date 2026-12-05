@@ -16,7 +16,7 @@ Searching for {{ $item }} ...
       <div class="col-lg-4-5">
          <div class="shop-product-fillter">
             <div class="totall-product">
-               <p>We found <strong class="text-brand">{{ count($products) }}</strong> items for you!</p>
+               <p>We found <strong class="text-brand">{{ $products->total() }}</strong> items for you!</p>
             </div>
             {{-- <div class="sort-by-product-area">
                <div class="sort-by-cover mr-10">
@@ -135,23 +135,11 @@ Searching for {{ $item }} ...
             @endforelse
          </div>
          <!--product grid-->
-         {{-- <div class="pagination-area mt-20 mb-20">
-            <nav aria-label="Page navigation example">
-               <ul class="pagination justify-content-start">
-                  <li class="page-item">
-                     <a class="page-link" href="#"><i class="fi-rs-arrow-small-left"></i></a>
-                  </li>
-                  <li class="page-item"><a class="page-link" href="#">1</a></li>
-                  <li class="page-item active"><a class="page-link" href="#">2</a></li>
-                  <li class="page-item"><a class="page-link" href="#">3</a></li>
-                  <li class="page-item"><a class="page-link dot" href="#">...</a></li>
-                  <li class="page-item"><a class="page-link" href="#">6</a></li>
-                  <li class="page-item">
-                     <a class="page-link" href="#"><i class="fi-rs-arrow-small-right"></i></a>
-                  </li>
-               </ul>
-            </nav>
-         </div> --}}
+         @if($products->hasPages())
+         <div class="pagination-area mt-20 mb-20">
+            {{ $products->links() }}
+         </div>
+         @endif
          <!--End Deals-->
       </div>
       <div class="col-lg-1-5 primary-sidebar sticky-sidebar">
@@ -160,17 +148,14 @@ Searching for {{ $item }} ...
             <div class="collapsible-widget-content" style="display: none;">
                <ul>
                   @foreach($categories as $category)
-                  @php
-                  $products = App\Models\Product::where('category_id', $category->id)->get();
-                  @endphp
                   <li class="premium-category-item">
-                     <a href="shop-grid-right.html">
+                     <a href="{{ url('product/category/'.$category->id.'/'.$category->category_slug) }}">
                         <div class="img-container">
                            <img src="{{ asset($category->category_photo) }}" alt="" />
                         </div>
                         <span>{{ $category->category_name }}</span>
                      </a>
-                     <span class="category-count">{{ count($products) }}</span>
+                     <span class="category-count">{{ $category->products_count }}</span>
                   </li>
                   @endforeach 
                </ul>

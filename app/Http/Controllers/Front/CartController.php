@@ -214,7 +214,46 @@ class CartController extends Controller
     }
 
     public function my_cart(){
-        return view('front.mycart.view_mycart');
+        $inCartProductIds = Cart::content()->pluck('id')->map(function ($id) {
+            return (int) $id;
+        })->unique()->values()->all();
+
+        $buyAgainProducts = collect();
+        if (Auth::check()) {
+            $pastProductIds = \App\Models\OrderItem::whereHas('order', function ($q) {
+                    $q->where('user_id', Auth::id());
+                })
+                ->orderBy('id', 'desc')
+                ->pluck('product_id')
+                ->unique()
+                ->reject(function ($id) use ($inCartProductIds) {
+                    return in_array((int) $id, $inCartProductIds, true);
+                })
+                ->take(8);
+
+            if ($pastProductIds->isNotEmpty()) {
+                $buyAgainProducts = Product::with(['attributes', 'category'])
+                    ->where('status', 1)
+                    ->whereIn('id', $pastProductIds)
+                    ->get()
+                    ->sortBy(function ($p) use ($pastProductIds) {
+                        return $pastProductIds->search($p->id);
+                    })
+                    ->values();
+            }
+        }
+
+        $quickAddProducts = Product::with(['attributes', 'category'])
+            ->where('status', 1)
+            ->when(!empty($inCartProductIds), function ($q) use ($inCartProductIds) {
+                $q->whereNotIn('id', $inCartProductIds);
+            })
+            ->orderBy('featured', 'desc')
+            ->orderBy('id', 'desc')
+            ->limit(12)
+            ->get();
+
+        return view('front.mycart.view_mycart', compact('buyAgainProducts', 'quickAddProducts'));
     }
 
     public function get_cart_product(){
@@ -272,8 +311,14 @@ class CartController extends Controller
 
     public function cart_decrement($rowId){
         $row = Cart::get($rowId);
-        // dd($row);
-        Cart::update($rowId, $row->qty -1);
+        if (!$row) {
+            return response()->json(['error' => 'Item not found in cart.']);
+        }
+        if ((int) $row->qty <= 1) {
+            return response()->json(['error' => 'Minimum quantity is 1. Use the remove icon to delete this item.']);
+        }
+
+        Cart::update($rowId, $row->qty - 1);
 
         if(Session::has('coupon')){
             $coupon_name = Session::get('coupon')['coupon_name'];
@@ -459,13 +504,26 @@ class CartController extends Controller
     }
 
     private function cartResponse($successMessage) {
-        return response()->json(array(
+        $payload = array(
             'success' => $successMessage,
             'carts' => Cart::content(),
             'cartItems' => Cart::content()->count(),
-            'cartQty' => Cart::count(),  
+            'cartQty' => Cart::count(),
             'cartTotal' => Cart::total()
-        ));
+        );
+
+        if (Session::has('coupon')) {
+            $coupon = Session::get('coupon');
+            $payload['coupon'] = array(
+                'subtotal' => Cart::total(),
+                'coupon_name' => $coupon['coupon_name'],
+                'coupon_discount' => $coupon['coupon_discount'],
+                'discount_amount' => $coupon['discount_amount'],
+                'total_amount' => $coupon['total_amount'],
+            );
+        }
+
+        return response()->json($payload);
     }
 
     public function update_cart_item_properties(Request $request) {

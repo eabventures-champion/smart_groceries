@@ -24,18 +24,22 @@
          *, *::before, *::after { box-sizing: border-box; }
 
          body.sg-login-body {
-            margin: 0; padding: 0;
+            margin: 0;
+            padding: 12px 16px;
             min-height: 100vh;
             font-family: 'Inter', sans-serif;
             background: linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 100%);
-            display: flex; align-items: center; justify-content: center;
-            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            overflow-y: auto;
             position: relative;
          }
 
          /* Floating decorative circles */
          .sg-bg-circle {
-            position: absolute; border-radius: 50%;
+            position: fixed; border-radius: 50%;
             opacity: 0.06; pointer-events: none;
          }
          .sg-bg-circle-1 {
@@ -53,31 +57,33 @@
 
          /* Login Container */
          .sg-login-wrapper {
-            width: 100%; max-width: 440px;
-            padding: 0 20px;
+            width: 100%; max-width: 410px;
+            padding: 0;
             position: relative; z-index: 2;
-            margin-bottom: 40px;
+            margin: 0 auto;
          }
 
          /* Brand Header */
          .sg-brand-header {
-            text-align: center; margin-bottom: 30px; margin-top: 40px;
+            text-align: center;
+            margin: 0 0 14px 0;
          }
          .sg-brand-header img {
-            width: 90px; height: 90px;
-            border-radius: 20px;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
-            border: 3px solid rgba(255,255,255,0.1);
+            width: 62px; height: 62px;
+            border-radius: 15px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.12);
          }
          .sg-brand-title {
-            margin-top: 16px;
-            font-size: 24px; font-weight: 800;
-            color: #fff; letter-spacing: -0.5px;
+            margin-top: 8px;
+            font-size: 20px; font-weight: 800;
+            color: #fff; letter-spacing: -0.4px;
+            line-height: 1.2;
          }
          .sg-brand-title span { color: #3BB77E; }
          .sg-brand-sub {
-            font-size: 13px; color: rgba(255,255,255,0.5);
-            margin-top: 4px; font-weight: 500;
+            font-size: 12px; color: rgba(255,255,255,0.55);
+            margin-top: 2px; font-weight: 500;
          }
 
          /* Card */
@@ -86,18 +92,18 @@
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 20px;
-            padding: 36px 32px;
+            border-radius: 18px;
+            padding: 24px 26px;
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
          }
 
          .sg-card-title {
-            font-size: 20px; font-weight: 700; color: #fff;
-            text-align: center; margin-bottom: 6px;
+            font-size: 18px; font-weight: 700; color: #fff;
+            text-align: center; margin-bottom: 3px;
          }
          .sg-card-subtitle {
-            font-size: 13px; color: rgba(255,255,255,0.45);
-            text-align: center; margin-bottom: 28px; font-weight: 500;
+            font-size: 12.5px; color: rgba(255,255,255,0.5);
+            text-align: center; margin-bottom: 18px; font-weight: 500;
          }
 
          /* Form Labels */
@@ -110,19 +116,19 @@
 
          /* Inputs */
          .sg-input-group {
-            margin-bottom: 20px; position: relative;
+            margin-bottom: 13px; position: relative;
          }
          .sg-input {
-            width: 100%; padding: 14px 16px; padding-left: 44px;
+            width: 100%; padding: 11px 14px; padding-left: 40px;
             background: rgba(255,255,255,0.07);
-            border: 1px solid rgba(255,255,255,0.12);
-            border-radius: 12px; color: #fff;
-            font-size: 14px; font-weight: 500;
-            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 11px; color: #fff;
+            font-size: 13.5px; font-weight: 500;
+            transition: all 0.25s ease;
             outline: none;
          }
          .sg-input::placeholder {
-            color: rgba(255,255,255,0.3);
+            color: rgba(255,255,255,0.45);
          }
          .sg-input:focus {
             border-color: #3BB77E;
@@ -130,15 +136,15 @@
             box-shadow: 0 0 0 3px rgba(59,183,126,0.15);
          }
          .sg-input-icon {
-            position: absolute; left: 14px; top: 50%;
+            position: absolute; left: 13px; top: 50%;
             transform: translateY(-50%);
-            color: rgba(255,255,255,0.35); font-size: 18px;
+            color: rgba(255,255,255,0.45); font-size: 17px;
             pointer-events: none;
          }
          .sg-input-icon-right {
-            position: absolute; right: 14px; top: 50%;
+            position: absolute; right: 13px; top: 50%;
             transform: translateY(-50%);
-            color: rgba(255,255,255,0.35); font-size: 18px;
+            color: rgba(255,255,255,0.45); font-size: 17px;
             cursor: pointer; background: none; border: none;
             transition: color 0.2s;
          }
@@ -148,63 +154,63 @@
          .sg-options-row {
             display: flex; align-items: center;
             justify-content: space-between;
-            margin-bottom: 24px;
+            margin-bottom: 16px;
          }
          .sg-remember {
-            display: flex; align-items: center; gap: 8px;
+            display: flex; align-items: center; gap: 7px;
             cursor: pointer;
          }
          .sg-remember input[type="checkbox"] {
-            width: 16px; height: 16px; accent-color: #3BB77E;
+            width: 15px; height: 15px; accent-color: #3BB77E;
             cursor: pointer;
          }
          .sg-remember-text {
-            font-size: 13px; color: rgba(255,255,255,0.55); font-weight: 500;
+            font-size: 12.5px; color: rgba(255,255,255,0.6); font-weight: 500;
          }
          .sg-forgot {
-            font-size: 13px; color: #3BB77E; font-weight: 600;
+            font-size: 12.5px; color: #3BB77E; font-weight: 600;
             text-decoration: none; transition: color 0.2s;
          }
          .sg-forgot:hover { color: #2ecc71; }
 
          /* Submit Button */
          .sg-submit-btn {
-            width: 100%; padding: 14px;
+            width: 100%; padding: 11px 14px;
             background: linear-gradient(135deg, #3BB77E 0%, #27ae60 100%);
-            border: none; border-radius: 12px;
-            color: #fff; font-size: 15px; font-weight: 700;
-            cursor: pointer; transition: all 0.3s ease;
+            border: none; border-radius: 11px;
+            color: #fff; font-size: 14px; font-weight: 700;
+            cursor: pointer; transition: all 0.25s ease;
             display: flex; align-items: center;
             justify-content: center; gap: 8px;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.2px;
             box-shadow: 0 4px 15px rgba(59,183,126,0.3);
          }
          .sg-submit-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(59,183,126,0.4);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(59,183,126,0.4);
             background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
          }
          .sg-submit-btn:active { transform: translateY(0); }
-         .sg-submit-btn i { font-size: 18px; }
+         .sg-submit-btn i { font-size: 17px; }
 
          /* Footer */
          .sg-login-footer {
-            text-align: center; margin-top: 24px;
+            text-align: center; margin-top: 14px;
          }
          .sg-home-link {
             display: inline-flex; align-items: center; gap: 6px;
-            font-size: 13px; color: rgba(255,255,255,0.4);
+            font-size: 12.5px; color: rgba(255,255,255,0.48);
             font-weight: 600; text-decoration: none;
             transition: color 0.2s;
          }
          .sg-home-link:hover { color: #3BB77E; }
-         .sg-home-link i { font-size: 16px; }
+         .sg-home-link i { font-size: 15px; }
 
          /* Validation error & Alert styling */
          .sg-error {
             color: #ff6b6b;
-            font-size: 12px;
-            margin-top: 6px;
+            font-size: 11.5px;
+            margin-top: 5px;
             display: flex;
             align-items: center;
             gap: 4px;
@@ -213,29 +219,41 @@
          .sg-alert-danger {
             background: rgba(231, 76, 60, 0.15);
             border: 1px solid rgba(231, 76, 60, 0.4);
-            border-radius: 12px;
+            border-radius: 10px;
             color: #ff6b6b;
-            padding: 12px 16px;
-            font-size: 13.5px;
+            padding: 10px 14px;
+            font-size: 12.5px;
             font-weight: 500;
             display: flex;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 20px;
-            line-height: 1.4;
+            gap: 8px;
+            margin-bottom: 14px;
+            line-height: 1.35;
          }
-         .sg-alert-danger i { font-size: 20px; flex-shrink: 0; }
+         .sg-alert-danger i { font-size: 18px; flex-shrink: 0; }
          .sg-input.is-invalid {
             border-color: #ff6b6b !important;
             background: rgba(231, 76, 60, 0.12) !important;
             box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.2) !important;
          }
 
+         /* Compact height / small viewport safeguards */
+         @media (max-height: 620px) {
+            .sg-brand-header { margin-bottom: 10px; }
+            .sg-brand-header img { width: 52px; height: 52px; border-radius: 13px; }
+            .sg-brand-title { font-size: 18px; margin-top: 6px; }
+            .sg-login-card { padding: 18px 22px; }
+            .sg-card-subtitle { margin-bottom: 14px; }
+            .sg-input-group { margin-bottom: 10px; }
+            .sg-options-row { margin-bottom: 12px; }
+            .sg-login-footer { margin-top: 10px; }
+         }
+
          /* Responsive */
          @media (max-width: 480px) {
-            .sg-login-card { padding: 28px 22px; }
-            .sg-brand-header img { width: 70px; height: 70px; }
-            .sg-brand-title { font-size: 20px; }
+            .sg-login-card { padding: 20px 18px; }
+            .sg-brand-header img { width: 56px; height: 56px; }
+            .sg-brand-title { font-size: 19px; }
          }
       </style>
       <!-- Toastr CSS -->
@@ -267,7 +285,7 @@
                </div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}">
+            <form method="POST" action="{{ route('admin.login.submit') }}">
                @csrf
 
                <!-- Email -->
@@ -290,11 +308,7 @@
                </div>
 
                <!-- Options -->
-               <div class="sg-options-row">
-                  <label class="sg-remember">
-                     <input type="checkbox" checked>
-                     <span class="sg-remember-text">Remember me</span>
-                  </label>
+               <div class="sg-options-row" style="justify-content: flex-end;">
                   <a href="{{ route('password.request') }}" class="sg-forgot">Forgot password?</a>
                </div>
 
@@ -327,12 +341,12 @@
          		event.preventDefault();
          		if ($('#show_hide_password input').attr("type") == "text") {
          			$('#show_hide_password input').attr('type', 'password');
-         			$('#show_hide_password i').addClass("bx-hide");
-         			$('#show_hide_password i').removeClass("bx-show");
+         			$('#show_hide_password a i').addClass("bx-hide");
+         			$('#show_hide_password a i').removeClass("bx-show");
          		} else if ($('#show_hide_password input').attr("type") == "password") {
          			$('#show_hide_password input').attr('type', 'text');
-         			$('#show_hide_password i').removeClass("bx-hide");
-         			$('#show_hide_password i').addClass("bx-show");
+         			$('#show_hide_password a i').removeClass("bx-hide");
+         			$('#show_hide_password a i').addClass("bx-show");
          		}
          	});
          });

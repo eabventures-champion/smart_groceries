@@ -29,6 +29,21 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        // Block admin accounts from signing in via the public customer login form
+        if (Auth::user()->role === 'admin') {
+            \Illuminate\Support\Facades\Log::warning('Admin account attempted sign-in on public login form', [
+                'user_id' => Auth::id(),
+                'email' => Auth::user()->email,
+                'ip' => $request->ip(),
+            ]);
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->back()->with('error', 'Invalid credentials.');
+        }
+
         if(Auth::user()->status == "inactive"){
             Auth::logout();
 

@@ -14,14 +14,22 @@ class Category extends Model
     {
         static::saved(function () {
             \Illuminate\Support\Facades\Cache::forget('all_categories_flat');
+            \Illuminate\Support\Facades\Cache::forget('all_categories_menu_with_sub');
             \Illuminate\Support\Facades\Cache::forget('categories_nav_5');
             \Illuminate\Support\Facades\Cache::forget('all_categories_with_sub');
+            \Illuminate\Support\Facades\Cache::forget('search_sidebar_categories');
+            \Illuminate\Support\Facades\Cache::forget('home_categories_all');
+            \Illuminate\Support\Facades\Cache::forget('home_featured_categories');
         });
 
         static::deleted(function () {
             \Illuminate\Support\Facades\Cache::forget('all_categories_flat');
+            \Illuminate\Support\Facades\Cache::forget('all_categories_menu_with_sub');
             \Illuminate\Support\Facades\Cache::forget('categories_nav_5');
             \Illuminate\Support\Facades\Cache::forget('all_categories_with_sub');
+            \Illuminate\Support\Facades\Cache::forget('search_sidebar_categories');
+            \Illuminate\Support\Facades\Cache::forget('home_categories_all');
+            \Illuminate\Support\Facades\Cache::forget('home_featured_categories');
         });
     }
 
@@ -37,9 +45,16 @@ class Category extends Model
 
     public function getCategoryPhotoAttribute($value)
     {
-        if (empty($value) || !file_exists(public_path($value))) {
+        static $existsCache = [];
+
+        if (empty($value)) {
             return 'back/assets/images/admin/no_image.jpg';
         }
-        return $value;
+
+        if (!array_key_exists($value, $existsCache)) {
+            $existsCache[$value] = file_exists(public_path($value));
+        }
+
+        return $existsCache[$value] ? $value : 'back/assets/images/admin/no_image.jpg';
     }
 }

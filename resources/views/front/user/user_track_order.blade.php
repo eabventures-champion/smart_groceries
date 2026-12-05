@@ -15,7 +15,7 @@
                   <div class="premium-account-card">
                      <!-- Card Header -->
                      <div class="account-card-header">
-                        <div class="account-header-icon" style="background: rgba(37, 99, 235, 0.1); color: #2563eb;">
+                        <div class="account-header-icon" style="background: rgba(59, 183, 126, 0.12); color: #3bb77e;">
                            <i class="fi fi-rs-map-location-track"></i>
                         </div>
                         <div>
@@ -41,7 +41,7 @@
 
                            <!-- Actions -->
                            <div class="account-actions">
-                              <button type="submit" class="account-save-btn" style="background: #2563eb; box-shadow: 0 6px 20px rgba(37, 99, 235, 0.25);">
+                              <button type="submit" class="account-save-btn" style="background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%); box-shadow: 0 8px 22px rgba(59, 183, 126, 0.28);">
                                  <i class="fi-rs-map-location-track" style="margin-right: 6px;"></i> Track Order
                               </button>
                            </div>
@@ -71,7 +71,7 @@
       align-items: center;
       padding: 28px 32px;
       border-bottom: 1px solid #f1f2f4;
-      background: linear-gradient(135deg, #eff6ff 0%, #eff6ff33 100%);
+      background: linear-gradient(135deg, #f0fdf4 0%, #f8fafc 100%);
    }
    .account-header-icon {
       width: 48px;
@@ -145,9 +145,9 @@
       background: #fff;
    }
    .account-input:focus {
-      border-color: #2563eb;
+      border-color: #3bb77e;
       background: #fff;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      box-shadow: 0 0 0 3px rgba(59, 183, 126, 0.14);
    }
    .account-input::placeholder {
       color: #cbd5e1;

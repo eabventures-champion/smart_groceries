@@ -1,72 +1,127 @@
-<div class="shop-product-fillter" style="margin-top: 30px !important; display: flex !important; justify-content: space-between !important; align-items: center !important; flex-wrap: wrap !important; gap: 15px !important;">
-   <div class="totall-product">
-      <p>
-         We found <strong class="text-brand">{{ $products->total() }}</strong> products for you!
-      </p>
-   </div>
-    @if(Route::currentRouteName() === 'shop.page')
-    <div class="reset-filter-container">
-       <button type="button" class="btn-reset-filter-header" onclick="resetFilters()"><i class="fi fi-rs-refresh"></i> Reset Filters</button>
+@php
+    $currentSort = $sort ?? request('sort', 'latest');
+    $isShopRoute = Route::currentRouteName() === 'shop.page';
+@endphp
+
+<div class="sg-shop-toolbar">
+    <div class="sg-toolbar-count">
+        <span class="sg-count-dot"></span>
+        <span>Showing <strong>{{ $products->count() }}</strong> of <strong class="sg-count-accent">{{ $products->total() }}</strong> {{ $products->total() === 1 ? 'item' : 'items' }}</span>
     </div>
-    @endif
+
+    <div class="sg-toolbar-controls">
+        @if($isShopRoute)
+            <div class="sg-sort-wrap">
+                <label for="shop-sort-select" class="sg-sort-label">Sort:</label>
+                <select id="shop-sort-select" class="sg-sort-select">
+                    <option value="latest" {{ $currentSort === 'latest' ? 'selected' : '' }}>Newest First</option>
+                    <option value="price_asc" {{ $currentSort === 'price_asc' ? 'selected' : '' }}>Price: Low to High</option>
+                    <option value="price_desc" {{ $currentSort === 'price_desc' ? 'selected' : '' }}>Price: High to Low</option>
+                    <option value="discount" {{ $currentSort === 'discount' ? 'selected' : '' }}>Biggest Discounts</option>
+                </select>
+            </div>
+            <button type="button" class="sg-reset-btn" onclick="resetFilters()">
+                <i class="fi fi-rs-refresh"></i>
+                <span>Reset</span>
+            </button>
+        @endif
+    </div>
 </div>
 
-<div class="row product-grid">
-   @forelse($products as $product)
-    <div class="col-lg-3 col-md-4 col-6 col-sm-6">
-      <div class="product-cart-wrap mb-30 wow animate__animated animate__fadeIn" data-wow-delay=".1s">
-         <div class="product-img-action-wrap">
-            <div class="product-img product-img-zoom">
-               <a href="{{ url('product/details/'.$product->id.'/'.$product->product_slug) }}">
-               <img class="default-img" src="{{ asset( $product->product_thumbnail ) }}" alt="" />
-               </a>
+<div class="row g-3 sg-shop-grid">
+    @forelse($products as $product)
+        @php
+            $sellingPrice = (float) $product->selling_price;
+            $discountPct = $product->discount_price !== null ? (float) $product->discount_price : 0;
+            $hasDiscount = $discountPct > 0;
+            $finalPrice = $hasDiscount ? ((100 - $discountPct) / 100) * $sellingPrice : $sellingPrice;
+            $productUrl = url('product/details/' . $product->id . '/' . $product->product_slug);
+            $categoryName = optional($product->category)->category_name;
+        @endphp
+        <div class="col-xl-3 col-lg-4 col-md-4 col-6">
+            <div class="sg-product-card">
+                <div class="sg-card-media">
+                    @if($hasDiscount)
+                        <span class="sg-card-badge">-{{ round($discountPct) }}%</span>
+                    @endif
+
+                    <div class="sg-card-quick-actions">
+                        <button type="button"
+                                class="sg-card-icon-btn"
+                                title="Add to Wishlist"
+                                aria-label="Add to Wishlist"
+                                onclick="addToWishList('{{ $product->id }}')">
+                            <i class="fi-rs-heart"></i>
+                        </button>
+                        <button type="button"
+                                class="sg-card-icon-btn"
+                                title="Quick View"
+                                aria-label="Quick View"
+                                data-bs-toggle="modal"
+                                data-bs-target="#quickViewModal"
+                                onclick="productView('{{ $product->id }}')">
+                            <i class="fi-rs-eye"></i>
+                        </button>
+                    </div>
+
+                    <a href="{{ $productUrl }}" class="sg-card-img-link">
+                        <img src="{{ asset($product->product_thumbnail) }}"
+                             alt="{{ $product->product_name }}"
+                             class="sg-card-img"
+                             loading="lazy" />
+                    </a>
+                </div>
+
+                <div class="sg-card-body">
+                    @if($categoryName)
+                        <span class="sg-card-cat">{{ $categoryName }}</span>
+                    @endif
+
+                    <h3 class="sg-card-title">
+                        <a href="{{ $productUrl }}">{{ $product->product_name }}</a>
+                    </h3>
+
+                    <div class="sg-card-footer">
+                        <div class="sg-card-pricing">
+                            <span class="sg-card-price">Gh {{ number_format($finalPrice, 2) }}</span>
+                            @if($hasDiscount)
+                                <span class="sg-card-old-price">Gh {{ number_format($sellingPrice, 2) }}</span>
+                            @endif
+                        </div>
+                        <a href="{{ $productUrl }}" class="sg-card-add-btn">
+                            <i class="fi-rs-shopping-cart"></i>
+                            <span>Add</span>
+                        </a>
+                    </div>
+                </div>
             </div>
-            <div class="product-action-1 shop d-none d-lg-block">
-               <a aria-label="Add To Wishlist" class="action-btn" id="{{ $product->id }}" onclick="addToWishList(this.id)"><i class="fi-rs-heart"></i></a>
-               <a aria-label="Compare" class="action-btn" id="{{ $product->id }}" onclick="addToCompare(this.id)"><i class="fi-rs-shuffle"></i></a>
-               <a aria-label="Quick view" class="action-btn" data-bs-toggle="modal" data-bs-target="#quickViewModal" id="{{ $product->id }}" onclick="productView(this.id)"><i class="fi-rs-eye"></i></a>
+        </div>
+    @empty
+        <div class="col-12">
+            <div class="sg-shop-empty">
+                <div class="sg-shop-empty-icon">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="9" cy="21" r="1"></circle>
+                        <circle cx="20" cy="21" r="1"></circle>
+                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                    </svg>
+                </div>
+                <h4>No products match your filters</h4>
+                <p>Try clearing some category or brand filters to explore more items in our catalog.</p>
+                @if($isShopRoute)
+                    <button type="button" class="sg-empty-reset-btn" onclick="resetFilters()">
+                        <i class="fi fi-rs-refresh"></i> Show All Products
+                    </button>
+                @endif
             </div>
-            <div class="product-badges product-badges-position product-badges-mrg">
-               @if($product->discount_price == NULL)
-               @else
-               <span class="hot"> {{ round((float)$product->discount_price) }} %</span>
-               @endif
-            </div>
-         </div>
-         <div class="product-content-wrap">
-            <h2><a href="{{ url('product/details/'.$product->id.'/'.$product->product_slug) }}"> {{ $product->product_name }} </a></h2>
-            @php
-             $amount = (100 - (float)($product->discount_price ?? 0))/100;
-             $new_price = $amount * (float)$product->selling_price;
-            @endphp
-            <div class="product-card-bottom">
-               @if($product->discount_price == NULL)
-               <div class="product-price">
-                  <span>Gh {{ number_format((float)$product->selling_price, 2) }}</span>
-               </div>
-               @else
-               <div class="product-price">
-                  <span>Gh {{ number_format((float)$new_price, 2) }}</span><br>
-                  <span class="old-price">Gh {{ number_format((float)$product->selling_price, 2) }}</span>
-               </div>
-               @endif
-               <div class="add-cart">
-                  <a class="add" href="{{ url('product/details/'.$product->id.'/'.$product->product_slug) }}"><i class="fi-rs-shopping-cart mr-5"></i>Add </a>
-               </div>
-            </div>
-         </div>
-      </div>
-   </div>
-   @empty
-   <div class="col-12 text-center py-5">
-      <h4 class="text-muted">No products found matching the selected filters.</h4>
-   </div>
-   @endforelse
+        </div>
+    @endforelse
 </div>
 
-<!--product grid-->
-<div class="pagination-area mt-15">
-   <nav aria-label="Page navigation example">
-      {{ $products->links('vendor.pagination.custom') }}
-   </nav>
-</div>
+@if($products->hasPages())
+    <div class="pagination-area mt-25">
+        <nav aria-label="Shop pagination">
+            {{ $products->links('vendor.pagination.custom') }}
+        </nav>
+    </div>
+@endif

@@ -14,12 +14,14 @@ class SubCategory extends Model
     {
         static::saved(function () {
             \Illuminate\Support\Facades\Cache::forget('all_categories_flat');
+            \Illuminate\Support\Facades\Cache::forget('all_categories_menu_with_sub');
             \Illuminate\Support\Facades\Cache::forget('categories_nav_5');
             \Illuminate\Support\Facades\Cache::forget('all_categories_with_sub');
         });
 
         static::deleted(function () {
             \Illuminate\Support\Facades\Cache::forget('all_categories_flat');
+            \Illuminate\Support\Facades\Cache::forget('all_categories_menu_with_sub');
             \Illuminate\Support\Facades\Cache::forget('categories_nav_5');
             \Illuminate\Support\Facades\Cache::forget('all_categories_with_sub');
         });

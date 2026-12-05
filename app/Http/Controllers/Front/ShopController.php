@@ -11,7 +11,7 @@ use App\Http\Controllers\Controller;
 class ShopController extends Controller
 {
     public function shop_page(Request $request){
-        $products = Product::where('status', 1);
+        $products = Product::where('status', 1)->with('category:id,category_name');
 
         if(!empty($request->category)){
             $slugs = explode(',', $request->category);
@@ -30,17 +30,35 @@ class ShopController extends Controller
             $products->whereBetween('selling_price', $price);
         }
 
-        $products = $products->orderBy('id', 'DESC')->paginate(20)->withQueryString();
-
-        $categories = Category::orderBy('category_name', 'ASC')->get();
-        $brands = Brand::orderBy('brand_name', 'ASC')->get();
-        $newProduct = Product::orderBy('id', 'DESC')->limit(3)->get();
-
-        if ($request->ajax() || $request->has('ajax') || $request->wantsJson()) {
-            return view('front.product.shop_grid_partial', compact('products'))->render();
+        $sort = (string) $request->input('sort', 'latest');
+        switch ($sort) {
+            case 'price_asc':
+                $products->orderByRaw('CAST(selling_price AS DECIMAL(10,2)) ASC');
+                break;
+            case 'price_desc':
+                $products->orderByRaw('CAST(selling_price AS DECIMAL(10,2)) DESC');
+                break;
+            case 'discount':
+                $products->orderByRaw('COALESCE(CAST(discount_price AS DECIMAL(10,2)), 0) DESC, id DESC');
+                break;
+            default:
+                $products->orderBy('id', 'DESC');
+                break;
         }
 
-        return view('front.product.shop_page', compact('products', 'categories', 'brands', 'newProduct'));
+        $products = $products->paginate(20)->withQueryString();
+
+        if ($request->ajax() || $request->has('ajax') || $request->wantsJson()) {
+            return view('front.product.shop_grid_partial', compact('products', 'sort'))->render();
+        }
+
+        $categories = Category::withCount(['products' => function ($q) {
+            $q->where('status', 1);
+        }])->orderBy('category_name', 'ASC')->get();
+        $brands = Brand::orderBy('brand_name', 'ASC')->get();
+        $newProduct = Product::where('status', 1)->orderBy('id', 'DESC')->limit(3)->get();
+
+        return view('front.product.shop_page', compact('products', 'categories', 'brands', 'newProduct', 'sort'));
     }
 
     public function shop_filter(Request $request){

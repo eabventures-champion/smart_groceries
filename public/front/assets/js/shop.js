@@ -158,9 +158,13 @@
 
         // Delegated Qty Up-Down for dynamic and static components
         $(document).on('click', '.detail-qty .qty-up', function (event) {
-            event.preventDefault();
             var $button = $(this);
             var $this = $button.closest('.detail-qty');
+            // Shopping cart page handles its own live AJAX increment/decrement
+            if ($this.closest('.shopping-summery').length) {
+                return;
+            }
+            event.preventDefault();
             var $input = $this.find(".qty-val");
 
             if (!validatePropertiesSelected($input)) {
@@ -177,9 +181,13 @@
         });
 
         $(document).on('click', '.detail-qty .qty-down', function (event) {
-            event.preventDefault();
             var $button = $(this);
             var $this = $button.closest('.detail-qty');
+            // Shopping cart page handles its own live AJAX increment/decrement
+            if ($this.closest('.shopping-summery').length) {
+                return;
+            }
+            event.preventDefault();
             var $input = $this.find(".qty-val");
 
             if (!validatePropertiesSelected($input)) {

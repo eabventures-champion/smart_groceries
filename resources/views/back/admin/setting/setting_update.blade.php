@@ -205,6 +205,16 @@
                            </div>
                         </div>
 
+                        <div class="row mb-3">
+                           <div class="col-sm-3">
+                              <h6 class="mb-0">Affiliate Terms &amp; Conditions</h6>
+                           </div>
+                           <div class="col-sm-9 text-secondary">
+                              <textarea class="form-control" name="affiliate_terms" rows="6" placeholder="Enter the Affiliate Programme Terms & Conditions shown to customers in the SG Panel...">{{ old('affiliate_terms', $setting->affiliate_terms ?? \App\Models\SiteSetting::getAffiliateTerms()) }}</textarea>
+                              <small class="text-muted">Displayed when users click the <strong>Terms &amp; Conditions</strong> button beneath the Promotion Tip card in the SG Affiliate Panel.</small>
+                           </div>
+                        </div>
+
                         <hr>
                         <h5 class="mb-3 text-primary">Delivery Fee Settings</h5>
 

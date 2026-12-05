@@ -1,6 +1,7 @@
 @php
-    $siteSetting = \App\Models\SiteSetting::find(1);
+    $siteSetting = \App\Models\SiteSetting::cached();
     $enableAffiliate = $siteSetting ? (bool)($siteSetting->enable_affiliate_program ?? true) : true;
+    $affiliateTerms = \App\Models\SiteSetting::getAffiliateTerms();
 @endphp
 <!-- Static Vertical Floating SG Panel -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -418,7 +419,7 @@
         }
         
         #sg-floating-dock {
-            bottom: 145px !important;
+            bottom: 190px !important;
             top: auto !important;
             left: auto !important;
             right: 0 !important;
@@ -565,7 +566,7 @@
     @media (max-width: 991.98px) {
         #sg-restore-handle {
             top: auto !important;
-            bottom: 145px !important;
+            bottom: 190px !important;
             right: 0 !important;
             left: auto !important;
             transform: none !important;
@@ -580,7 +581,7 @@
             transform: translateX(110%) !important;
         }
         #complaint-floating-btn {
-            bottom: 75px !important;
+            bottom: 120px !important;
             right: 15px !important;
             width: 46px !important;
             height: 46px !important;
@@ -956,6 +957,20 @@
                 <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-radius: 12px; padding: 12px; font-size: 10px; color: #92400e; line-height: 1.4;">
                     <strong>💡 Promotion Tip:</strong> Send your code directly to hostel groups! Students ordering groceries together in bulk is the easiest way to stack up referral credits.
                 </div>
+
+                <!-- Affiliate Terms & Conditions Trigger -->
+                <button type="button" onclick="openAffiliateTerms()" style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 13px; cursor: pointer; transition: all 0.18s ease; text-align: left;" onmouseover="this.style.borderColor='#3BB77E'; this.style.background='#f0fdf4';" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc';">
+                    <span style="display: inline-flex; align-items: center; gap: 9px;">
+                        <span style="width: 30px; height: 30px; border-radius: 9px; background: #dcfce7; color: #15803d; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                        </span>
+                        <span style="display: flex; flex-direction: column;">
+                            <span style="font-size: 12px; font-weight: 800; color: #253d4e; line-height: 1.2;">Terms &amp; Conditions</span>
+                            <span style="font-size: 10px; font-weight: 600; color: #64748b; margin-top: 2px;">Read Affiliate Programme rules &amp; payout policy</span>
+                        </span>
+                    </span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
             </div>
         </div>
 
@@ -1023,6 +1038,28 @@
                 </div>
             </div>
         </div>
+
+        <!-- ==================== AFFILIATE TERMS SUBPANEL ==================== -->
+        <div id="affiliate-terms-panel" class="sg-sub-panel hidden">
+            <div style="padding: 12px 18px; border-bottom: 1px solid #edf2f7; background: #f8fafc; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10;">
+                <button type="button" onclick="closeAffiliateTerms()" style="background: transparent; border: none; color: #3BB77E; font-size: 11.5px; font-weight: 800; cursor: pointer; text-transform: uppercase; display: inline-flex; align-items: center; gap: 4px; padding: 0;">
+                    ← Back
+                </button>
+                <span class="sg-badge sg-badge-success" style="font-size: 9px;">Affiliate Policy</span>
+            </div>
+            <div class="sg-scrollbar" style="padding: 20px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="width: 36px; height: 36px; border-radius: 10px; background: #ecfdf5; color: #16a34a; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    </span>
+                    <div>
+                        <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #253d4e; line-height: 1.25;">Terms &amp; Conditions</h3>
+                        <span style="font-size: 11px; color: #64748b; font-weight: 600;">Smart Groceries Affiliate Programme</span>
+                    </div>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #eef2f6; border-radius: 12px; padding: 14px; font-size: 12px; color: #334155; line-height: 1.65; white-space: pre-line;">{!! nl2br(e($affiliateTerms)) !!}</div>
+            </div>
+        </div>
         
     </div>
 </div>
@@ -1077,6 +1114,15 @@
         closeBookingForm();
         closeBlogReader();
         closeHealthArticle();
+        closeAffiliateTerms();
+    }
+
+    function openAffiliateTerms() {
+        $('#affiliate-terms-panel').removeClass('hidden');
+    }
+
+    function closeAffiliateTerms() {
+        $('#affiliate-terms-panel').addClass('hidden');
     }
 
     // Switch between Tab contents inside the drawer

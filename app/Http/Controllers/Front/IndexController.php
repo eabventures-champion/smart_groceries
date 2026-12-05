@@ -163,51 +163,85 @@ class IndexController extends Controller
     }
 
     public function product_view_ajax($id){
-        $product = Product::with(
-            [
-                'category',
-                'brand',
-                'attributes' => function($query){
-                    $query->where('stock', '>', 0)->where('status', 1);
-                }
-            ]
-        )->findOrFail($id);
+        $cacheKey = 'quick_view_v' . Product::searchCacheVersion() . '_' . (int) $id;
 
-        $total_stock = ProductAttribute::where('product_id', $id)->sum('stock');
+        $payload = \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($id) {
+            $product = Product::select('id', 'product_name', 'product_slug', 'product_code', 'product_thumbnail', 'product_color', 'selling_price', 'discount_price', 'category_id', 'brand_id', 'vendor_id')
+                ->with([
+                    'category:id,category_name',
+                    'brand:id,brand_name',
+                    'attributes' => function($query){
+                        $query->select('id', 'product_id', 'size', 'price', 'stock', 'status', 'sort_order')
+                            ->where('stock', '>', 0)
+                            ->where('status', 1);
+                    }
+                ])
+                ->findOrFail($id);
 
-        $amount = (100 - $product->discount_price)/100;
-        $new_price = $amount * $product->selling_price;
+            $total_stock = ProductAttribute::where('product_id', $id)->sum('stock');
 
-        $color = $product->product_color;
-        $product_color = explode(',', $color);
+            $amount = (100 - (float) ($product->discount_price ?? 0)) / 100;
+            $new_price = $amount * (float) $product->selling_price;
 
-        $product_attribute = $product->attributes;
+            $product_color = explode(',', (string) $product->product_color);
 
-        return response()->json(array(
-         'new_price' => $new_price,
-         'total_stock' => $total_stock,
-         'product' => $product,
-         'color' => $product_color,
-         'product_attribute' => $product_attribute,
-        ));
+            return [
+                'new_price' => $new_price,
+                'total_stock' => $total_stock,
+                'product' => $product,
+                'color' => $product_color,
+                'product_attribute' => $product->attributes,
+            ];
+        });
+
+        return response()->json($payload);
     }
 
     public function product_search(Request $request){
-        $request->validate(['search' => "required"]);
+        $request->validate(['search' => 'required|string|max:120']);
 
-        $item = $request->search;
-        $categories = Category::orderBy('category_name', 'ASC')->get();
-        $products = Product::where('product_name', 'LIKE', "%$item%")->get();
-        $newProduct = Product::orderBy('id', 'DESC')->limit(3)->get();
+        $item = trim(preg_replace('/\s+/', ' ', (string) $request->input('search')));
+        if ($item === '') {
+            return redirect()->back();
+        }
+
+        $categories = \Illuminate\Support\Facades\Cache::remember('search_sidebar_categories', 3600, function () {
+            return Category::select('id', 'category_name', 'category_slug', 'category_photo')
+                ->withCount(['products' => function ($query) {
+                    $query->where('status', 1);
+                }])
+                ->orderBy('category_name', 'ASC')
+                ->get();
+        });
+
+        $products = Product::searchItemsPaginated($item, 20);
+
+        $newProduct = \Illuminate\Support\Facades\Cache::remember('search_sidebar_new_products', 3600, function () {
+            return Product::where('status', 1)
+                ->select(Product::searchSelectColumns())
+                ->orderBy('id', 'DESC')
+                ->limit(3)
+                ->get();
+        });
+
         return view('front.product.search', compact('products', 'item', 'categories', 'newProduct'));
     }
 
     public function search_product(Request $request){
-         $request->validate(['search' => "required"]);
-         $item = $request->search;
-         $products = Product::where('product_name', 'LIKE', "%$item%")->select('product_name', 'product_slug', 'product_thumbnail', 'selling_price', 'id')->limit(6)->get();
+        $request->validate(['search' => 'required|string|max:120']);
 
-         return view('front.product.search_product', compact('products'));
+        $item = trim(preg_replace('/\s+/', ' ', (string) $request->input('search')));
+        if ($item === '') {
+            $products = collect();
+            return view('front.product.search_product', compact('products', 'item'));
+        }
+
+        $cacheKey = 'product_search_live_v' . Product::searchCacheVersion() . '_' . md5(mb_strtolower($item));
+        $products = \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($item) {
+            return Product::searchItems($item, 6);
+        });
+
+        return view('front.product.search_product', compact('products', 'item'));
     }
 
     public function confirm_user_account(Request $request, $user, $hash){

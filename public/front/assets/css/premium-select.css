@@ -1,0 +1,197 @@
+/* Global Premium Custom Select Dropdown (Smart Groceries) */
+.sg-psel-native {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+}
+
+.sg-psel {
+    position: relative;
+    width: 100%;
+    font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.sg-psel-trigger {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 14px !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    color: #253d4e !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.3 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+}
+
+.sg-psel-trigger:hover:not(:disabled) {
+    background: #ffffff !important;
+    border-color: #3bb77e !important;
+}
+
+.sg-psel.is-open .sg-psel-trigger {
+    background: #ffffff !important;
+    border-color: #3bb77e !important;
+    box-shadow: 0 0 0 3.5px rgba(59, 183, 126, 0.16) !important;
+}
+
+.sg-psel.is-invalid .sg-psel-trigger {
+    border-color: #ef4444 !important;
+    background: #fef2f2 !important;
+}
+
+.sg-psel.is-disabled .sg-psel-trigger {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.sg-psel-value {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sg-psel-value.is-placeholder {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.sg-psel-caret {
+    flex-shrink: 0;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.sg-psel.is-open .sg-psel-caret {
+    transform: rotate(180deg);
+    color: #3bb77e;
+}
+
+.sg-psel-menu {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    right: 0;
+    min-width: 170px;
+    z-index: 1090;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.22), 0 6px 16px -6px rgba(15, 23, 42, 0.08);
+    max-height: 235px;
+    overflow-y: auto;
+    display: none;
+    animation: sgPselPop 0.14s ease-out;
+}
+
+.sg-psel.is-dropup .sg-psel-menu {
+    top: auto;
+    bottom: calc(100% + 7px);
+}
+
+.sg-psel.is-open .sg-psel-menu {
+    display: block;
+}
+
+.sg-psel-menu::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sg-psel-menu::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+}
+
+@keyframes sgPselPop {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.sg-psel-option {
+    width: 100%;
+    border: none !important;
+    background: transparent !important;
+    padding: 9px 11px !important;
+    border-radius: 9px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    color: #334155 !important;
+    text-align: left;
+    cursor: pointer;
+    line-height: 1.3 !important;
+    transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+
+.sg-psel-option:hover,
+.sg-psel-option.is-focused {
+    background: #f0fdf4 !important;
+    color: #15803d !important;
+}
+
+.sg-psel-option.is-selected {
+    background: #ecfdf5 !important;
+    color: #15803d !important;
+    font-weight: 700 !important;
+}
+
+.sg-psel-option-text {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sg-psel-check {
+    color: #3bb77e;
+    display: inline-flex;
+    opacity: 0;
+    flex-shrink: 0;
+}
+
+.sg-psel-option.is-selected .sg-psel-check {
+    opacity: 1;
+}
+
+.sg-psel-empty {
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #94a3b8;
+    text-align: center;
+}
+
+/* Compact variant for inline toolbars like Shop Sort */
+.sg-sort-wrap .sg-psel {
+    min-width: 175px;
+    width: auto;
+}
+
+.sg-sort-wrap .sg-psel-trigger {
+    min-height: 36px;
+    padding: 6px 12px !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+}

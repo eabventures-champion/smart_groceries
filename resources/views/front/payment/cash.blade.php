@@ -1,279 +1,728 @@
 @extends('front.master')
 @section('content')
 @section('title')
-   Review & Pay
+   Review &amp; Pay — Smart Groceries &amp; Delivery
 @endsection
 
+@php
+   $deliveryDaysFormatted = \App\Models\SiteSetting::getDeliveryDaysFormatted();
+   $cutoffTimeFormatted = \App\Models\SiteSetting::getCutoffTimeFormatted();
+@endphp
+
+<div class="sg-pay-page">
+   <div class="container">
+
+      {{-- Compact Review & Pay Header Card --}}
+      <div class="sg-pay-header">
+         <div class="sg-pay-header-left">
+            <nav class="sg-pay-breadcrumb" aria-label="Breadcrumb">
+               <a href="/"><i class="fi-rs-home"></i> Home</a>
+               <span class="sg-bc-sep">/</span>
+               <a href="{{ route('mycart') }}">Cart</a>
+               <span class="sg-bc-sep">/</span>
+               <a href="{{ route('checkout') }}">Checkout</a>
+               <span class="sg-bc-sep">/</span>
+               <span class="sg-bc-current">Review &amp; Pay</span>
+            </nav>
+            <div class="sg-pay-title-row">
+               <h1 class="sg-pay-title">Review &amp; Pay</h1>
+               <span class="sg-pay-step-pill">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  Final Step
+               </span>
+            </div>
+            <p class="sg-pay-subtitle">Double-check your delivery details and total amount before completing payment.</p>
+         </div>
+
+         <div class="sg-pay-header-actions">
+            <a href="javascript:history.back();" class="sg-pay-btn-back">
+               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+               Edit Details
+            </a>
+         </div>
+      </div>
+
+      {{-- Delivery Schedule Notice --}}
+      @if(isset($deliveryInfo))
+         @if($deliveryInfo['is_queued'])
+            <div class="sg-delivery-banner is-queued">
+               <div class="sg-delivery-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+               </div>
+               <div class="sg-delivery-body">
+                  <div class="sg-delivery-heading">
+                     <span>Order Will Be Queued</span>
+                     <span class="sg-delivery-tag is-queued">Queued Order</span>
+                  </div>
+                  <p class="sg-delivery-text">
+                     @if($deliveryInfo['is_delivery_day'])
+                        Today is a delivery day ({{ $deliveryDaysFormatted }}), past the <strong>{{ $cutoffTimeFormatted }}</strong> cutoff.
+                     @else
+                        Deliveries run on <strong>{{ $deliveryDaysFormatted }}</strong> ({{ $cutoffTimeFormatted }} cutoff).
+                     @endif
+                     Your order will be scheduled for the next campus delivery.
+                  </p>
+               </div>
+               <div class="sg-delivery-date-pill is-queued">
+                  <span class="sg-dd-label">Estimated Delivery</span>
+                  <span class="sg-dd-value">{{ $deliveryInfo['next_delivery_date_formatted'] }}</span>
+                  <span class="sg-dd-sub">{{ $deliveryInfo['proximity_days'] == 0 ? 'Today' : 'In ' . $deliveryInfo['proximity_days'] . ' ' . ($deliveryInfo['proximity_days'] == 1 ? 'day' : 'days') }}</span>
+               </div>
+            </div>
+         @else
+            <div class="sg-delivery-banner">
+               <div class="sg-delivery-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+               </div>
+               <div class="sg-delivery-body">
+                  <div class="sg-delivery-heading">
+                     <span>Estimated Delivery Scheduled</span>
+                     <span class="sg-delivery-tag">On Schedule</span>
+                  </div>
+                  <p class="sg-delivery-text">
+                     Deliveries run on <strong>{{ $deliveryDaysFormatted }}</strong> with an <strong>{{ $cutoffTimeFormatted }}</strong> cutoff time.
+                  </p>
+               </div>
+               <div class="sg-delivery-date-pill">
+                  <span class="sg-dd-label">Estimated Delivery</span>
+                  <span class="sg-dd-value">{{ $deliveryInfo['next_delivery_date_formatted'] }}</span>
+                  <span class="sg-dd-sub">{{ $deliveryInfo['proximity_days'] == 0 ? 'Today' : 'In ' . $deliveryInfo['proximity_days'] . ' ' . ($deliveryInfo['proximity_days'] == 1 ? 'day' : 'days') }}</span>
+               </div>
+            </div>
+         @endif
+      @endif
+
+      {{-- Main 2-Column Layout --}}
+      <div class="row g-4 align-items-start">
+
+         {{-- Left Column: Delivery & Contact Details Review --}}
+         <div class="col-lg-7">
+            <div class="sg-pay-card">
+               <div class="sg-card-head justify-content-between">
+                  <div class="d-flex align-items-center gap-3">
+                     <div class="sg-card-icon">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                     </div>
+                     <div>
+                        <h4 class="sg-card-title">Delivery &amp; Contact Details</h4>
+                        <span class="sg-card-sub">Verify where your order will be delivered</span>
+                     </div>
+                  </div>
+                  <a href="javascript:history.back();" class="sg-edit-chip">Edit</a>
+               </div>
+
+               <div class="row g-3">
+                  <div class="col-md-6">
+                     <div class="sg-info-tile">
+                        <span class="sg-info-label">Customer Name</span>
+                        <div class="sg-info-value">
+                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                           <span>{{ $data['delivery_name'] }}</span>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div class="col-md-6">
+                     <div class="sg-info-tile">
+                        <span class="sg-info-label">Contact Phone</span>
+                        <div class="sg-info-value">
+                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                           <span>{{ $data['delivery_phone'] }}</span>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div class="col-md-12">
+                     <div class="sg-info-tile">
+                        <span class="sg-info-label">Email Address</span>
+                        <div class="sg-info-value">
+                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                           <span>{{ $data['delivery_email'] }}</span>
+                        </div>
+                     </div>
+                  </div>
+
+                  <div class="col-md-4">
+                     <div class="sg-info-tile">
+                        <span class="sg-info-label">Region</span>
+                        <div class="sg-info-value"><span>{{ $data['region'] }}</span></div>
+                     </div>
+                  </div>
+
+                  <div class="col-md-4">
+                     <div class="sg-info-tile">
+                        <span class="sg-info-label">Institution</span>
+                        <div class="sg-info-value"><span>{{ $data['district'] }}</span></div>
+                     </div>
+                  </div>
+
+                  <div class="col-md-4">
+                     <div class="sg-info-tile">
+                        <span class="sg-info-label">
+                           @if(Auth::check() && (Auth::user()->status_identity === 'non-student' || (Auth::user()->status_identity === 'partner' && Auth::user()->resident_type === 'location')))
+                              Location
+                           @elseif(Auth::check() && Auth::user()->resident_type === 'non-resident')
+                              Residence
+                           @elseif(Auth::check() && Auth::user()->resident_type === 'resident')
+                              Hall
+                           @else
+                              Hall / Residence / Location
+                           @endif
+                        </span>
+                        <div class="sg-info-value"><span>{{ $data['city'] }}</span></div>
+                     </div>
+                  </div>
+
+                  @if($data['delivery_address'] && $data['delivery_address'] !== 'N/A' && empty(Auth::user()->institution))
+                     <div class="col-md-12">
+                        <div class="sg-info-tile">
+                           <span class="sg-info-label">Specific Address / Location Details</span>
+                           <div class="sg-info-value">
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                              <span>{{ $data['delivery_address'] }}</span>
+                           </div>
+                        </div>
+                     </div>
+                  @endif
+
+                  @if($data['notes'])
+                     <div class="col-md-12">
+                        <div class="sg-info-tile is-note">
+                           <span class="sg-info-label">Order Note</span>
+                           <div class="sg-info-value">
+                              <span>{{ $data['notes'] }}</span>
+                           </div>
+                        </div>
+                     </div>
+                  @endif
+               </div>
+            </div>
+         </div>
+
+         {{-- Right Column: Order Summary & Pay Action --}}
+         <div class="col-lg-5">
+            <div class="sg-pay-sidebar">
+               <div class="sg-pay-card">
+                  <div class="sg-card-head">
+                     <div class="sg-card-icon">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                     </div>
+                     <div>
+                        <h4 class="sg-card-title">Order Summary</h4>
+                        <span class="sg-card-sub">Final amount due for this order</span>
+                     </div>
+                  </div>
+
+                  <div class="sg-pay-totals">
+                     <div class="sg-pay-row">
+                        <span>Subtotal</span>
+                        <strong>Gh {{ number_format($subtotal, 2) }}</strong>
+                     </div>
+
+                     @if(Session::has('coupon'))
+                        <div class="sg-pay-row is-discount">
+                           <span>Coupon ({{ session()->get('coupon')['coupon_name'] }} - {{ session()->get('coupon')['coupon_discount'] }}%)</span>
+                           <strong>- Gh {{ number_format(session()->get('coupon')['discount_amount'], 2) }}</strong>
+                        </div>
+                     @endif
+
+                     <div class="sg-pay-row">
+                        <span>Delivery Fee</span>
+                        <strong>Gh {{ number_format($deliveryFee, 2) }}</strong>
+                     </div>
+
+                     <div class="sg-pay-grand">
+                        <span>Grand Total</span>
+                        <strong>Gh {{ number_format($cartTotal, 2) }}</strong>
+                     </div>
+                  </div>
+
+                  {{-- Payment Form (all hidden fields preserved) --}}
+                  <form id="sgPayOrderForm" action="{{ route('store.order') }}" method="post">
+                     @csrf
+                     <input type="hidden" name="name" value="{{ $data['delivery_name'] }}">
+                     <input type="hidden" name="email" value="{{ $data['delivery_email'] }}">
+                     <input type="hidden" name="phone" value="{{ $data['delivery_phone'] }}">
+                     <input type="hidden" name="region_id" value="{{ $data['region_id'] }}">
+                     <input type="hidden" name="district_id" value="{{ $data['district_id'] }}">
+                     <input type="hidden" name="city_id" value="{{ $data['city_id'] }}">
+                     <input type="hidden" name="amount" value="{{ $cartTotal }}">
+                     <input type="hidden" name="institution_region" value="{{ $data['region'] }}">
+                     <input type="hidden" name="institution" value="{{ $data['district'] }}">
+                     <input type="hidden" name="hall" value="{{ $data['city'] }}">
+                     <input type="hidden" name="address" value="{{ $data['delivery_address'] }}">
+                     <input type="hidden" name="notes" value="{{ $data['notes'] }}">
+
+                     <button type="submit" class="sg-pay-submit">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                        <span>Pay Now &bull; Gh {{ number_format($cartTotal, 2) }}</span>
+                     </button>
+
+                     <a href="javascript:history.back();" class="sg-pay-cancel">
+                        Cancel &amp; Go Back
+                     </a>
+                  </form>
+
+                  <div class="sg-pay-guarantee">
+                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                     <span>Payments are encrypted &amp; verified for safe campus doorstep delivery.</span>
+                  </div>
+               </div>
+            </div>
+         </div>
+
+      </div>
+   </div>
+</div>
+
 <style>
-@media (max-width: 767px) {
-    .mobile-grandtotal-textcenter {
-        text-align: center !important;
-    }
-}
+   .sg-pay-page {
+      padding: 28px 0 72px;
+      background: #f8fafc;
+      min-height: 65vh;
+      font-family: 'Inter', sans-serif;
+   }
+
+   /* Header Card */
+   .sg-pay-header {
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 22px 26px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.03);
+   }
+   .sg-pay-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+   }
+   .sg-pay-breadcrumb a {
+      color: #3bb77e;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+   }
+   .sg-bc-sep { color: #cbd5e1; }
+   .sg-bc-current { color: #64748b; }
+   .sg-pay-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+   }
+   .sg-pay-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: #253d4e;
+      margin: 0;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+   }
+   .sg-pay-step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #bbf7d0;
+   }
+   .sg-pay-subtitle {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      color: #64748b;
+   }
+   .sg-pay-btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid #dbe4ee;
+      color: #253d4e !important;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none !important;
+      transition: all 0.2s ease;
+   }
+   .sg-pay-btn-back:hover {
+      border-color: #3bb77e;
+      color: #3bb77e !important;
+      background: #f0fdf4;
+   }
+
+   /* Delivery Banner */
+   .sg-delivery-banner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 15px 20px;
+      margin-bottom: 22px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid #d1fae5;
+      border-left: 4px solid #3bb77e;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.025);
+   }
+   .sg-delivery-banner.is-queued {
+      border-color: #fde68a;
+      border-left-color: #f59e0b;
+      background: #fffdf7;
+   }
+   .sg-delivery-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #ecfdf5;
+      color: #16a34a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+   }
+   .sg-delivery-banner.is-queued .sg-delivery-icon {
+      background: #fef3c7;
+      color: #d97706;
+   }
+   .sg-delivery-body { flex: 1; min-width: 0; }
+   .sg-delivery-heading {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #253d4e;
+      margin-bottom: 3px;
+   }
+   .sg-delivery-tag {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+   }
+   .sg-delivery-tag.is-queued {
+      background: #fef3c7;
+      color: #b45309;
+   }
+   .sg-delivery-text {
+      margin: 0;
+      font-size: 13px;
+      color: #64748b;
+      line-height: 1.5;
+   }
+   .sg-delivery-text strong { color: #253d4e; }
+   .sg-delivery-date-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      flex-shrink: 0;
+      text-align: right;
+   }
+   .sg-delivery-date-pill.is-queued {
+      background: #fffbeb;
+      border-color: #fde68a;
+   }
+   .sg-dd-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #64748b;
+   }
+   .sg-dd-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      color: #15803d;
+      line-height: 1.3;
+   }
+   .sg-delivery-date-pill.is-queued .sg-dd-value { color: #b45309; }
+   .sg-dd-sub { font-size: 11.5px; font-weight: 600; color: #64748b; }
+
+   /* Cards */
+   .sg-pay-card {
+      background: #ffffff;
+      border: 1px solid #eef2f6;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.035);
+   }
+   .sg-pay-sidebar {
+      position: sticky;
+      top: 96px;
+   }
+   .sg-card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+   }
+   .sg-card-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #ecfdf5;
+      color: #3bb77e;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+   }
+   .sg-card-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: #253d4e;
+      margin: 0;
+      line-height: 1.2;
+   }
+   .sg-card-sub {
+      font-size: 12.5px;
+      color: #94a3b8;
+      display: block;
+      margin-top: 2px;
+   }
+   .sg-edit-chip {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #3bb77e !important;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-decoration: none !important;
+      transition: all 0.16s ease;
+   }
+   .sg-edit-chip:hover {
+      background: #3bb77e;
+      border-color: #3bb77e;
+      color: #ffffff !important;
+   }
+
+   /* Info Tiles */
+   .sg-info-tile {
+      background: #f8fafc;
+      border: 1px solid #eef2f6;
+      border-radius: 13px;
+      padding: 13px 15px;
+      height: 100%;
+   }
+   .sg-info-tile.is-note {
+      background: #fffbeb;
+      border-color: #fde68a;
+   }
+   .sg-info-label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      margin-bottom: 6px;
+   }
+   .sg-info-tile.is-note .sg-info-label {
+      color: #b45309;
+   }
+   .sg-info-value {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #253d4e;
+      word-break: break-word;
+   }
+   .sg-info-tile.is-note .sg-info-value {
+      color: #78350f;
+      font-weight: 600;
+   }
+   .sg-info-value svg { flex-shrink: 0; }
+
+   /* Order Summary Totals */
+   .sg-pay-totals {
+      background: #f8fafc;
+      border: 1px solid #eef2f6;
+      border-radius: 14px;
+      padding: 6px 16px;
+      margin-bottom: 20px;
+   }
+   .sg-pay-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      font-size: 13.5px;
+      color: #64748b;
+      font-weight: 600;
+   }
+   .sg-pay-row strong {
+      color: #253d4e;
+      font-weight: 700;
+   }
+   .sg-pay-row.is-discount strong {
+      color: #ef4444;
+   }
+   .sg-pay-grand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0 8px;
+   }
+   .sg-pay-grand span {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #253d4e;
+   }
+   .sg-pay-grand strong {
+      font-family: 'Outfit', sans-serif;
+      font-size: 25px;
+      font-weight: 800;
+      color: #3bb77e;
+   }
+
+   /* Pay Submit Button */
+   .sg-pay-submit {
+      width: 100%;
+      height: 50px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%) !important;
+      color: #ffffff !important;
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(59, 183, 126, 0.3);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+   }
+   .sg-pay-submit:hover {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(59, 183, 126, 0.4);
+   }
+   .sg-pay-cancel {
+      display: block;
+      text-align: center;
+      margin-top: 10px;
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b !important;
+      text-decoration: none !important;
+      transition: color 0.16s ease, background-color 0.16s ease;
+   }
+   .sg-pay-cancel:hover {
+      color: #dc2626 !important;
+      background: #fef2f2;
+   }
+   .sg-pay-guarantee {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px solid #dcfce7;
+      font-size: 12px;
+      font-weight: 600;
+      color: #166534;
+      line-height: 1.45;
+   }
+   .sg-pay-guarantee svg { flex-shrink: 0; }
+
+   @media (max-width: 991px) {
+      .sg-pay-sidebar { position: static; }
+      .sg-delivery-banner { flex-wrap: wrap; }
+      .sg-delivery-date-pill {
+         width: 100%;
+         flex-direction: row;
+         align-items: center;
+         justify-content: space-between;
+         text-align: left;
+      }
+   }
+   @media (max-width: 767px) {
+      .sg-pay-page { padding: 16px 0 48px; }
+      .sg-pay-header { padding: 16px 18px; border-radius: 16px; }
+      .sg-pay-title { font-size: 22px; }
+      .sg-pay-card { padding: 18px; border-radius: 16px; }
+      .sg-pay-header-actions { width: 100%; }
+      .sg-pay-btn-back { width: 100%; justify-content: center; }
+   }
 </style>
 
-<div class="page-header breadcrumb-wrap">
-   <div class="container">
-      <div class="breadcrumb">
-         <a href="/" rel="nofollow"><i class="fi-rs-home mr-5"></i>Home</a>
-         <span></span> Review & Payment
-      </div>
-   </div>
-</div>
-
-<div class="container mb-50 mt-50" style="font-family: 'Outfit', sans-serif;">
-   @if(isset($deliveryInfo))
-   <div class="row mb-4">
-      <div class="col-lg-12">
-         @if($deliveryInfo['is_queued'])
-         <div class="alert border-0 py-3 px-4 d-flex align-items-center" style="border-radius: 16px; background: rgba(243, 156, 18, 0.08); border-left: 5px solid #f39c12 !important; color: #253D4E; margin: 0;">
-            <div style="font-size: 28px; margin-right: 20px; color: #f39c12; display: inline-flex;"><i class="fi-rs-info"></i></div>
-            <div>
-               <h6 class="mb-1 fw-bold" style="color: #253D4E; font-size: 16px;">⚠️ Order Will Be Queued</h6>
-               <p class="mb-0 text-muted" style="font-size: 14px; line-height: 1.5; font-family: 'Inter', sans-serif;">
-                  @if($deliveryInfo['is_delivery_day'])
-                     Today is a delivery day ({{ \App\Models\SiteSetting::getDeliveryDaysFormatted() }}) but it is past the <strong>{{ \App\Models\SiteSetting::getCutoffTimeFormatted() }}</strong> cutoff time.
-                  @else
-                     Today is not a delivery day (Delivery days are {{ \App\Models\SiteSetting::getDeliveryDaysFormatted() }}).
-                  @endif
-                  Your order will be queued and scheduled for the next delivery date: <strong style="color: #253D4E;">{{ $deliveryInfo['next_delivery_date_formatted'] }}</strong> (in {{ $deliveryInfo['proximity_days'] }} days).
-               </p>
-            </div>
-         </div>
-         @else
-         <div class="alert border-0 py-3 px-4 d-flex align-items-center" style="border-radius: 16px; background: rgba(59, 183, 126, 0.08); border-left: 5px solid #3bb77e !important; color: #253D4E; margin: 0;">
-            <div style="font-size: 28px; margin-right: 20px; color: #3bb77e; display: inline-flex;"><i class="fi-rs-marker"></i></div>
-            <div>
-               <h6 class="mb-1 fw-bold" style="color: #253D4E; font-size: 16px;">Estimated Delivery Scheduled</h6>
-               <p class="mb-0 text-muted" style="font-size: 14px; line-height: 1.5; font-family: 'Inter', sans-serif;">
-                  Your order is estimated to be delivered on: <strong style="color: #3bb77e;">{{ $deliveryInfo['next_delivery_date_formatted'] }}</strong> (in {{ $deliveryInfo['proximity_days'] }} days).
-               </p>
-            </div>
-         </div>
-         @endif
-      </div>
-   </div>
-   @endif
-
-   <div class="row">
-      <!-- Order Summary Card -->
-      <div class="col-lg-5 mb-4">
-         <div class="card border-0 p-4" style="background: #ffffff; border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.03); border: 1px solid #f1f2f4; height: 100%;">
-            <div class="d-flex align-items-center mb-4">
-               <div style="background: rgba(59, 183, 126, 0.1); width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 15px; color: #3bb77e; font-size: 20px;">
-                  <i class="fi-rs-shopping-cart"></i>
-               </div>
-               <h4 style="margin: 0; font-weight: 700; color: #253D4E; font-size: 20px;">Order Summary</h4>
-            </div>
-            
-            <div style="font-family: 'Inter', sans-serif; font-size: 14px; color: #555;">
-               @if(Session::has('coupon'))
-               <div class="d-flex justify-content-between align-items-center py-3" style="border-bottom: 1px dashed #f1f2f4;">
-                  <span style="color: #7e7e7e; font-weight: 500;">Subtotal</span>
-                  <span style="font-weight: 700; color: #253D4E;">Gh {{ number_format($subtotal, 2) }}</span>
-               </div>
-               <div class="d-flex justify-content-between align-items-center py-3" style="border-bottom: 1px dashed #f1f2f4;">
-                  <span style="color: #7e7e7e; font-weight: 500;">Coupon Code</span>
-                  <span style="font-weight: 600; color: #e74c3c;">{{ session()->get('coupon')['coupon_name'] }} ({{ session()->get('coupon')['coupon_discount'] }}%)</span>
-               </div>
-               <div class="d-flex justify-content-between align-items-center py-3" style="border-bottom: 1px dashed #f1f2f4;">
-                  <span style="color: #7e7e7e; font-weight: 500;">Discount Amount</span>
-                  <span style="font-weight: 700; color: #e74c3c;">- Gh {{ number_format(session()->get('coupon')['discount_amount'], 2) }}</span>
-               </div>
-               <div class="d-flex justify-content-between align-items-center py-3" style="border-bottom: 1px dashed #f1f2f4;">
-                  <span style="color: #7e7e7e; font-weight: 500;">Delivery Fee</span>
-                  <span style="font-weight: 700; color: #253D4E;">Gh {{ number_format($deliveryFee, 2) }}</span>
-               </div>
-               <div class="d-flex justify-content-between align-items-center pt-4 pb-2">
-                  <span style="font-weight: 700; color: #253D4E; font-size: 16px; font-family: 'Outfit', sans-serif;">Grand Total</span>
-                  <span style="font-size: 26px; font-weight: 800; color: #3bb77e; font-family: 'Outfit', sans-serif;">Gh {{ number_format($cartTotal, 2) }}</span>
-               </div>
-               @else
-               <div class="d-flex justify-content-between align-items-center py-3" style="border-bottom: 1px dashed #f1f2f4;">
-                  <span style="color: #7e7e7e; font-weight: 500;">Subtotal</span>
-                  <span style="font-weight: 700; color: #253D4E;">Gh {{ number_format($subtotal, 2) }}</span>
-               </div>
-               <div class="d-flex justify-content-between align-items-center py-3" style="border-bottom: 1px dashed #f1f2f4;">
-                  <span style="color: #7e7e7e; font-weight: 500;">Delivery Fee</span>
-                  <span style="font-weight: 700; color: #253D4E;">Gh {{ number_format($deliveryFee, 2) }}</span>
-               </div>
-               <div class="d-flex justify-content-between align-items-center pt-4 pb-2">
-                  <span style="font-weight: 700; color: #253D4E; font-size: 16px; font-family: 'Outfit', sans-serif;">Grand Total</span>
-                  <span style="font-size: 28px; font-weight: 800; color: #3bb77e; font-family: 'Outfit', sans-serif;" class="mobile-grandtotal-textcenter">Gh {{ number_format($cartTotal, 2) }}</span>
-               </div>
-               @endif
-            </div>
-
-            <!-- Sleek Guarantee Badge -->
-            <div class="mt-4 p-3 d-flex align-items-center" style="background: #f7f8f9; border-radius: 12px; border: 1px solid #f1f2f4;">
-               <div style="font-size: 20px; color: #3bb77e; margin-right: 12px; display: inline-flex;"><i class="fi-rs-shield-check"></i></div>
-               <span style="font-size: 12px; color: #7e7e7e; font-family: 'Inter', sans-serif; line-height: 1.4;">Verify your details on the right before proceeding. Delivery payments are secured.</span>
-            </div>
-         </div>
-      </div>
-
-      <!-- Delivery Details Card & Form -->
-      <div class="col-lg-7 mb-4">
-         <div class="card border-0 p-4" style="background: #ffffff; border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.03); border: 1px solid #f1f2f4;">
-            <div class="d-flex align-items-center mb-4">
-               <div style="background: rgba(59, 183, 126, 0.1); width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 15px; color: #3bb77e; font-size: 20px;">
-                  <i class="fi-rs-marker"></i>
-               </div>
-               <h4 style="margin: 0; font-weight: 700; color: #253D4E; font-size: 20px;">Delivery & Contact Details</h4>
-            </div>
-
-            <!-- Premium info visual grid instead of plain inputs -->
-            <div class="row g-3 mb-4" style="font-family: 'Inter', sans-serif;">
-               <div class="col-md-6">
-                  <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4; height: 100%;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">Customer Name</span>
-                     <div class="d-flex align-items-center">
-                        <i class="fi-rs-user mr-10" style="color: #3bb77e; margin-right: 8px; display: inline-flex;"></i>
-                        <span style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $data['delivery_name'] }}</span>
-                     </div>
-                  </div>
-               </div>
-               <div class="col-md-6">
-                  <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4; height: 100%;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">Contact Phone</span>
-                     <div class="d-flex align-items-center">
-                        <i class="fi-rs-phone-call mr-10" style="color: #3bb77e; margin-right: 8px; display: inline-flex;"></i>
-                        <span style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $data['delivery_phone'] }}</span>
-                     </div>
-                  </div>
-               </div>
-               <div class="col-md-12">
-                  <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">Email Address</span>
-                     <div class="d-flex align-items-center">
-                        <i class="fi-rs-envelope mr-10" style="color: #3bb77e; margin-right: 8px; display: inline-flex;"></i>
-                        <span style="font-size: 14px; font-weight: 600; color: #253D4E;">{{ $data['delivery_email'] }}</span>
-                     </div>
-                  </div>
-               </div>
-               <div class="col-md-4">
-                  <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4; height: 100%;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">Region</span>
-                     <span style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $data['region'] }}</span>
-                  </div>
-               </div>
-               <div class="col-md-4">
-                  <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4; height: 100%;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">Institution</span>
-                     <span style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $data['district'] }}</span>
-                  </div>
-               </div>
-               <div class="col-md-4">
-                  <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4; height: 100%;">
-                      <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">
-                         @if(Auth::check() && (Auth::user()->status_identity === 'non-student' || (Auth::user()->status_identity === 'partner' && Auth::user()->resident_type === 'location')))
-                            Location
-                         @elseif(Auth::check() && Auth::user()->resident_type === 'non-resident')
-                            Residence
-                         @elseif(Auth::check() && Auth::user()->resident_type === 'resident')
-                            Hall
-                         @else
-                            Hall / Residence / Location
-                         @endif
-                      </span>
-                     <span style="font-size: 14px; font-weight: 700; color: #253D4E;">{{ $data['city'] }}</span>
-                  </div>
-               </div>
-               @if($data['delivery_address'] && $data['delivery_address'] !== 'N/A' && empty(Auth::user()->institution))
-               <div class="col-md-12">
-                  <div class="p-3" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #f1f2f4;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #9b9b9b; font-weight: 700; display: block; margin-bottom: 6px;">Specific Address / Location Details</span>
-                     <div class="d-flex align-items-center">
-                        <i class="fi-rs-marker mr-10" style="color: #3bb77e; margin-right: 8px; display: inline-flex;"></i>
-                        <span style="font-size: 14px; font-weight: 600; color: #253D4E;">{{ $data['delivery_address'] }}</span>
-                     </div>
-                  </div>
-               </div>
-               @endif
-               @if($data['notes'])
-               <div class="col-md-12">
-                  <div class="p-3" style="background: #fdfaf3; border-radius: 12px; border: 1px solid #f9ebd1;">
-                     <span style="font-size: 11px; text-transform: uppercase; color: #bca06f; font-weight: 700; display: block; margin-bottom: 6px;">Order Note</span>
-                     <div class="d-flex align-items-start">
-                        <i class="fi-rs-document-signed mr-10" style="color: #f39c12; margin-right: 8px; margin-top: 3px; display: inline-flex;"></i>
-                        <span style="font-size: 14px; font-weight: 500; color: #7d653f; line-height: 1.4;">{{ $data['notes'] }}</span>
-                     </div>
-                  </div>
-               </div>
-               @endif
-            </div>
-
-            <!-- Forms / Hidden Inputs -->
-            <form action="{{ route('store.order') }}" method="post" >
-               @csrf
-               <!-- Hidden fields to keep standard order storage functional -->
-               <input type="hidden" name="name" value="{{ $data['delivery_name'] }}">
-               <input type="hidden" name="email" value="{{ $data['delivery_email'] }}">
-               <input type="hidden" name="phone" value="{{ $data['delivery_phone'] }}">
-               <input type="hidden" name="region_id" value="{{ $data['region_id'] }}">
-               <input type="hidden" name="district_id" value="{{ $data['district_id'] }}">
-               <input type="hidden" name="city_id" value="{{ $data['city_id'] }}">
-               <input type="hidden" name="amount" value="{{ $cartTotal }}">
-               <input type="hidden" name="institution_region" value="{{ $data['region'] }}">
-               <input type="hidden" name="institution" value="{{ $data['district'] }}">
-               <input type="hidden" name="hall" value="{{ $data['city'] }}">
-               <input type="hidden" name="address" value="{{ $data['delivery_address'] }}">
-               <input type="hidden" name="notes" value="{{ $data['notes'] }}">
-
-               <div class="d-flex align-items-center justify-content-between mt-4">
-                  <button type="submit" class="btn btn-primary" style="background-color: #3bb77e !important; border: none; color: #fff; padding: 16px 45px; font-family: 'Outfit', sans-serif; font-weight: 700; border-radius: 30px; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.3s ease; box-shadow: 0 8px 25px rgba(59, 183, 126, 0.25); cursor: pointer;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 12px 30px rgba(59, 183, 126, 0.35)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 8px 25px rgba(59, 183, 126, 0.25)';">
-                     <i class="fi-rs-credit-card" style="margin-right: 5px;"></i> Pay
-                  </button>
-                  <a href="javascript:history.back();" class="btn-cancel" style="color: #7e7e7e; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 15px; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 4px; text-decoration: none;" onmouseover="this.style.color='#ef4444';" onmouseout="this.style.color='#7e7e7e';">
-                     <i class="fi-rs-arrow-small-left"></i> Cancel
-                  </a>
-               </div>
-            </form>
-         </div>
-      </div>
-   </div>
-</div>
-
 <script type="text/javascript">
-    $(document).ready(function() {
-        $('form').on('submit', function(e) {
+    document.addEventListener('DOMContentLoaded', function() {
+        $('#sgPayOrderForm').on('submit', function(e) {
             var skipModal = localStorage.getItem('skip_delivery_conditions_modal');
             if (skipModal === 'true') {
                 return true;
             }
 
             e.preventDefault();
+            var formEl = this;
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
-                    title: '<h4 style="color: #253D4E; font-weight: 700; font-family: \'Outfit\', sans-serif;">Delivery Conditions</h4>',
+                    title: '<h4 style="color: #253D4E; font-weight: 800; font-family: \'Outfit\', sans-serif; margin: 0;">Delivery Conditions</h4>',
                     html: `
-                        <div style="text-align: left; font-family: 'Inter', sans-serif; font-size: 14px; color: #555; line-height: 1.6;">
-                            <p class="mb-3">Please note our delivery schedule conditions before completing your payment:</p>
-                            <ul style="list-style-type: none; padding-left: 0; margin-bottom: 15px;">
-                                <li style="margin-bottom: 8px;">📅 <strong>Delivery Days:</strong> {{ \App\Models\SiteSetting::getDeliveryDaysFormatted() }}.</li>
-                                <li style="margin-bottom: 8px;">🕒 <strong>Cutoff Hour:</strong> On delivery days, orders must be placed <strong>before {{ \App\Models\SiteSetting::getCutoffTimeFormatted() }}</strong> to be delivered same-day.</li>
-                                <li style="margin-bottom: 8px;">📥 <strong>Queued Orders:</strong> Orders placed after {{ \App\Models\SiteSetting::getCutoffTimeFormatted() }} on delivery days (or on non-delivery days) will be queued for the next delivery day.</li>
+                        <div style="text-align: left; font-family: 'Inter', sans-serif; font-size: 13.5px; color: #475569; line-height: 1.6;">
+                            <p class="mb-3">Please note our delivery schedule before completing payment:</p>
+                            <ul style="list-style-type: none; padding-left: 0; margin-bottom: 14px;">
+                                <li style="margin-bottom: 7px;"><strong>Delivery Days:</strong> {{ $deliveryDaysFormatted }}.</li>
+                                <li style="margin-bottom: 7px;"><strong>Cutoff Hour:</strong> Orders on delivery days must be placed <strong>before {{ $cutoffTimeFormatted }}</strong> for same-day delivery.</li>
+                                <li style="margin-bottom: 7px;"><strong>Queued Orders:</strong> Orders placed after {{ $cutoffTimeFormatted }} (or on non-delivery days) are queued for the next delivery day.</li>
                             </ul>
-                            <hr style="border-color: #ececec; margin: 15px 0;">
-                            <div style="background-color: #f7f8f9; padding: 12px; border-radius: 6px; border-left: 4px solid #3bb77e; margin-bottom: 15px;">
-                                <strong>Estimated Delivery Date:</strong><br>
-                                <span style="color: #3bb77e; font-weight: 700; font-size: 15px;">{{ $deliveryInfo['next_delivery_date_formatted'] }}</span> 
-                                (in {{ $deliveryInfo['proximity_days'] }} days)
+                            <div style="background-color: #f0fdf4; padding: 12px 14px; border-radius: 12px; border: 1px solid #bbf7d0; margin-bottom: 14px;">
+                                <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; display: block;">Estimated Delivery Date</span>
+                                <span style="color: #15803d; font-weight: 800; font-size: 15px;">{{ $deliveryInfo['next_delivery_date_formatted'] }}</span>
+                                <span style="color: #64748b; font-size: 12.5px;">({{ $deliveryInfo['proximity_days'] == 0 ? 'Today' : 'in ' . $deliveryInfo['proximity_days'] . ' days' }})</span>
                                 @if($deliveryInfo['is_queued'])
-                                    <br><span style="color: #d9534f; font-size: 12px; font-weight: bold;">(Queued order)</span>
+                                    <br><span style="color: #b45309; font-size: 12px; font-weight: 700;">Queued order</span>
                                 @endif
                             </div>
-                            <hr style="border-color: #ececec; margin: 15px 0;">
-                            <div style="margin-top: 15px; display: flex; align-items: center; gap: 8px; justify-content: flex-start;">
-                                <input type="checkbox" id="dont_show_again" style="width: 18px; height: 18px; cursor: pointer; margin: 0;">
+                            <div style="display: flex; align-items: center; gap: 8px; justify-content: flex-start;">
+                                <input type="checkbox" id="dont_show_again" style="width: 17px; height: 17px; cursor: pointer; margin: 0; accent-color: #3bb77e;">
                                 <label for="dont_show_again" style="cursor: pointer; font-weight: 600; color: #253D4E; margin: 0; font-size: 13px;">Don't show this notification again</label>
                             </div>
                         </div>
                     `,
                     showCancelButton: true,
                     confirmButtonColor: '#3bb77e',
-                    cancelButtonColor: '#d33',
+                    cancelButtonColor: '#94a3b8',
                     confirmButtonText: 'Proceed to Payment',
                     cancelButtonText: 'Cancel',
                     focusConfirm: false,
@@ -286,15 +735,17 @@
                         if (result.value.dontShowAgain) {
                             localStorage.setItem('skip_delivery_conditions_modal', 'true');
                         }
-                        $('form').off('submit').submit();
+                        $('#sgPayOrderForm').off('submit');
+                        formEl.submit();
                     }
                 });
             } else {
-                if (confirm("Please note: Delivery days are {{ \App\Models\SiteSetting::getDeliveryDaysFormatted() }}. Orders after {{ \App\Models\SiteSetting::getCutoffTimeFormatted() }} are queued. Estimated delivery is: {{ $deliveryInfo['next_delivery_date_formatted'] }}. Proceed to payment?")) {
-                    $('form').off('submit').submit();
+                if (confirm("Delivery days are {{ $deliveryDaysFormatted }}. Estimated delivery: {{ $deliveryInfo['next_delivery_date_formatted'] }}. Proceed to payment?")) {
+                    $('#sgPayOrderForm').off('submit');
+                    formEl.submit();
                 }
             }
         });
     });
- </script>
+</script>
 @endsection

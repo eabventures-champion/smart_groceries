@@ -1,159 +1,424 @@
 @php
-    $featured = App\Models\Product::where(['featured' => 1, 'status' => 1])->orderBy('id', 'DESC')->limit(6)->get();
+    $featured = \Illuminate\Support\Facades\Cache::remember('home_featured_products', 3600, function () {
+        return App\Models\Product::where(['featured' => 1, 'status' => 1])
+            ->with('category:id,category_name')
+            ->select(App\Models\Product::searchSelectColumns())
+            ->orderBy('id', 'DESC')
+            ->limit(8)
+            ->get();
+    });
 @endphp
 
 @if (!$featured->isEmpty())
-    <section class="section-padding d-block d-lg-none">
-        <style>
-        @media (max-width: 767px) {
-            .carausel-4-columns-cover {
-                padding: 0 40px !important; /* Give space for arrows on left and right */
-                box-sizing: border-box !important;
-            }
-            .carausel-4-columns-cover .carausel-4-columns {
-                margin: 0 auto !important;
-                max-width: 280px !important;
-                float: none !important;
-            }
-            .carausel-4-columns-cover .product-cart-wrap {
-                margin: 0 auto !important;
-            }
-            /* Adjust arrows position so they don't overlap the card on small viewports */
-            .carausel-4-columns-cover .slider-arrow.slider-arrow-2 {
-                width: 100% !important;
-                left: 0 !important;
-                right: 0 !important;
-            }
-            .carausel-4-columns-cover .slider-arrow .slider-prev {
-                left: 5px !important;
-            }
-            .carausel-4-columns-cover .slider-arrow .slider-next {
-                right: 5px !important;
-            }
-        }
-        </style>
+    <section class="d-block d-lg-none sg-mob-featured">
         <div class="container">
-            <div class="section-title wow animate__animated animate__fadeIn">
-                <h3 class=""> Featured Products </h3>
+            <div class="sg-mf-header">
+                <div>
+                    <span class="sg-mf-eyebrow">★ Top Picks</span>
+                    <h3 class="sg-mf-title">Featured Products</h3>
+                </div>
+                <a href="{{ route('shop.page') }}" class="sg-mf-all">View all &rarr;</a>
             </div>
-            <div class="row">
-                <div class="col-lg-3 d-none d-lg-flex wow animate__animated animate__fadeIn">
-                {{-- <div class="col-lg-3 col-md-6 d-block d-lg-block wow animate__animated animate__fadeIn"> --}}
-                    <div class="banner-img style-2">
-                        <div class="banner-text">
-                            <h2 class="mb-100">From the store to your home</h2>
-                            <a href="{{ route('shop.page') }}" class="btn btn-xs">Shop Now <i class="fi-rs-arrow-small-right"></i></a>
+
+            @if ($featured->count() === 1)
+                @php
+                    $product = $featured->first();
+                    $sellingPrice = (float) $product->selling_price;
+                    $discountPct = $product->discount_price !== null ? (float) $product->discount_price : 0;
+                    $hasDiscount = $discountPct > 0;
+                    $new_price = $hasDiscount ? ((100 - $discountPct) / 100) * $sellingPrice : $sellingPrice;
+                    $productUrl = url('product/details/' . $product->id . '/' . $product->product_slug);
+                    $catName = optional($product->category)->category_name;
+                @endphp
+                <div class="sg-mf-spotlight">
+                    <a href="{{ $productUrl }}" class="sg-mf-spot-media">
+                        @if($hasDiscount)
+                            <span class="sg-mf-badge">-{{ round($discountPct) }}%</span>
+                        @endif
+                        <img src="{{ asset($product->product_thumbnail) }}" alt="{{ $product->product_name }}" loading="lazy" />
+                    </a>
+                    <div class="sg-mf-spot-body">
+                        @if($catName)
+                            <span class="sg-mf-cat">{{ $catName }}</span>
+                        @endif
+                        <h4 class="sg-mf-spot-title">
+                            <a href="{{ $productUrl }}">{{ $product->product_name }}</a>
+                        </h4>
+                        <div class="sg-mf-spot-prices">
+                            <span class="sg-mf-price">Gh {{ number_format($new_price, 2) }}</span>
+                            @if($hasDiscount)
+                                <span class="sg-mf-old-price">Gh {{ number_format($sellingPrice, 2) }}</span>
+                            @endif
+                        </div>
+                        <div class="sg-mf-spot-actions">
+                            <a href="{{ $productUrl }}" class="sg-mf-add-btn">
+                                <i class="fi-rs-shopping-cart"></i>
+                                <span>Add to Cart</span>
+                            </a>
+                            <button type="button" class="sg-mf-icon-btn" title="Quick View" data-bs-toggle="modal" data-bs-target="#quickViewModal" onclick="productView('{{ $product->id }}')">
+                                <i class="fi-rs-eye"></i>
+                            </button>
+                            <button type="button" class="sg-mf-icon-btn" title="Add to Wishlist" onclick="addToWishList('{{ $product->id }}')">
+                                <i class="fi-rs-heart"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-9 col-md-12 wow animate__animated animate__fadeIn" data-wow-delay=".4s">
-                {{-- <div class="col-lg-9 col-md-6 wow animate__animated animate__fadeIn" data-wow-delay=".4s"> --}}
-                    <div class="tab-content" id="myTabContent-1">
-                        <div class="tab-pane fade show active" id="tab-one-1" role="tabpanel" aria-labelledby="tab-one-1">
-                            <div class="carausel-4-columns-cover arrow-center position-relative">
-                                <div class="slider-arrow slider-arrow-2 carausel-4-columns-arrow" id="carausel-4-columns-arrows"></div>
-                                <!--<div>-->
-                                <div class="carausel-4-columns carausel-arrow-center" id="carausel-4-columns">
-                                    @foreach ($featured as $product)
-                                        <div class="product-cart-wrap">
-                                            <div class="product-img-action-wrap">
-                                                <div class="product-img product-img-zoom">
-                                                    <a href="javascript:;">
-                                                        {{-- <a href="{{ url('product/details/'.$product->id.'/'.$product->product_slug) }}"> --}}
-                                                        <img class="default-img" src="{{ asset($product->product_thumbnail) }}" alt="" loading="lazy" />
-                                                    </a>
-                                                </div>
-                                                <div class="product-action-1 d-none d-lg-none">
-                                                    <a aria-label="Add To Wishlist" class="action-btn"
-                                                        id="{{ $product->id }}" onclick="addToWishList(this.id)"><i
-                                                            class="fi-rs-heart"></i></a>
-                                                    <a aria-label="Compare" class="action-btn" id="{{ $product->id }}"
-                                                        onclick="addToCompare(this.id)"><i
-                                                            class="fi-rs-shuffle"></i></a>
-                                                    <a aria-label="Quick view" class="action-btn" data-bs-toggle="modal"
-                                                        data-bs-target="#quickViewModal" id="{{ $product->id }}"
-                                                        onclick="productView(this.id)"><i class="fi-rs-eye"></i></a>
-                                                </div>
-
-                                                <div class="product-badges product-badges-position product-badges-mrg">
-                                                    @if ($product->discount_price == null)
-                                                        {{-- <span class="new">New</span> --}}
-                                                    @else
-                                                        <span class="hot"> {{ round((float)$product->discount_price) }}
-                                                            %</span>
-                                                    @endif
-                                                </div>
-                                            </div>
-                                            <div class="product-content-wrap">
-                                                {{-- <div class="product-category">
-                                                    <a href="{{ url('product/category/'.$product['category']['id'].'/'.$product['category']['category_slug']) }}">{{ $product['category']['category_name'] }}</a>
-                                                </div> --}}
-                                                <h2><a href="{{ url('product/details/' . $product->id . '/' . $product->product_slug) }}">{{ $product->product_name }}</a></h2>
-
-                                                {{-- @php
-                                                $reviewcount = App\Models\Review::where('product_id',$product->id)->where('status',1)->latest()->get();
-                                                $average = App\Models\Review::where('product_id',$product->id)->where('status',1)->avg('rating');
-                                                @endphp
-                                                <div class="product-rate d-inline-block">
-                                                    @if ($average == 0)
-                                                    @elseif($average == 1 || $average < 2)
-                                                    <div class="product-rating" style="width: 20%"></div>
-                                                    @elseif($average == 2 || $average < 3)
-                                                    <div class="product-rating" style="width: 40%"></div>
-                                                    @elseif($average == 3 || $average < 4)
-                                                    <div class="product-rating" style="width: 60%"></div>
-                                                    @elseif($average == 4 || $average < 5)
-                                                    <div class="product-rating" style="width: 80%"></div>
-                                                    @elseif($average == 5 || $average < 5)
-                                                    <div class="product-rating" style="width: 100%"></div>
-                                                    @endif
-                                                </div> --}}
-                                                @php
-                                                    $amount = (100 - (float)($product->discount_price ?? 0)) / 100;
-                                                    $new_price = $amount * (float)$product->selling_price;
-                                                @endphp
-                                                <div class="product-card-bottom">
-                                                    @if ($product->discount_price == null)
-                                                        <div class="product-price">
-                                                            <span>Gh {{ number_format((float)$product->selling_price, 2) }}
-                                                            </span>
-                                                        </div>
-                                                    @else
-                                                        <div class="product-price">
-                                                            <span>Gh {{ number_format((float)$new_price, 2) }} </span><br>
-                                                            <span class="old-price">Gh
-                                                                {{ number_format((float)$product->selling_price, 2) }}</span>
-                                                        </div>
-                                                    @endif
-                                                    {{-- <div class="sold mt-15 mb-15">
-                                                    <div class="progress mb-5">
-                                                    <div class="progress-bar" role="progressbar" style="width: 50%" aria-valuemin="0" aria-valuemax="100"></div>
-                                                    </div>
-                                                    </div> --}}
-                                                    {{-- <a href="{{ url('product/details/'.$product->id.'/'.$product->product_slug) }}" class="btn w-100 hover-up"><i class="fi-rs-shopping-cart mr-5"></i>Add</a> --}}
-
-                                                    <div class="add-cart">
-                                                        <a class="add"
-                                                            href="{{ url('product/details/' . $product->id . '/' . $product->product_slug) }}"><i
-                                                                class="fi-rs-shopping-cart mr-5"></i>Add </a>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <!--End product Wrap-->
-                                    @endforeach
-                                    <!--End product Wrap-->
-                                    <!--End product Wrap-->
+            @else
+                <div class="sg-mf-rail">
+                    @foreach ($featured as $product)
+                        @php
+                            $sellingPrice = (float) $product->selling_price;
+                            $discountPct = $product->discount_price !== null ? (float) $product->discount_price : 0;
+                            $hasDiscount = $discountPct > 0;
+                            $new_price = $hasDiscount ? ((100 - $discountPct) / 100) * $sellingPrice : $sellingPrice;
+                            $productUrl = url('product/details/' . $product->id . '/' . $product->product_slug);
+                            $catName = optional($product->category)->category_name;
+                        @endphp
+                        <div class="sg-mf-card">
+                            <div class="sg-mf-media">
+                                @if($hasDiscount)
+                                    <span class="sg-mf-badge">-{{ round($discountPct) }}%</span>
+                                @endif
+                                <div class="sg-mf-quick">
+                                    <button type="button" class="sg-mf-mini-icon" title="Wishlist" onclick="addToWishList('{{ $product->id }}')">
+                                        <i class="fi-rs-heart"></i>
+                                    </button>
+                                    <button type="button" class="sg-mf-mini-icon" title="Quick View" data-bs-toggle="modal" data-bs-target="#quickViewModal" onclick="productView('{{ $product->id }}')">
+                                        <i class="fi-rs-eye"></i>
+                                    </button>
+                                </div>
+                                <a href="{{ $productUrl }}" class="sg-mf-img-link">
+                                    <img src="{{ asset($product->product_thumbnail) }}" alt="{{ $product->product_name }}" loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="sg-mf-body">
+                                @if($catName)
+                                    <span class="sg-mf-cat">{{ $catName }}</span>
+                                @endif
+                                <h4 class="sg-mf-card-title">
+                                    <a href="{{ $productUrl }}">{{ $product->product_name }}</a>
+                                </h4>
+                                <div class="sg-mf-footer">
+                                    <div class="sg-mf-prices">
+                                        <span class="sg-mf-price">Gh {{ number_format($new_price, 2) }}</span>
+                                        @if($hasDiscount)
+                                            <span class="sg-mf-old-price">Gh {{ number_format($sellingPrice, 2) }}</span>
+                                        @endif
+                                    </div>
+                                    <a href="{{ $productUrl }}" class="sg-mf-add-sm">
+                                        <i class="fi-rs-shopping-cart"></i> Add
+                                    </a>
                                 </div>
                             </div>
                         </div>
-                        <!--End tab-pane-->
-                    </div>
-                    <!--End tab-content-->
+                    @endforeach
                 </div>
-                <!--End Col-lg-9-->
-            </div>
+            @endif
         </div>
     </section>
-@else
+
+    <style>
+        .sg-mob-featured {
+            padding: 8px 0 18px;
+        }
+
+        .sg-mf-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .sg-mf-eyebrow {
+            display: inline-block;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #d97706;
+            background: #fef3c7;
+            padding: 2px 9px;
+            border-radius: 999px;
+            margin-bottom: 4px;
+        }
+
+        .sg-mf-title {
+            font-size: 18px !important;
+            font-weight: 800 !important;
+            color: #253d4e !important;
+            margin: 0 !important;
+            line-height: 1.2 !important;
+        }
+
+        .sg-mf-all {
+            font-size: 12px;
+            font-weight: 700;
+            color: #3bb77e !important;
+            text-decoration: none !important;
+            white-space: nowrap;
+        }
+
+        /* Single Featured Item Spotlight Card */
+        .sg-mf-spotlight {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: #ffffff;
+            border: 1px solid #eef2f6;
+            border-radius: 18px;
+            padding: 12px;
+            box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
+        }
+
+        .sg-mf-spot-media {
+            position: relative;
+            width: 112px;
+            height: 112px;
+            flex-shrink: 0;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 1px solid #eef2f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .sg-mf-spot-media img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .sg-mf-spot-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sg-mf-spot-title {
+            font-size: 15.5px !important;
+            font-weight: 800 !important;
+            margin: 0 0 6px 0 !important;
+            line-height: 1.25 !important;
+        }
+
+        .sg-mf-spot-title a {
+            color: #253d4e !important;
+            text-decoration: none;
+        }
+
+        .sg-mf-spot-prices {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .sg-mf-spot-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .sg-mf-add-btn {
+            flex: 1;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%);
+            color: #ffffff !important;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none !important;
+            box-shadow: 0 4px 12px rgba(59, 183, 126, 0.28);
+        }
+
+        .sg-mf-icon-btn {
+            width: 36px !important;
+            height: 36px !important;
+            padding: 0 !important;
+            border-radius: 10px !important;
+            border: 1px solid #e2e8f0 !important;
+            background: #f8fafc !important;
+            color: #253d4e !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        /* Multi-Item Horizontal Swipe Rail */
+        .sg-mf-rail {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scroll-snap-type: x proximity;
+            padding: 2px 2px 6px;
+            scrollbar-width: none;
+        }
+
+        .sg-mf-rail::-webkit-scrollbar {
+            display: none;
+        }
+
+        .sg-mf-card {
+            flex: 0 0 164px;
+            scroll-snap-align: start;
+            background: #ffffff;
+            border: 1px solid #eef2f6;
+            border-radius: 16px;
+            padding: 9px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+        }
+
+        .sg-mf-media {
+            position: relative;
+            height: 120px;
+            border-radius: 12px;
+            background: #f8fafc;
+            margin-bottom: 8px;
+            overflow: hidden;
+        }
+
+        .sg-mf-img-link {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .sg-mf-img-link img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .sg-mf-badge {
+            position: absolute;
+            top: 7px;
+            left: 7px;
+            z-index: 2;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .sg-mf-quick {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sg-mf-mini-icon {
+            width: 26px !important;
+            height: 26px !important;
+            padding: 0 !important;
+            border-radius: 50% !important;
+            border: 1px solid #e2e8f0 !important;
+            background: #ffffff !important;
+            color: #253d4e !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+        }
+
+        .sg-mf-cat {
+            display: inline-block;
+            align-self: flex-start;
+            font-size: 10px;
+            font-weight: 600;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 2px 7px;
+            border-radius: 6px;
+            margin-bottom: 5px;
+        }
+
+        .sg-mf-body {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .sg-mf-card-title {
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            margin: 0 0 8px 0 !important;
+            line-height: 1.3 !important;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .sg-mf-card-title a {
+            color: #253d4e !important;
+            text-decoration: none;
+        }
+
+        .sg-mf-footer {
+            margin-top: auto;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #eef2f6;
+        }
+
+        .sg-mf-prices {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .sg-mf-price {
+            font-size: 14px;
+            font-weight: 800;
+            color: #3bb77e;
+            white-space: nowrap;
+        }
+
+        .sg-mf-old-price {
+            font-size: 11px;
+            color: #94a3b8;
+            text-decoration: line-through;
+            white-space: nowrap;
+        }
+
+        .sg-mf-add-sm {
+            display: inline-flex !important;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 9px;
+            border-radius: 8px;
+            background: #ecfdf5;
+            color: #15803d !important;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-decoration: none !important;
+            white-space: nowrap;
+        }
+    </style>
 @endif

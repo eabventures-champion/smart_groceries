@@ -1,13 +1,19 @@
 (function ($) {
     ("use strict");
-    // Page loading
-    $(window).on("load", function () {
-        $("#preloader-active").delay(450).fadeOut("slow");
-        $("body").delay(450).css({
-            overflow: "visible"
-        });
+    // Page loading — dismiss preloader swiftly without blocking on slow third-party assets
+    var preloaderDismissed = false;
+    function dismissPreloader() {
+        if (preloaderDismissed) return;
+        preloaderDismissed = true;
+        $("#preloader-active").fadeOut(180);
+        $("body").css({ overflow: "visible" });
         $("#onloadModal").modal("show");
+    }
+    $(document).ready(function () {
+        setTimeout(dismissPreloader, 120);
     });
+    $(window).on("load", dismissPreloader);
+    setTimeout(dismissPreloader, 900);
     /*-----------------
         Menu Stick
     -----------------*/

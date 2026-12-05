@@ -36,6 +36,7 @@
 
       <!-- Critical CSS (render-blocking - keep minimal) -->
       <link rel="stylesheet" href="{{ asset('front/assets/css/main.css?v=5.3') }}" />
+      <link rel="stylesheet" href="{{ asset('front/assets/css/premium-select.css?v=' . (file_exists(public_path('front/assets/css/premium-select.css')) ? filemtime(public_path('front/assets/css/premium-select.css')) : '1.0')) }}" />
 
       <!-- Non-critical CSS (load async via media trick) -->
       <link rel="stylesheet" href="{{ asset('front/assets/css/plugins/animate.min.css') }}" media="print" onload="this.media='all'" />
@@ -564,6 +565,7 @@
        </style>
    </head>
    <body>
+      @include('front.body.pre_loader')
       @include('front.body.impersonate_banner')
       {{-- @include('front.body.loader') --}}
       @include('front.body.quick_view')
@@ -572,7 +574,6 @@
          @yield('content')
       </main>
       @include('front.body.footer')
-      @include('front.body.pre_loader')
       <!-- Core JS (must load first - not deferred) -->
       <script src="{{ asset('front/assets/js/vendor/jquery-3.6.0.min.js') }}"></script>
       <script src="{{ asset('front/assets/js/vendor/bootstrap.bundle.min.js') }}"></script>
@@ -597,9 +598,10 @@
       <script src="{{ asset('front/assets/js/plugins/jquery.theia.sticky.js') }}" defer></script>
       <script src="{{ asset('front/assets/js/plugins/jquery.elevatezoom.js') }}" defer></script>
       <!-- Template JS -->
-      <script src="{{ asset('front/assets/js/main.js?v=5.6') }}" defer></script>
-      <script src="{{ asset('front/assets/js/shop.js?v=6.3') }}" defer></script>
-      <script src="{{ asset('front/assets/js/script.js?v=2.0') }}" defer></script>
+      <script src="{{ asset('front/assets/js/main.js?v=' . (file_exists(public_path('front/assets/js/main.js')) ? filemtime(public_path('front/assets/js/main.js')) : '5.7')) }}" defer></script>
+      <script src="{{ asset('front/assets/js/shop.js?v=' . (file_exists(public_path('front/assets/js/shop.js')) ? filemtime(public_path('front/assets/js/shop.js')) : '6.4')) }}" defer></script>
+      <script src="{{ asset('front/assets/js/script.js?v=' . (file_exists(public_path('front/assets/js/script.js')) ? filemtime(public_path('front/assets/js/script.js')) : '2.1')) }}" defer></script>
+      <script src="{{ asset('front/assets/js/premium-select.js?v=' . (file_exists(public_path('front/assets/js/premium-select.js')) ? filemtime(public_path('front/assets/js/premium-select.js')) : '1.0')) }}" defer></script>
       <script src="{{ asset('back/assets/plugins/datatable/js/jquery.dataTables.min.js') }}" defer></script>
       <script>
          $(document).ready(function() {
@@ -608,8 +610,8 @@
       </script>
       <script src="{{ asset('front/assets/js/code.js?v=' . (file_exists(public_path('front/assets/js/code.js')) ? filemtime(public_path('front/assets/js/code.js')) : '2.1')) }}" defer></script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js" defer></script>
-      <script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-      <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+      <script src="//cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js" defer></script>
       <script>
          document.addEventListener('DOMContentLoaded', function() {
             @if(Session::has('message'))
@@ -643,17 +645,132 @@
                  'X-CSRF-TOKEN':$('meta[name="csrf-token"]').attr('content')
              }
          })
-         /// Start product view with Modal
-         function productView(id){
-            // Reset modal fields instantly to prevent stale data flash
-            $('#pname').text('Loading...');
-            $('#pprice').text('');
+         /// Start product view with Modal (instant image preview + client-side cache)
+         window.__sgQuickViewCache = window.__sgQuickViewCache || new Map();
+
+         function renderQuickViewData(id, data) {
+            $('#pname').text(data.product.product_name);
+            var formattedSellingPrice = parseFloat(data.product.selling_price || 0).toFixed(2);
+            $('#pprice').text(formattedSellingPrice);
+            $('#pcode').text(data.product.product_code || '—');
+            $('#pcategory').text(data.product.category ? data.product.category.category_name : '—');
+            $('#pbrand').text(data.product.brand ? data.product.brand.brand_name : '—');
+
+            var thumbUrl = '/' + String(data.product.product_thumbnail || '').replace(/^\/+/, '');
+            var $img = $('#pimage');
+            if ($img.attr('src') !== thumbUrl) {
+               $img.attr('src', thumbUrl);
+            }
+            $('#sgQvStage').removeClass('is-loading');
+
+            if (data.product.product_slug) {
+               $('#qvFullDetailsLink').attr('href', '/product/details/' + id + '/' + data.product.product_slug);
+            }
+
+            $('#pvendor_id').text(data.product.vendor_id || '');
+            $('#product_id').val(id);
+            $('#qty').val(1);
+            $('#total_stock').text(data.total_stock);
+            $('#modal-qty-stock').html('');
+
+            if (data.product.discount_price == null || parseFloat(data.product.discount_price) <= 0) {
+               $('#oldprice').text('').attr('data-base-price', '');
+               $('#hide_curreny').text('');
+               $('#pprice').text(formattedSellingPrice).attr('data-base-price', data.product.selling_price);
+            } else {
+               $('#pprice').text(parseFloat(data.new_price).toFixed(2)).attr('data-base-price', data.new_price);
+               $('#oldprice').text(formattedSellingPrice).attr('data-base-price', data.product.selling_price);
+               $('#hide_curreny').text('Gh');
+            }
+
+            if (data.total_stock > 0) {
+               $('#stockout').text('').hide();
+               $('#call_us').text('');
+               $('#total_stock').text(data.total_stock);
+               $('#available').text('Available in stock').show();
+               $('#quantity_stock').text('');
+            } else {
+               $('#available').text('').hide();
+               $('#stockout').text('Stock Out').show();
+               $('#call_us').text('Call for supplies: 0548795583 / 0555700931');
+               $('#total_stock').text('');
+               $('#quantity_stock').text('0');
+            }
+
+            $('select[name="size"]').empty();
+            if (data.product_attribute && data.product_attribute.length > 0) {
+               $('select[name="size"]').append('<option selected="" disabled=""> -- Select size -- </option>');
+               $.each(data.product_attribute, function(key, value) {
+                  $('select[name="size"]').append('<option value="' + $.trim(value.size) + '">' + $.trim(value.size) + '</option>');
+               });
+               $('#sizeArea').show();
+               $('select[name="size"]').show();
+            } else {
+               $('#sizeArea').hide();
+            }
+
+            $('select[name="color"]').empty();
+            var validColors = [];
+            if (data.color && Array.isArray(data.color)) {
+               validColors = data.color.filter(function(c) {
+                  if (!c) return false;
+                  var str = c.trim().toLowerCase();
+                  return str !== '' && str !== 'none' && str !== 'color or type';
+               });
+            }
+            if (validColors.length === 0) {
+               $('#colorArea').hide();
+            } else {
+               $('select[name="color"]').append('<option selected="" disabled=""> -- Select variant -- </option>');
+               $('#colorArea').show();
+               $.each(validColors, function(key, value) {
+                  $('select[name="color"]').append('<option value="' + value.trim() + '">' + value.trim() + '</option>');
+               });
+            }
+
+            if (validColors.length === 1) {
+               $('select[name="color"]').prop('selectedIndex', 1);
+            }
+            if (data.product_attribute && data.product_attribute.length === 1) {
+               $('select[name="size"]').prop('selectedIndex', 1).trigger('change');
+            }
+
+            if (typeof window.refreshQuickViewDropdowns === 'function') {
+               window.refreshQuickViewDropdowns();
+            }
+
+            if (typeof window.updateQuantityState === 'function') {
+               window.updateQuantityState($('#quickViewModal'));
+            }
+         }
+
+         function productView(id) {
+            var cacheKey = String(id);
+            if (window.__sgQuickViewCache.has(cacheKey)) {
+               renderQuickViewData(id, window.__sgQuickViewCache.get(cacheKey));
+               return;
+            }
+
+            // Instantly reuse the already-loaded card image & title from the DOM (0ms image load!)
+            var previewImgSrc = '';
+            var previewTitle = 'Loading...';
+            try {
+               var triggerEl = (window.event && window.event.target) ? window.event.target : null;
+               var $card = triggerEl ? $(triggerEl).closest('.sg-home-card, .sg-product-card, .sg-rel-card, .product-cart-wrap') : $();
+               if ($card.length) {
+                  previewImgSrc = $card.find('img').first().attr('src') || '';
+                  var t = $card.find('h2, h3, h4').first().text().trim();
+                  if (t) previewTitle = t;
+               }
+            } catch (e) {}
+
+            $('#pname').text(previewTitle);
+            $('#pprice').text('...');
             $('#oldprice').text('');
             $('#hide_curreny').text('');
-            $('#pbrand').text('');
-            $('#pcategory').text('');
-            $('#pcode').text('');
-            $('#pimage').attr('src', '/upload/no_image.jpg');
+            $('#pbrand').text('—');
+            $('#pcategory').text('—');
+            $('#pcode').text('—');
             $('#available').text('').hide();
             $('#stockout').text('').hide();
             $('#call_us').text('');
@@ -665,110 +782,26 @@
             $('select[name="color"]').empty();
             $('#colorArea').hide();
 
+            if (previewImgSrc) {
+               $('#pimage').attr('src', previewImgSrc);
+               $('#sgQvStage').removeClass('is-loading');
+            } else {
+               $('#pimage').attr('src', '');
+               $('#sgQvStage').addClass('is-loading');
+            }
+
             $.ajax({
                type: 'GET',
-               url: '/product/view/modal/'+id,
-            dataType: 'json',
-            success:function(data){
-               $('#pname').text(data.product.product_name);
-               var formattedSellingPrice = parseFloat(data.product.selling_price || 0).toFixed(2);
-               $('#pprice').text(formattedSellingPrice);
-               $('#pcode').text(data.product.product_code);
-               $('#pcategory').text(data.product.category.category_name);
-               $('#pbrand').text(data.product.brand.brand_name);
-               $('#pimage').attr('src','/'+data.product.product_thumbnail);
-
-               $('#pvendor_id').text(data.product.vendor_id);
-               $('#product_id').val(id);
-               $('#qty').val(1);
-               $('#total_stock').text(data.total_stock);
-
-               $('#modal-qty-stock').html(" ");
-
-            // Product Price
-            if (data.product.discount_price == null) {
-                $('#oldprice').text('').attr('data-base-price', '');
-                $('#hide_curreny').text('');
-                $('#pprice').text(formattedSellingPrice).attr('data-base-price', data.product.selling_price);
-               }else{
-                  $('#pprice').text(data.new_price.toFixed(2)).attr('data-base-price', data.new_price);
-                  $('#oldprice').text(formattedSellingPrice).attr('data-base-price', data.product.selling_price);
-                  $('#hide_curreny').text('Gh');
-            } // end else
-
-            /// Start Stock Option
-             if (data.total_stock > 0) {
-                 $('#available').text('').hide();
-                 $('#stockout').text('').hide();
-                 $('#call_us').text('');
-                 $('#total_stock').text(data.total_stock);
-                 $('#available').text('Available in stock').show();
-                 $('#quantity_stock').text('');
-             }else{
-                 $('#available').text('').hide();
-                 $('#stockout').text('').hide();
-                 $('#stockout').text('Stock Out').show();
-                 $('#call_us').text('Call for supplies: 0548795583 / 0555700931');
-                 $('#total_stock').text('');
-                 $('#quantity_stock').text('0');
-             }
-            ///End Start Stock Option
-
-            ///Size
-             $('select[name="size"]').empty();
-             if (data.product_attribute && data.product_attribute.length > 0) {
-                 $('select[name="size"]').append('<option selected="" disabled=""> --select size-- </option>');
-                 $.each(data.product_attribute, function(key,value){
-                     $('select[name="size"]').append('<option value="'+$.trim(value.size)+'">'+$.trim(value.size)+'</option>');
-                 });
-                 $('#sizeArea').show();
-                 $('select[name="size"]').show();
-             } else {
-                 $('#sizeArea').hide();
-             }
-             // end size
-
-             ///Color
-              $('select[name="color"]').empty();
-              var validColors = [];
-              if (data.color && Array.isArray(data.color)) {
-                  validColors = data.color.filter(function(c) {
-                      if (!c) return false;
-                      var str = c.trim().toLowerCase();
-                      return str !== '' && str !== 'none' && str !== 'color or type';
-                  });
-              }
-              if (validColors.length === 0) {
-                  $('#colorArea').hide();
-              } else {
-                  $('select[name="color"]').append('<option selected="" disabled=""> --select variant-- </option>');
-                  $('#colorArea').show();
-                  $.each(validColors, function(key, value){
-                      $('select[name="color"]').append('<option value="'+value.trim()+'">'+value.trim()+'</option>');
-                  });
-              }
-             
-              // Maintain 2-column layout side-by-side
-              $('.quickview-attributes-col').show();
-              $('.quickview-price-col').css({ 'flex': '1 1 50%', 'max-width': '50%' });
-
-              // Auto-select variant if only 1 variant option exists
-              if (validColors.length === 1) {
-                  $('select[name="color"]').prop('selectedIndex', 1);
-              }
-
-              // Auto-select size if only 1 size option exists
-              if (data.product_attribute && data.product_attribute.length === 1) {
-                  $('select[name="size"]').prop('selectedIndex', 1).trigger('change');
-              }
-             
-             // Trigger state watch instantly on modal load
-             if (typeof window.updateQuantityState === 'function') {
-                 window.updateQuantityState($('#quickViewModal'));
-             }
-
-            }
-         })
+               url: '/product/view/modal/' + id,
+               dataType: 'json',
+               success: function(data) {
+                  window.__sgQuickViewCache.set(cacheKey, data);
+                  renderQuickViewData(id, data);
+               },
+               error: function() {
+                  $('#sgQvStage').removeClass('is-loading');
+               }
+            });
          }
 
           /// Start Add To Cart Product
@@ -825,6 +858,14 @@
                               timer: 3000
                         })
                         if ($.isEmptyObject(data.error)){
+                           // Live-refresh the Cart page table & summary if user added an item while on /mycart
+                           if ($('#cartPage').length) {
+                              if (typeof cart === 'function') { cart(true); }
+                              if (typeof renderCouponSummaryHtml === 'function') { renderCouponSummaryHtml(data); }
+                              if (typeof window.syncQuickAddShelf === 'function') { window.syncQuickAddShelf(data.carts); }
+                           } else if (window.location.pathname === '/mycart') {
+                              window.location.reload();
+                           }
                            Toast.fire({
                            type: 'success',
                            icon: 'success',
@@ -849,43 +890,56 @@
             $('#cartQty').text(response.cartQty);
             $('#cartQty-mobile').text(response.cartQty);
             $('#cartItems').text(response.cartItems);
+            $('#miniCartHeaderQty').text(response.cartQty);
+            if ($('#cartCountHeader').length && response.cartItems !== undefined) {
+               $('#cartCountHeader').text(response.cartItems);
+            }
 
-            // console.log(response)
-            var miniCart = "<ul>"
+            var hasItems = response.carts && Object.keys(response.carts).length > 0;
+            if (!hasItems) {
+                var emptyHtml = `
+                    <div class="sg-mc-empty">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                        </svg>
+                        <p>Your cart is empty</p>
+                    </div>`;
+                $('#miniCart').html(emptyHtml);
+                $('#miniCart-mobile').html(emptyHtml);
+                return;
+            }
+
+            var miniCart = '<ul class="sg-mc-list">';
             $.each(response.carts, function(key,value){
-                var detailText = value.options.size;
-                if (value.options.color) {
-                    detailText += ` (${value.options.color})`;
-                }
+                var parts = [];
+                if (value.options && value.options.size) parts.push(value.options.size);
+                if (value.options && value.options.color) parts.push(value.options.color);
+                var detailText = parts.join(' • ');
+                var unitPrice = parseFloat(value.price || 0).toFixed(2);
+                var lineSub = (parseFloat(value.qty || 1) * parseFloat(value.price || 0)).toFixed(2);
+
                 miniCart += `
-                  <li style="display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f1f2f4; margin: 0; gap: 12px;">
-                     <div class="shopping-cart-img" style="flex: 0 0 60px; max-width: 60px; margin-right: 0;">
-                        <a href="/product/details/${value.id}/product"><img alt="Product" src="/${value.options.image}" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px; border: 1px solid #f1f2f4; display: block;" /></a>
+                  <li class="sg-mc-item">
+                     <a href="/product/details/${value.id}/product" class="sg-mc-thumb">
+                        <img alt="${value.name}" src="/${value.options.image}" />
+                     </a>
+                     <div class="sg-mc-info">
+                        <a href="/product/details/${value.id}/product" class="sg-mc-name">${value.name}</a>
+                        ${detailText ? `<span class="sg-mc-meta">${detailText}</span>` : ''}
+                        <div class="sg-mc-price-row">
+                           <span class="sg-mc-unit">${value.qty} &times; Gh ${unitPrice}</span>
+                           <span class="sg-mc-sub">Gh ${lineSub}</span>
+                        </div>
                      </div>
-                     <div class="shopping-cart-title" style="flex: 1; min-width: 0; margin: 0;">
-                        <h4 style="margin: 0 0 4px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px;">
-                           <a href="/product/details/${value.id}/product" style="color: #253D4E; font-weight: 700; font-family: 'Outfit', sans-serif;">
-                              ${value.name}
-                           </a>
-                        </h4>
-                        <span style="font-size: 12px; color: #7e7e7e; display: block; margin-bottom: 4px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                           ${detailText}
-                        </span>
-                        <h3 style="font-size: 13px; font-weight: 700; color: #3bb77e; margin: 0; font-family: 'Inter', sans-serif;">
-                           <span style="color: #253D4E; font-weight: 500;">${value.qty} × </span>
-                           Gh ${parseFloat(value.price).toFixed(2)}
-                           <span style="color: #7e7e7e; font-weight: 500; margin-left: 5px;">= Gh ${(value.qty * value.price).toFixed(2)}</span>
-                        </h3>
-                     </div>
-                     <div class="shopping-cart-delete" style="flex: 0 0 auto; margin: 0;">
-                        <a type="button" id="${value.rowId}" onclick="miniCartRemove(this.id)" style="color: #7e7e7e; background: #f7f8f9; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease; cursor: pointer;" onmouseover="this.style.background='#ffecea'; this.style.color='#ef4444';" onmouseout="this.style.background='#f7f8f9'; this.style.color='#7e7e7e';">
-                            <i class="fi-rs-cross-small" style="font-size: 16px; font-weight: bold;"></i>
-                        </a>
-                     </div>
+                     <a href="javascript:void(0)" class="sg-mc-del" id="${value.rowId}" onclick="miniCartRemove(this.id)" aria-label="Remove item">
+                        <i class="fi-rs-cross-small"></i>
+                     </a>
                   </li>
                 `;
             });
-            miniCart += "</ul>";
+            miniCart += '</ul>';
             $('#miniCart').html(miniCart);
             $('#miniCart-mobile').html(miniCart);
          }
@@ -1102,88 +1156,138 @@
           function renderWishlist(response){
              $('#wishQty').text(response.wishQty);
              $('#wishQty-mobile').text(response.wishQty);
-             
+             $('#wishCountHeader').text(response.wishQty);
+
              // Reset Select All checkbox and hide Bulk Delete button
              $('#selectAllWishlist').prop('checked', false);
              $('#bulkDeleteWishlistBtn').addClass('d-none');
-             
+
              if (!response.wishlist || response.wishlist.length === 0) {
                 $('#wishlist-table-container').addClass('d-none');
                 $('#wishlist-mobile-container').addClass('d-none');
                 $('#selectAllWishlist').addClass('d-none');
+                $('#moveAllToCartBtn').addClass('d-none');
                 $('#wishlist-empty-state').removeClass('d-none');
+                $('#wishlist').html('');
+                $('#wishlist-mobile-container').html('');
+                return;
              } else {
                 $('#wishlist-table-container').removeClass('d-none');
                 $('#wishlist-mobile-container').removeClass('d-none');
                 $('#selectAllWishlist').removeClass('d-none');
+                $('#moveAllToCartBtn').removeClass('d-none');
                 $('#wishlist-empty-state').addClass('d-none');
              }
 
-             var rows = ""
-             var mobileCards = ""
+             var rows = "";
+             var mobileCards = "";
              $.each(response.wishlist, function(key,value){
-                rows += `<tr class="pt-30">
-                             <td style="width: 50px; text-align: center; vertical-align: middle;">
-                                <input class="form-check-input wishlist-checkbox" type="checkbox" value="${value.id}" onchange="checkWishlistSelection()" style="display: block !important; margin: 0 auto;">
+                if (!value.product) return;
+                var hasDiscount = value.product.discount_price != null && parseFloat(value.product.discount_price) > 0;
+                var finalPrice = hasDiscount
+                   ? (((100 - parseFloat(value.product.discount_price))/100) * parseFloat(value.product.selling_price)).toFixed(2)
+                   : parseFloat(value.product.selling_price).toFixed(2);
+                var priceHtml = hasDiscount
+                   ? `<span class="sg-wish-price">Gh ${finalPrice}</span><span class="sg-wish-old-price">Gh ${parseFloat(value.product.selling_price).toFixed(2)}</span>`
+                   : `<span class="sg-wish-price">Gh ${finalPrice}</span>`;
+
+                rows += `<tr>
+                             <td style="width: 52px; text-align: center;">
+                                <input class="form-check-input sg-wish-check wishlist-checkbox" type="checkbox" value="${value.id}" onchange="checkWishlistSelection()">
                              </td>
-                             <td class="image product-thumbnail pt-40">
-                               <a class="product-name mb-10" href="/product/details/${value.product.id}/${value.product.product_slug}">
-                                <img src="/${value.product.product_thumbnail}" alt="#" />
-                                <h6>${value.product.product_name}</h6>
+                             <td>
+                               <a class="sg-wish-prod-link" href="/product/details/${value.product.id}/${value.product.product_slug}">
+                                <img class="sg-wish-thumb" src="/${value.product.product_thumbnail}" alt="${value.product.product_name}" />
+                                <h6 class="sg-wish-prod-name">${value.product.product_name}</h6>
                                </a>
                              </td>
-
-                             <td class="price" data-title="Price">
-                               ${value.product.discount_price == null
-                               ? `<h4 class="text-brand">Gh ${value.product.selling_price}</h4>`
-                               :`<h4 class="text-brand">Gh ${((100 - value.product.discount_price)/100) * value.product.selling_price}</h4><h4 class="wishlist-change">Gh ${value.product.selling_price}</h4>`
-                               }
+                             <td>${priceHtml}</td>
+                             <td class="text-center">
+                                <button type="button" class="sg-wish-add-one" id="${value.product.id}" data-bs-toggle="modal" data-bs-target="#quickViewModal" onclick="productView(this.id)">
+                                   <i class="fi-rs-shopping-cart"></i> Add to Cart
+                                </button>
                              </td>
-
-                             <td class="action text-center" data-title="Remove">
-                                 <a type="submit" class="text-body" id="${value.id}" onclick="wishlistRemove(this.id)"><i class="fi-rs-trash"></i></a>
+                             <td class="text-center">
+                                 <a href="javascript:void(0)" class="sg-wish-remove-btn" id="${value.id}" onclick="wishlistRemove(this.id)" aria-label="Remove"><i class="fi-rs-trash"></i></a>
                              </td>
                          </tr>`;
 
-                // Mobile Card layout (Horizontal, compact, premium look)
                 mobileCards += `
-                <div class="wishlist-mobile-card" style="display: flex; align-items: center; background: #fff; border: 1px solid #ececec; border-radius: 12px; padding: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); gap: 12px; margin-bottom: 15px !important;">
-                    <!-- Checkbox -->
-                    <div style="display: flex; align-items: center; justify-content: center; width: 30px; flex-shrink: 0;">
-                        <input class="form-check-input wishlist-checkbox" type="checkbox" value="${value.id}" onchange="checkWishlistSelection()" style="display: block !important; margin: 0;">
+                <div class="sg-wish-mobile-card">
+                    <div style="flex-shrink: 0;">
+                        <input class="form-check-input sg-wish-check wishlist-checkbox" type="checkbox" value="${value.id}" onchange="checkWishlistSelection()">
                     </div>
-                    
-                    <!-- Image -->
-                    <div style="width: 70px; height: 70px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: #f8f9fa; border: 1px solid #f1f1f1;">
-                        <a href="/product/details/${value.product.id}/${value.product.product_slug}">
-                            <img src="/${value.product.product_thumbnail}" alt="#" style="width: 100%; height: 100%; object-fit: cover;">
-                        </a>
-                    </div>
-                    
-                    <!-- Info (Name & Price) -->
-                    <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0;">
-                        <a href="/product/details/${value.product.id}/${value.product.product_slug}" style="font-weight: 600; color: #253D4E; font-size: 13px; text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3;">
+                    <a class="sg-wish-mobile-thumb" href="/product/details/${value.product.id}/${value.product.product_slug}">
+                        <img src="/${value.product.product_thumbnail}" alt="${value.product.product_name}">
+                    </a>
+                    <div class="sg-wish-mobile-info">
+                        <a href="/product/details/${value.product.id}/${value.product.product_slug}" class="sg-wish-prod-name" style="font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                             ${value.product.product_name}
                         </a>
-                        <span style="font-weight: 700; color: #7B2828; font-size: 14px;">
-                            ${value.product.discount_price == null
-                            ? `Gh ${value.product.selling_price}`
-                            : `Gh ${(((100 - value.product.discount_price)/100) * value.product.selling_price).toFixed(2)}`
-                            }
-                        </span>
+                        <div class="mt-1">${priceHtml}</div>
                     </div>
-                    
-                    <!-- Delete Button -->
-                    <div style="flex-shrink: 0; padding-left: 5px;">
-                        <a type="submit" class="text-body" id="${value.id}" onclick="wishlistRemove(this.id)" style="font-size: 16px; color: #e74c3c !important; cursor: pointer; display: inline-block; padding: 5px;">
+                    <div class="sg-wish-mobile-actions">
+                        <button type="button" class="sg-wish-add-one" style="padding: 6px 10px; font-size: 12px;" id="${value.product.id}" data-bs-toggle="modal" data-bs-target="#quickViewModal" onclick="productView(this.id)">
+                            + Add
+                        </button>
+                        <a href="javascript:void(0)" class="sg-wish-remove-btn" id="${value.id}" onclick="wishlistRemove(this.id)" aria-label="Remove">
                             <i class="fi-rs-trash"></i>
                         </a>
                     </div>
-                </div>
-                `;
+                </div>`;
              });
              $('#wishlist').html(rows);
              $('#wishlist-mobile-container').html(mobileCards);
+          }
+
+          function moveAllWishlistToCart() {
+             var $btn = $('#moveAllToCartBtn');
+             var originalHtml = $btn.html();
+             $btn.prop('disabled', true).html('<span>Moving to Cart...</span>');
+
+             $.ajax({
+                type: "POST",
+                dataType: 'json',
+                url: "/wishlist-move-all-to-cart",
+                success: function(data) {
+                   if ($.isEmptyObject(data.error)) {
+                      if (data.carts !== undefined) { miniCart(data); }
+                      if (data.wishlist !== undefined) { wishlist(data); }
+                      Swal.fire({
+                         toast: true,
+                         position: 'top-end',
+                         icon: 'success',
+                         title: data.success,
+                         showConfirmButton: false,
+                         timer: 1800
+                      });
+                      setTimeout(function() {
+                         window.location.href = data.redirect || '/mycart';
+                      }, 500);
+                   } else {
+                      $btn.prop('disabled', false).html(originalHtml);
+                      Swal.fire({
+                         toast: true,
+                         position: 'top-end',
+                         icon: 'error',
+                         title: data.error,
+                         showConfirmButton: false,
+                         timer: 3000
+                      });
+                   }
+                },
+                error: function() {
+                   $btn.prop('disabled', false).html(originalHtml);
+                   Swal.fire({
+                      toast: true,
+                      position: 'top-end',
+                      icon: 'error',
+                      title: 'Could not move items to cart. Please try again.',
+                      showConfirmButton: false,
+                      timer: 3000
+                   });
+                }
+             });
           }
 
          function wishlist(data = null){
@@ -1331,11 +1435,15 @@
 
       <script type="text/javascript">
 
-         function cart(){
+         function cart(force){
+          if (!$('#cartPage').length) return;
+          if (!force && window.__sgCartLoaded) return;
+          window.__sgCartLoaded = true;
           $.ajax({
              type: 'GET',
              url: '/get-cart-product/',
              dataType: 'json',
+             cache: false,
              success:function(response){
 
              var rows = ""
@@ -1382,7 +1490,7 @@
                     }
                 }
 
-                rows += `<tr class="cart-item-row" data-rowid="${value.rowId}">
+                rows += `<tr class="cart-item-row" data-rowid="${value.rowId}" data-price="${value.price}">
                  <td class="custome-checkbox start"></td>
                  <td class="image product-thumbnail pt-40" style="padding-top:15px !important; padding-bottom:15px !important;"><img src="/${value.options.image} " alt="#">
                  <h6><a class="product-name text-heading" href="">${value.name} </a></h6>
@@ -1398,10 +1506,10 @@
 
                  <td class="price" data-title="Quantity">
                      <div class="detail-extralink">
-                          <div class="detail-qty border radius" style="border-radius: 20px; display: inline-flex; align-items: center; justify-content: space-between; border: none; padding: 4px 8px; background: #3bb77e; height: 38px; min-width: 105px; box-sizing: border-box; box-shadow: 0 4px 12px rgba(59, 183, 126, 0.25);">
-                           <a type="submit" class="qty-up" id="${value.rowId}" onclick="cartIncrement(this.id)" style="background-color: rgba(255, 255, 255, 0.22); color: #ffffff !important; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; line-height: 1; text-decoration: none;">+</a>
-                           <input type="text" name="quantity" class="qty-val" value="${value.qty}" min="1" readonly style="width: 32px; text-align: center; border: none; font-weight: 800; color: #ffffff !important; margin: 0; font-size: 15px; background: transparent;">
-                           <a type="submit" class="qty-down" id="${value.rowId}" onclick="cartDecrement(this.id)" style="background-color: rgba(255, 255, 255, 0.22); color: #ffffff !important; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; line-height: 1; text-decoration: none;">-</a>
+                          <div class="detail-qty border radius">
+                           <a href="javascript:void(0)" class="qty-up" id="${value.rowId}" onclick="cartIncrement(this.id)" aria-label="Increase quantity">+</a>
+                           <input type="text" name="quantity" class="qty-val" value="${value.qty}" min="1" readonly>
+                           <a href="javascript:void(0)" class="qty-down ${parseInt(value.qty, 10) <= 1 ? 'is-disabled' : ''}" id="${value.rowId}" onclick="cartDecrement(this.id)" aria-label="Decrease quantity" aria-disabled="${parseInt(value.qty, 10) <= 1 ? 'true' : 'false'}">-</a>
                           </div>
                      </div>
                  </td>
@@ -1411,14 +1519,14 @@
                  </td>
 
                  <td class="action text-center" data-title="Remove">
-                  <a type="submit" class="text-body" style="cursor:pointer;" id="${value.rowId}" onclick="cartRemove(this.id)"><i class="fi-rs-trash"></i></a></td>       </tr>`
+                  <a href="javascript:void(0)" class="text-body" style="cursor:pointer;" id="${value.rowId}" onclick="cartRemove(this.id)"><i class="fi-rs-trash"></i></a></td>       </tr>`
                });
                  $('#cartPage').html(rows);
              }
           })
           }
-          // Delay cart load until after page renders
-          setTimeout(function(){ cart(); }, 1000);
+          // Fallback cart load only if cart page didn't already trigger it
+          setTimeout(function(){ if ($('#cartPage').length && !window.__sgCartLoaded) { cart(); } }, 1000);
 
          // Handle properties changes — instant update without full re-render
          $(document).on('change', '.cart-size-select, .cart-color-select', function(){
@@ -1463,9 +1571,10 @@
                              $subtotalCell.css({'color': ''});
                          }, 800);
                          
-                         // Update data-rowid on ALL elements in this row to the new rowId
+                         // Update data-rowid & data-price on ALL elements in this row
                          var newRowId = data.newRowId;
                          $row.attr('data-rowid', newRowId);
+                         $row.attr('data-price', String(data.price).replace(/,/g, ''));
                          $row.find('.cart-size-select').attr('data-rowid', newRowId).data('rowid', newRowId);
                          $row.find('.cart-color-select').attr('data-rowid', newRowId).data('rowid', newRowId);
                          $row.find('.qty-down').attr('id', newRowId);
@@ -1502,114 +1611,250 @@
              });
          });
 
+         function renderCouponSummaryHtml(data) {
+             if (!$('#couponCalField').length) return;
+             if (data.coupon) {
+                 var c = data.coupon;
+                 $('#couponCalField').html(
+                     `<tr>
+                        <td class="cart_total_label"><h6 class="text-muted">Subtotal</h6></td>
+                        <td class="cart_total_amount"><h4 class="text-brand text-end">Gh ${c.subtotal}</h4></td>
+                     </tr>
+                     <tr>
+                        <td class="cart_total_label"><h6 class="text-muted">Coupon</h6></td>
+                        <td class="cart_total_amount"><h6 class="text-brand text-end">${c.coupon_name} <a href="javascript:void(0)" onclick="couponRemove()"><i class="fi-rs-trash"></i></a></h6></td>
+                     </tr>
+                     <tr>
+                        <td class="cart_total_label"><h6 class="text-muted">Discount Amount</h6></td>
+                        <td class="cart_total_amount"><h4 class="text-brand text-end">Gh ${c.discount_amount}</h4></td>
+                     </tr>
+                     <tr>
+                        <td class="cart_total_label"><h6 class="text-muted">Grand Total</h6></td>
+                        <td class="cart_total_amount"><h4 class="text-brand text-end">Gh ${c.total_amount}</h4></td>
+                     </tr>`
+                 );
+             } else if (data.cartTotal !== undefined) {
+                 $('#couponCalField').html(
+                     `<tr>
+                        <td class="cart_total_label"><h6 class="text-muted">Subtotal</h6></td>
+                        <td class="cart_total_amount"><h4 class="text-brand text-center">Gh ${data.cartTotal}</h4></td>
+                     </tr>
+                     <tr>
+                        <td class="cart_total_label"><h6 class="text-muted">Grand Total</h6></td>
+                        <td class="cart_total_amount"><h4 class="text-brand text-center">Gh ${data.cartTotal}</h4></td>
+                     </tr>`
+                 );
+             }
+         }
+
+         function recalculateCartSummaryOptimistically() {
+             var total = 0;
+             var totalQty = 0;
+             $('#cartPage tr.cart-item-row').each(function(){
+                 var $r = $(this);
+                 var price = parseFloat($r.attr('data-price')) || parseFloat($r.find('.cart-unit-price').text().replace(/[^0-9.]/g, '')) || 0;
+                 var qty = parseInt($r.find('.qty-val').val(), 10) || 0;
+                 total += price * qty;
+                 totalQty += qty;
+             });
+             var formattedTotal = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+             $('#cartQty, #cartQty-mobile').text(totalQty);
+             if ($('#couponCalField tr').length <= 2) {
+                 renderCouponSummaryHtml({ cartTotal: formattedTotal });
+             }
+         }
+
+         function findServerCartItem(carts, rowId) {
+             if (!carts) return null;
+             if (carts[rowId]) return carts[rowId];
+             var found = null;
+             $.each(carts, function(k, item) {
+                 if (item && item.rowId === rowId) {
+                     found = item;
+                     return false;
+                 }
+             });
+             return found;
+         }
+
+         function syncCartRowFromServer(rowId, data, reqSeq) {
+             if (data.cartItems === 0) {
+                 window.location.reload();
+                 return;
+             }
+             var $row = $('#cartPage tr.cart-item-row[data-rowid="' + rowId + '"]');
+             // Ignore stale out-of-order responses from earlier rapid clicks
+             if (reqSeq !== undefined && $row.length && ($row.data('reqSeq') || 0) !== reqSeq) {
+                 return;
+             }
+             var serverItem = findServerCartItem(data.carts, rowId);
+             if (!serverItem) {
+                 $row.fadeOut(180, function(){ $(this).remove(); });
+             } else if ($row.length) {
+                 $row.find('.qty-val').val(serverItem.qty);
+                 var isMin = parseInt(serverItem.qty, 10) <= 1;
+                 $row.find('.qty-down').toggleClass('is-disabled', isMin).attr('aria-disabled', isMin ? 'true' : 'false');
+                 var $sub = $row.find('.cart-subtotal');
+                 $sub.text('Gh ' + serverItem.subtotal);
+                 $sub.css('color', '#3bb77e');
+                 setTimeout(function(){ $sub.css('color', ''); }, 450);
+             }
+             renderCouponSummaryHtml(data);
+             miniCart(data);
+         }
+
          // Cart Remove Start
          function cartRemove(id){
+                 var $row = $('#cartPage tr.cart-item-row[data-rowid="' + id + '"]');
+                 $row.css('opacity', '0.5');
                  $.ajax({
                      type: "GET",
                      dataType: 'json',
+                     cache: false,
                      url: "/cart-remove/"+id,
                      success:function(data){
-                         cart();
-                         miniCart(data);
-                        //  couponCalculation();
-                          // Start Message
-                 const Toast = Swal.mixin({
-                       toast: true,
-                       position: 'top-end',
-
-                       showConfirmButton: false,
-                       timer: 3000
-                 })
-                 if ($.isEmptyObject(data.error)) {
-
-                         Toast.fire({
-                         type: 'success',
-                         icon: 'success',
-                         title: data.success,
-                         })
-                 }else{
-
-                Toast.fire({
-                         type: 'error',
-                         icon: 'error',
-                         title: data.error,
-                         })
-                     }
-                   // End Message
+                         if ($.isEmptyObject(data.error)) {
+                             if (data.cartItems === 0) {
+                                 window.location.reload();
+                                 return;
+                             }
+                             $row.fadeOut(180, function(){ $(this).remove(); });
+                             renderCouponSummaryHtml(data);
+                             miniCart(data);
+                         } else {
+                             $row.css('opacity', '1');
+                         }
+                         const Toast = Swal.mixin({
+                               toast: true,
+                               position: 'top-end',
+                               showConfirmButton: false,
+                               timer: 2500
+                         });
+                         if ($.isEmptyObject(data.error)) {
+                             Toast.fire({ type: 'success', icon: 'success', title: data.success });
+                         } else {
+                             Toast.fire({ type: 'error', icon: 'error', title: data.error });
+                         }
+                     },
+                     error: function(){
+                         $row.css('opacity', '1');
                      }
                  })
              }
          // Cart Remove End
 
-         // Cart INCREMENT
+         // Cart INCREMENT (Instant optimistic update + authoritative server sync)
          function cartIncrement(rowId){
+            var $row = $('#cartPage tr.cart-item-row[data-rowid="' + rowId + '"]');
+            var $qtyInput = $row.find('.qty-val');
+            var $subCell = $row.find('.cart-subtotal');
+            var prevQty = parseInt($qtyInput.val(), 10) || 1;
+            var prevSubText = $subCell.text();
+            var unitPrice = parseFloat($row.attr('data-price')) || parseFloat($row.find('.cart-unit-price').text().replace(/[^0-9.]/g, '')) || 0;
+            var reqSeq = ($row.data('reqSeq') || 0) + 1;
+            $row.data('reqSeq', reqSeq);
+
+            if ($row.length) {
+                var nextQty = prevQty + 1;
+                $qtyInput.val(nextQty);
+                $row.find('.qty-down').removeClass('is-disabled').attr('aria-disabled', 'false');
+                $subCell.text('Gh ' + (unitPrice * nextQty));
+                recalculateCartSummaryOptimistically();
+            }
+
             $.ajax({
                 type: 'GET',
                 url: "/cart-increment/"+rowId,
                 dataType: 'json',
+                cache: false,
                 success:function(data){
-                    couponCalculation();
-                    cart();
-                    miniCart(data);
-
-                    // Start Message
                     const Toast = Swal.mixin({
                               toast: true,
                               position: 'top-end',
                               icon: 'success',
                               showConfirmButton: false,
-                              timer: 3000
-                     })
+                              timer: 2500
+                     });
                      if ($.isEmptyObject(data.error)){
-                        Toast.fire({
-                        type: 'success',
-                        icon: 'success',
-                        title: data.success,
-                        })
-                     }else{
-
-                        Toast.fire({
-                              type: 'error',
-                              icon: 'error',
-                              title: data.error,
-                        })
+                        syncCartRowFromServer(rowId, data, reqSeq);
+                        Toast.fire({ type: 'success', icon: 'success', title: data.success });
+                     } else {
+                        if ($row.length && ($row.data('reqSeq') || 0) === reqSeq) {
+                            $qtyInput.val(prevQty);
+                            $subCell.text(prevSubText);
+                            recalculateCartSummaryOptimistically();
+                        }
+                        Toast.fire({ type: 'error', icon: 'error', title: data.error });
                      }
-                  }
+                  },
+                error: function(){
+                    if ($row.length && ($row.data('reqSeq') || 0) === reqSeq) {
+                        $qtyInput.val(prevQty);
+                        $subCell.text(prevSubText);
+                        recalculateCartSummaryOptimistically();
+                    }
+                }
             });
          }
          // Cart INCREMENT End
-         // Cart Decrement Start
+
+         // Cart Decrement Start (Instant optimistic update + authoritative server sync; minimum qty = 1)
          function cartDecrement(rowId){
+            var $row = $('#cartPage tr.cart-item-row[data-rowid="' + rowId + '"]');
+            var $qtyInput = $row.find('.qty-val');
+            var $subCell = $row.find('.cart-subtotal');
+            var prevQty = parseInt($qtyInput.val(), 10) || 1;
+
+            // Never reduce below 1; keep "-" disabled at qty 1
+            if (prevQty <= 1) {
+                $row.find('.qty-down').addClass('is-disabled').attr('aria-disabled', 'true');
+                return;
+            }
+
+            var prevSubText = $subCell.text();
+            var unitPrice = parseFloat($row.attr('data-price')) || parseFloat($row.find('.cart-unit-price').text().replace(/[^0-9.]/g, '')) || 0;
+            var reqSeq = ($row.data('reqSeq') || 0) + 1;
+            $row.data('reqSeq', reqSeq);
+
+            if ($row.length) {
+                var nextQty = prevQty - 1;
+                $qtyInput.val(nextQty);
+                var isMin = nextQty <= 1;
+                $row.find('.qty-down').toggleClass('is-disabled', isMin).attr('aria-disabled', isMin ? 'true' : 'false');
+                $subCell.text('Gh ' + (unitPrice * nextQty));
+                recalculateCartSummaryOptimistically();
+            }
+
             $.ajax({
                type: 'GET',
                url: "/cart-decrement/"+rowId,
                dataType: 'json',
+               cache: false,
                success:function(data){
-                  couponCalculation();
-                  cart();
-                  miniCart(data);
-
-                  // Start Message
                   const Toast = Swal.mixin({
                               toast: true,
                               position: 'top-end',
                               icon: 'success',
                               showConfirmButton: false,
-                              timer: 3000
-                  })
+                              timer: 2500
+                  });
                   if ($.isEmptyObject(data.error)){
-                     Toast.fire({
-                     type: 'success',
-                     icon: 'success',
-                     title: data.success,
-                     })
-                  }else{
-
-                     Toast.fire({
-                           type: 'error',
-                           icon: 'error',
-                           title: data.error,
-                     })
+                     syncCartRowFromServer(rowId, data, reqSeq);
+                     Toast.fire({ type: 'success', icon: 'success', title: data.success });
+                  } else {
+                     if ($row.length && ($row.data('reqSeq') || 0) === reqSeq) {
+                        $qtyInput.val(prevQty);
+                        $subCell.text(prevSubText);
+                        recalculateCartSummaryOptimistically();
+                     }
+                     Toast.fire({ type: 'error', icon: 'error', title: data.error });
+                  }
+               },
+               error: function(){
+                  if ($row.length && ($row.data('reqSeq') || 0) === reqSeq) {
+                     $qtyInput.val(prevQty);
+                     $subCell.text(prevSubText);
+                     recalculateCartSummaryOptimistically();
                   }
                }
             });
@@ -1801,13 +2046,23 @@
             @endphp
             <!-- Verification Modal -->
             <div class="modal fade" id="profileVerificationModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="profileVerificationModalLabel" aria-hidden="true">
-               <div class="modal-dialog modal-dialog-centered">
-                  <div class="modal-content" style="border-radius: 18px; border: none; box-shadow: 0 15px 50px rgba(0,0,0,0.15);">
-                     <div class="modal-header bg-light" style="border-bottom: 1px solid #f1f2f4; border-radius: 18px 18px 0 0; padding: 20px 24px;">
-                        <h5 class="modal-title" id="profileVerificationModalLabel" style="font-family: 'Outfit', sans-serif; font-weight: 700; color: #253D4E; display: flex; align-items: center; gap: 10px;">
-                           <span>🔒</span> Complete Your Profile Details
-                        </h5>
+               <div class="modal-dialog modal-dialog-centered sg-pv-dialog">
+                  <div class="modal-content sg-pv-card">
+                     <div class="sg-pv-accent" aria-hidden="true"></div>
+                     <div class="sg-pv-header">
+                        <div class="sg-pv-icon-tile" aria-hidden="true">
+                           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                              <polyline points="9 12 11 14 15 10"></polyline>
+                           </svg>
+                        </div>
+                        <div class="sg-pv-header-text">
+                           <span class="sg-pv-badge">One Quick Step</span>
+                           <h5 class="sg-pv-title" id="profileVerificationModalLabel">Complete Your Profile Details</h5>
+                           <p class="sg-pv-subtitle">Confirm your campus &amp; phone details so your orders reach you safely.</p>
+                        </div>
                      </div>
+
                      <form method="POST" action="{{ route('user.profile.update') }}">
                         @csrf
                         <input type="hidden" name="is_modal" value="1">
@@ -1817,14 +2072,11 @@
                         <input type="hidden" name="email" value="{{ $user->email }}">
                         <input type="hidden" name="address" value="{{ $user->address ?? 'N/A' }}">
 
-                        <div class="modal-body" style="padding: 24px;">
-                           <p class="text-muted mb-20" style="font-size: 13px; line-height: 1.5;">
-                              Please verify or complete your details to proceed. This ensures your orders are processed correctly and deliveries reach you safely.
-                           </p>
+                        <div class="modal-body sg-pv-body">
                            @if($user->status_identity === 'student' || $user->status_identity === 'partner' || $user->status_identity === 'non-student')
-                               <div class="form-group mb-15">
-                                  <label class="form-label-sm" style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 6px;">Institution *</label>
-                                  <select name="institution" id="modal_institution" class="form-control" style="height: 48px; border-radius: 10px; font-size: 14px;" required>
+                               <div class="sg-pv-field">
+                                  <label class="sg-pv-label" for="modal_institution">Institution <span class="sg-pv-req">*</span></label>
+                                  <select name="institution" id="modal_institution" class="form-control sg-pv-control" required>
                                      <option value="" disabled {{ empty($user->institution) ? 'selected' : '' }}>-- Select Institution --</option>
                                      @foreach($modalInstitutions as $inst)
                                         <option value="{{ $inst->district_name }}" data-id="{{ $inst->id }}" {{ $user->institution == $inst->district_name ? 'selected' : '' }}>{{ $inst->district_name }}</option>
@@ -1833,46 +2085,224 @@
                                </div>
 
                                @if($user->status_identity === 'non-student' || ($user->status_identity === 'partner' && $user->resident_type === 'location'))
-                                  <div class="form-group mb-15" id="modal-location-select-wrapper">
-                                     <label class="form-label-sm" style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 6px;">Location (Non-Student) *</label>
-                                     <select name="location" id="modal_hall" class="form-control" style="height: 48px; border-radius: 10px; font-size: 14px;" required>
+                                  <div class="sg-pv-field" id="modal-location-select-wrapper">
+                                     <label class="sg-pv-label" for="modal_hall">Location (Non-Student) <span class="sg-pv-req">*</span></label>
+                                     <select name="location" id="modal_hall" class="form-control sg-pv-control" required>
                                         <option value="" disabled selected>-- Select Location --</option>
                                      </select>
                                   </div>
                                @elseif($user->resident_type === 'non-resident')
-                                  <div class="form-group mb-15" id="modal-residence-select-wrapper">
-                                     <label class="form-label-sm" style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 6px;">Name of Residence *</label>
-                                     <select name="hall" id="modal_hall" class="form-control" style="height: 48px; border-radius: 10px; font-size: 14px;" required>
+                                  <div class="sg-pv-field" id="modal-residence-select-wrapper">
+                                     <label class="sg-pv-label" for="modal_hall">Name of Residence <span class="sg-pv-req">*</span></label>
+                                     <select name="hall" id="modal_hall" class="form-control sg-pv-control" required>
                                         <option value="" disabled selected>-- Select Residence --</option>
                                      </select>
                                   </div>
                                @else
-                                  <div class="form-group mb-15" id="modal-hall-select-wrapper">
-                                     <label class="form-label-sm" style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 6px;">Residence Hall *</label>
-                                     <select name="hall" id="modal_hall" class="form-control" style="height: 48px; border-radius: 10px; font-size: 14px;" required>
+                                  <div class="sg-pv-field" id="modal-hall-select-wrapper">
+                                     <label class="sg-pv-label" for="modal_hall">Residence Hall <span class="sg-pv-req">*</span></label>
+                                     <select name="hall" id="modal_hall" class="form-control sg-pv-control" required>
                                         <option value="" disabled selected>-- Select Hall --</option>
                                      </select>
                                   </div>
                                @endif
                             @endif
 
-                            <div class="form-group mb-0">
-                               <label class="form-label-sm" style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 6px;">Phone Number *</label>
-                               <input type="text" name="phone" id="modal_phone" value="{{ $user->phone }}" class="form-control" style="height: 48px; border-radius: 10px; font-size: 14px;" placeholder="e.g. 0243036092" required pattern="[0-9]{10}" maxlength="10" minlength="10" inputmode="numeric" title="Phone number must be exactly 10 digits (e.g. 0243036092)">
-                               <div id="modal_phone_feedback" style="display: none; color: #d9534f; font-size: 12px; margin-top: 5px; font-weight: 500;">
+                            <div class="sg-pv-field mb-0">
+                               <label class="sg-pv-label" for="modal_phone">Phone Number <span class="sg-pv-req">*</span></label>
+                               <div class="sg-pv-input-wrap">
+                                  <span class="sg-pv-input-icon" aria-hidden="true">
+                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                                  </span>
+                                  <input type="text" name="phone" id="modal_phone" value="{{ $user->phone }}" class="form-control sg-pv-control sg-pv-phone-input" placeholder="e.g. 0243036092" required pattern="[0-9]{10}" maxlength="10" minlength="10" inputmode="numeric" title="Phone number must be exactly 10 digits (e.g. 0243036092)">
+                               </div>
+                               <span class="sg-pv-hint">10-digit Ghana mobile number for delivery updates</span>
+                               <div id="modal_phone_feedback" class="sg-pv-feedback" style="display: none;">
                                   This phone number is already registered by another user.
                                </div>
                             </div>
                          </div>
-                         <div class="modal-footer" style="border-top: 1px solid #f1f2f4; padding: 16px 24px; display: flex; justify-content: flex-end;">
-                            <button type="submit" class="btn btn-default hover-up font-xs" style="background-color: #3BB77E; border-color: #3BB77E; color: white; padding: 12px 30px; border-radius: 10px; font-weight: 700; width: 100%;">
-                               Save and Continue
+
+                         <div class="modal-footer sg-pv-footer">
+                            <button type="submit" class="sg-pv-submit">
+                               <span>Save &amp; Continue</span>
+                               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                             </button>
                          </div>
                       </form>
                   </div>
                </div>
             </div>
+
+            <style>
+               .sg-pv-dialog {
+                  max-width: 460px !important;
+                  margin: 16px auto !important;
+                  padding: 0 12px;
+               }
+               .sg-pv-card {
+                  border-radius: 22px !important;
+                  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+                  overflow: visible !important;
+                  background: #ffffff !important;
+                  box-shadow: 0 28px 65px -16px rgba(15, 23, 42, 0.34) !important;
+                  font-family: 'Inter', sans-serif;
+               }
+               .sg-pv-accent {
+                  height: 4px;
+                  width: 100%;
+                  border-radius: 22px 22px 0 0;
+                  background: linear-gradient(90deg, #3bb77e 0%, #f59e0b 50%, #3bb77e 100%);
+               }
+               .sg-pv-header {
+                  background: linear-gradient(145deg, #270d0d 0%, #3d1515 100%);
+                  padding: 22px 24px;
+                  display: flex;
+                  align-items: flex-start;
+                  gap: 14px;
+               }
+               .sg-pv-icon-tile {
+                  width: 46px;
+                  height: 46px;
+                  border-radius: 14px;
+                  background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%);
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  flex-shrink: 0;
+                  box-shadow: 0 8px 20px rgba(59, 183, 126, 0.35);
+                  margin-top: 2px;
+               }
+               .sg-pv-header-text {
+                  flex: 1;
+                  min-width: 0;
+               }
+               .sg-pv-badge {
+                  display: inline-block;
+                  font-size: 10.5px;
+                  font-weight: 700;
+                  text-transform: uppercase;
+                  letter-spacing: 0.05em;
+                  color: #86efac;
+                  background: rgba(74, 222, 128, 0.14);
+                  border: 1px solid rgba(74, 222, 128, 0.28);
+                  padding: 2px 9px;
+                  border-radius: 999px;
+                  margin-bottom: 6px;
+               }
+               .sg-pv-title {
+                  font-family: 'Outfit', sans-serif !important;
+                  font-size: 20px !important;
+                  font-weight: 800 !important;
+                  color: #ffffff !important;
+                  margin: 0 0 4px !important;
+                  line-height: 1.25;
+               }
+               .sg-pv-subtitle {
+                  font-size: 12.5px;
+                  color: rgba(255, 255, 255, 0.72);
+                  margin: 0;
+                  line-height: 1.45;
+               }
+               .sg-pv-body {
+                  padding: 22px 24px 18px !important;
+               }
+               .sg-pv-field {
+                  margin-bottom: 16px;
+               }
+               .sg-pv-label {
+                  display: block;
+                  font-size: 12px;
+                  font-weight: 700;
+                  color: #334155;
+                  margin-bottom: 6px;
+               }
+               .sg-pv-req {
+                  color: #ef4444;
+               }
+               .sg-pv-control.form-control {
+                  height: 46px !important;
+                  border-radius: 12px !important;
+                  border: 1.5px solid #e2e8f0 !important;
+                  background: #f8fafc !important;
+                  color: #1e293b !important;
+                  font-size: 14px !important;
+                  font-weight: 600 !important;
+                  padding: 0 14px !important;
+                  box-shadow: none !important;
+                  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease !important;
+               }
+               .sg-pv-control.form-control:focus {
+                  background: #ffffff !important;
+                  border-color: #3bb77e !important;
+                  box-shadow: 0 0 0 3.5px rgba(59, 183, 126, 0.15) !important;
+               }
+               .sg-pv-input-wrap {
+                  position: relative;
+               }
+               .sg-pv-input-icon {
+                  position: absolute;
+                  left: 14px;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  color: #94a3b8;
+                  display: inline-flex;
+                  pointer-events: none;
+               }
+               .sg-pv-phone-input.form-control {
+                  padding-left: 40px !important;
+               }
+               .sg-pv-hint {
+                  display: block;
+                  font-size: 11.5px;
+                  color: #94a3b8;
+                  margin-top: 5px;
+               }
+               .sg-pv-feedback {
+                  color: #dc2626;
+                  font-size: 12px;
+                  font-weight: 600;
+                  margin-top: 6px;
+                  background: #fef2f2;
+                  border: 1px solid #fecaca;
+                  padding: 6px 10px;
+                  border-radius: 8px;
+               }
+               .sg-pv-footer {
+                  border-top: 1px solid #f1f5f9 !important;
+                  padding: 16px 24px 22px !important;
+                  background: #ffffff !important;
+                  border-radius: 0 0 22px 22px !important;
+               }
+               .sg-pv-submit {
+                  width: 100%;
+                  height: 48px;
+                  border: none;
+                  border-radius: 13px;
+                  background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%) !important;
+                  color: #ffffff !important;
+                  font-family: 'Outfit', sans-serif;
+                  font-size: 15px;
+                  font-weight: 700;
+                  display: inline-flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  cursor: pointer;
+                  box-shadow: 0 10px 24px rgba(59, 183, 126, 0.3);
+                  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+               }
+               .sg-pv-submit:hover:not(:disabled) {
+                  filter: brightness(1.05);
+                  transform: translateY(-1px);
+                  box-shadow: 0 14px 28px rgba(59, 183, 126, 0.4);
+               }
+               .sg-pv-submit:disabled {
+                  opacity: 0.55;
+                  cursor: not-allowed;
+                  box-shadow: none;
+               }
+            </style>
 
             <script type="text/javascript">
                 document.addEventListener("DOMContentLoaded", function() {
@@ -1996,21 +2426,187 @@
       @if(session('welcome_notice'))
          <!-- Welcome Notice Modal -->
          <div class="modal fade" id="welcomeNoticeModal" tabindex="-1" aria-labelledby="welcomeNoticeModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-               <div class="modal-content" style="border-radius: 24px; border: none; overflow: hidden; background: linear-gradient(135deg, #ffffff 0%, #f4fbf7 100%); box-shadow: 0 20px 60px rgba(59, 183, 126, 0.15);">
-                  <div style="padding: 40px 30px; text-align: center;">
-                     <div style="font-size: 60px; margin-bottom: 20px;">🎉</div>
-                     <h3 id="welcomeNoticeModalLabel" style="font-family: 'Outfit', sans-serif; font-weight: 800; color: #253D4E; margin-bottom: 12px;">Welcome to your Dashboard!</h3>
-                     <p style="font-size: 15px; color: #7E7E7E; line-height: 1.6; margin-bottom: 30px;">
-                        Your profile details have been successfully verified. You are now ready to place orders and enjoy swift, campus-wide deliveries!
+            <div class="modal-dialog modal-dialog-centered sg-wn-dialog">
+               <div class="modal-content sg-wn-card">
+                  <div class="sg-wn-accent" aria-hidden="true"></div>
+                  <div class="sg-wn-hero">
+                     <div class="sg-wn-icon-ring">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                           <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                           <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                     </div>
+                     <span class="sg-wn-pill">Profile Verified</span>
+                  </div>
+
+                  <div class="sg-wn-body">
+                     <h3 id="welcomeNoticeModalLabel" class="sg-wn-title">Welcome to Your Dashboard!</h3>
+                     <p class="sg-wn-desc">
+                        Your profile details are all set. You're ready to place orders, track deliveries live, and enjoy fast campus-wide doorstep delivery.
                      </p>
-                     <button type="button" class="btn btn-default hover-up" data-bs-dismiss="modal" style="background-color: #3BB77E; border-color: #3BB77E; color: white; padding: 12px 40px; border-radius: 12px; font-weight: 700; width: 100%; font-size: 14px;">
-                        Explore Products
-                     </button>
+
+                     <div class="sg-wn-perks">
+                        <div class="sg-wn-perk">
+                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                           <span>Fast Campus Drop</span>
+                        </div>
+                        <div class="sg-wn-perk">
+                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                           <span>Easy MoMo &amp; Card</span>
+                        </div>
+                     </div>
+
+                     <div class="sg-wn-actions">
+                        <a href="{{ route('shop.page') }}" class="sg-wn-btn-primary">
+                           <span>Explore Products</span>
+                           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                        </a>
+                        <button type="button" class="sg-wn-btn-secondary" data-bs-dismiss="modal">
+                           Stay on Dashboard
+                        </button>
+                     </div>
                   </div>
                </div>
             </div>
          </div>
+
+         <style>
+            .sg-wn-dialog {
+               max-width: 440px !important;
+               margin: 16px auto !important;
+               padding: 0 12px;
+            }
+            .sg-wn-card {
+               border-radius: 24px !important;
+               border: 1px solid rgba(15, 23, 42, 0.08) !important;
+               overflow: hidden !important;
+               background: #ffffff !important;
+               box-shadow: 0 28px 65px -16px rgba(15, 23, 42, 0.34) !important;
+               font-family: 'Inter', sans-serif;
+            }
+            .sg-wn-accent {
+               height: 4px;
+               width: 100%;
+               background: linear-gradient(90deg, #3bb77e 0%, #f59e0b 50%, #3bb77e 100%);
+            }
+            .sg-wn-hero {
+               background: linear-gradient(145deg, #270d0d 0%, #3d1515 100%);
+               padding: 28px 24px 22px;
+               text-align: center;
+               position: relative;
+            }
+            .sg-wn-icon-ring {
+               width: 72px;
+               height: 72px;
+               border-radius: 22px;
+               background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%);
+               display: inline-flex;
+               align-items: center;
+               justify-content: center;
+               margin-bottom: 14px;
+               box-shadow: 0 12px 28px rgba(59, 183, 126, 0.38);
+               animation: sgWnFloat 2.6s ease-in-out infinite;
+            }
+            .sg-wn-pill {
+               display: inline-flex;
+               align-items: center;
+               padding: 4px 12px;
+               border-radius: 999px;
+               background: rgba(74, 222, 128, 0.16);
+               border: 1px solid rgba(74, 222, 128, 0.32);
+               color: #86efac;
+               font-size: 11.5px;
+               font-weight: 700;
+               letter-spacing: 0.04em;
+               text-transform: uppercase;
+            }
+            .sg-wn-body {
+               padding: 26px 26px 24px;
+               text-align: center;
+            }
+            .sg-wn-title {
+               font-family: 'Outfit', sans-serif !important;
+               font-weight: 800 !important;
+               color: #253d4e !important;
+               font-size: 23px !important;
+               margin: 0 0 8px !important;
+               letter-spacing: -0.02em;
+               line-height: 1.25;
+            }
+            .sg-wn-desc {
+               font-size: 14px;
+               color: #64748b;
+               line-height: 1.6;
+               margin: 0 0 18px;
+            }
+            .sg-wn-perks {
+               display: grid;
+               grid-template-columns: 1fr 1fr;
+               gap: 10px;
+               margin-bottom: 20px;
+            }
+            .sg-wn-perk {
+               display: inline-flex;
+               align-items: center;
+               justify-content: center;
+               gap: 6px;
+               padding: 9px 10px;
+               border-radius: 11px;
+               background: #f0fdf4;
+               border: 1px solid #dcfce7;
+               font-size: 12px;
+               font-weight: 700;
+               color: #166534;
+            }
+            .sg-wn-actions {
+               display: flex;
+               flex-direction: column;
+               gap: 8px;
+            }
+            .sg-wn-btn-primary {
+               width: 100%;
+               height: 48px;
+               border-radius: 13px;
+               background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%) !important;
+               color: #ffffff !important;
+               font-family: 'Outfit', sans-serif;
+               font-size: 15px;
+               font-weight: 700;
+               display: inline-flex;
+               align-items: center;
+               justify-content: center;
+               gap: 8px;
+               text-decoration: none !important;
+               box-shadow: 0 10px 24px rgba(59, 183, 126, 0.3);
+               transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+            }
+            .sg-wn-btn-primary:hover {
+               filter: brightness(1.05);
+               transform: translateY(-1px);
+               box-shadow: 0 14px 28px rgba(59, 183, 126, 0.4);
+               color: #ffffff !important;
+            }
+            .sg-wn-btn-secondary {
+               width: 100%;
+               height: 40px;
+               border-radius: 11px;
+               border: none;
+               background: transparent;
+               color: #64748b;
+               font-size: 13px;
+               font-weight: 700;
+               cursor: pointer;
+               transition: color 0.16s ease, background-color 0.16s ease;
+            }
+            .sg-wn-btn-secondary:hover {
+               color: #253d4e;
+               background: #f8fafc;
+            }
+            @keyframes sgWnFloat {
+               0%, 100% { transform: translateY(0); }
+               50% { transform: translateY(-5px); }
+            }
+         </style>
 
          <script type="text/javascript">
             document.addEventListener("DOMContentLoaded", function() {
@@ -2023,19 +2619,13 @@
       @if(!request()->is('user/complaints*'))
         @php
           try {
-              $ip = request()->ip();
               $sessionId = session()->getId();
               $url = request()->fullUrl();
-              
-              $recentVisitExists = \Illuminate\Support\Facades\DB::table('chat_visitor_logs')
-                  ->where('session_id', $sessionId)
-                  ->where('url', $url)
-                  ->where('created_at', '>=', now()->subMinutes(5))
-                  ->exists();
-                  
-              if (!$recentVisitExists) {
+              $visitCacheKey = 'chat_visit_' . md5($sessionId . '|' . $url);
+
+              if (\Illuminate\Support\Facades\Cache::add($visitCacheKey, 1, 300)) {
                   \Illuminate\Support\Facades\DB::table('chat_visitor_logs')->insert([
-                      'ip_address' => $ip,
+                      'ip_address' => request()->ip(),
                       'session_id' => $sessionId,
                       'url' => $url,
                       'chat_started' => false,

@@ -1,1166 +1,1065 @@
 @extends('front.master')
 @section('content')
 @section('title')
-{{ $product->product_name }}
+    {{ $product->product_name }} — Smart Groceries & Delivery
 @endsection
 
+@php
+    $sellingPrice = (float) $product->selling_price;
+    $discountPct = $product->discount_price !== null ? (float) $product->discount_price : 0;
+    $hasDiscount = $discountPct > 0;
+    $new_price = $hasDiscount ? ((100 - $discountPct) / 100) * $sellingPrice : $sellingPrice;
+
+    $valid_colors = [];
+    if (!empty($product->product_color)) {
+        foreach (explode(',', $product->product_color) as $c) {
+            $trimmed_c = trim($c);
+            if ($trimmed_c !== '' && strtolower($trimmed_c) !== 'none' && strtolower($trimmed_c) !== 'color or type') {
+                $valid_colors[] = $trimmed_c;
+            }
+        }
+    }
+
+    $tagsList = !empty($product->product_tags)
+        ? array_values(array_filter(array_map('trim', explode(',', $product->product_tags))))
+        : [];
+@endphp
+
+{{-- Breadcrumb Bar --}}
+<div class="sg-pd-breadcrumb-bar">
+    <div class="container">
+        <div class="sg-pd-bc-inner">
+            <nav class="sg-pd-bc" aria-label="Breadcrumb">
+                <a href="{{ url('/') }}"><i class="fi-rs-home"></i> Home</a>
+                <span class="sg-pd-bc-sep">/</span>
+                @if($product->category)
+                    <a href="{{ url('product/category/' . $cat_id . '/' . $product->category->category_slug) }}">
+                        {{ $product->category->category_name }}
+                    </a>
+                    <span class="sg-pd-bc-sep">/</span>
+                @endif
+                @if($product->subcategory)
+                    <a href="{{ url('product/subcategory/' . $product->subcategory->id . '/' . $product->subcategory->subcategory_slug) }}">
+                        {{ $product->subcategory->subcategory_name }}
+                    </a>
+                    <span class="sg-pd-bc-sep">/</span>
+                @endif
+                <span class="sg-pd-bc-current">{{ $product->product_name }}</span>
+            </nav>
+            <a href="{{ route('shop.page') }}" class="sg-pd-back-link d-none d-md-inline-flex">
+                &larr; Back to Shop
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container sg-pd-container mb-50">
+    {{-- Main Product Hero Card --}}
+    <div class="sg-pd-card">
+        <div class="row g-4 align-items-start">
+            {{-- Left Column: Image Gallery --}}
+            <div class="col-lg-5 col-md-5 col-12">
+                <div class="detail-gallery sg-pd-gallery">
+                    <div class="sg-pd-gallery-stage">
+                        @if($hasDiscount)
+                            <span class="sg-pd-discount-ribbon">-{{ round($discountPct) }}% OFF</span>
+                        @endif
+                        <div class="product-image-slider">
+                            @if($multiImage->isEmpty())
+                                <figure class="sg-pd-figure">
+                                    <img src="{{ asset($product->product_thumbnail) }}" alt="{{ $product->product_name }}" />
+                                </figure>
+                            @else
+                                @foreach($multiImage as $img)
+                                    <figure class="sg-pd-figure">
+                                        <img src="{{ asset($img->photo_name) }}" alt="{{ $product->product_name }}" />
+                                    </figure>
+                                @endforeach
+                            @endif
+                        </div>
+                    </div>
+
+                    @if($multiImage->count() > 1)
+                        <div class="slider-nav-thumbnails sg-pd-thumbs">
+                            @foreach($multiImage as $img)
+                                <div><img src="{{ asset($img->photo_name) }}" alt="{{ $product->product_name }}" /></div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Right Column: Product Summary & Controls --}}
+            <div class="col-lg-7 col-md-7 col-12">
+                <div class="detail-info sg-pd-info">
+                    {{-- Top Meta & Stock Badges --}}
+                    <div class="sg-pd-top-row">
+                        <div class="sg-pd-brand-pills">
+                            @if($product->category)
+                                <a href="{{ url('product/category/' . $cat_id . '/' . $product->category->category_slug) }}" class="sg-pd-cat-pill">
+                                    {{ $product->category->category_name }}
+                                </a>
+                            @endif
+                            @if($product->brand)
+                                <span class="sg-pd-brand-pill">{{ $product->brand->brand_name }}</span>
+                            @endif
+                        </div>
+
+                        @if($total_stock > 0)
+                            <span class="stock-status in-stock sg-pd-stock sg-pd-stock--in">
+                                <span class="sg-pd-stock-dot"></span>
+                                <span>In Stock</span>
+                                <span class="total-qty-stock sg-pd-stock-qty">({{ $total_stock }} available)</span>
+                            </span>
+                        @else
+                            <span class="stock-status out-stock sg-pd-stock sg-pd-stock--out">
+                                <span class="sg-pd-stock-dot"></span>
+                                <span>Out of Stock</span>
+                            </span>
+                        @endif
+                    </div>
+
+                    {{-- Product Title --}}
+                    <div class="sg-pd-title-wrap">
+                        <h1 class="title-detail sg-pd-title" id="dpname">{{ $product->product_name }}</h1>
+                        <div class="qty-stock sg-pd-selected-stock"></div>
+                    </div>
+
+                    @if(!empty($product->short_descp))
+                        <p class="sg-pd-short-desc">{{ $product->short_descp }}</p>
+                    @endif
+
+                    {{-- Price Banner --}}
+                    <div class="product-price-cover sg-pd-price-box">
+                        <span class="get_attribute_price">
+                            @if(!$hasDiscount)
+                                <div class="product-price sg-pd-price-row">
+                                    <span class="current-price sg-pd-current-price" id="detail-current-price" data-base-price="{{ $sellingPrice }}">
+                                        Gh {{ number_format($sellingPrice, 2) }}
+                                    </span>
+                                </div>
+                            @else
+                                <div class="product-price sg-pd-price-row">
+                                    <span class="current-price sg-pd-current-price" id="detail-current-price" data-base-price="{{ $new_price }}">
+                                        Gh {{ number_format($new_price, 2) }}
+                                    </span>
+                                    <span class="old-price sg-pd-old-price" id="detail-old-price" data-base-price="{{ $sellingPrice }}">
+                                        Gh {{ number_format($sellingPrice, 2) }}
+                                    </span>
+                                    <span class="save-price sg-pd-save-badge">Save {{ round($discountPct) }}%</span>
+                                </div>
+                            @endif
+                        </span>
+                        @if($total_stock <= 0)
+                            <div class="sg-pd-out-call">Call for restock: <strong>0548795583 / 0555700931</strong></div>
+                        @endif
+                    </div>
+
+                    {{-- Variant & Size Selectors --}}
+                    <div class="sg-pd-selectors">
+                        <div class="sg-pd-field">
+                            <label for="getPrice" class="sg-pd-label">Size / Pack</label>
+                            <select name="size" id="getPrice" product-id="{{ $product['id'] }}"
+                                    class="sg-pd-select dsize"
+                                    @if($total_stock <= 0) disabled @endif>
+                                <option selected disabled>-- Select size --</option>
+                                @foreach($product['attributes'] as $attribute)
+                                    <option value="{{ $attribute['size'] }}">{{ $attribute['size'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        @if(count($valid_colors) > 0)
+                            <div class="sg-pd-field">
+                                <label for="dcolor" class="sg-pd-label">Variant</label>
+                                <select id="dcolor" class="sg-pd-select" @if($total_stock <= 0) disabled @endif>
+                                    <option selected disabled>-- Select variant --</option>
+                                    @foreach($valid_colors as $color)
+                                        <option value="{{ $color }}">{{ ucwords($color) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+                    </div>
+
+                    {{-- Quantity & Primary Action Row --}}
+                    <div class="sg-pd-actions-row">
+                        <div class="detail-qty sg-pd-qty" @if($total_stock <= 0) style="opacity: 0.5; pointer-events: none;" @endif>
+                            <a href="#" class="qty-down" aria-label="Decrease quantity">-</a>
+                            <input type="text"
+                                   name="quantity"
+                                   id="dqty"
+                                   class="qty-val"
+                                   value="{{ $total_stock > 0 ? 1 : 0 }}"
+                                   min="{{ $total_stock > 0 ? 1 : 0 }}"
+                                   max="{{ $total_stock }}"
+                                   data-stock="{{ $total_stock }}"
+                                   @if($total_stock <= 0) disabled readonly @endif>
+                            <a href="#" class="qty-up" aria-label="Increase quantity">+</a>
+                        </div>
+
+                        <input type="hidden" id="dproduct_id" value="{{ $product->id }}">
+                        <input type="hidden" id="vproduct_id" value="{{ $product->vendor_id }}">
+
+                        <button type="button"
+                                class="button button-add-to-cart sg-pd-add-btn"
+                                onclick="addToCartDetails()"
+                                @if($total_stock <= 0) disabled @endif>
+                            <i class="fi-rs-shopping-cart"></i>
+                            <span>{{ $total_stock > 0 ? 'Add to Cart' : 'Out of Stock' }}</span>
+                        </button>
+
+                        <a href="javascript:;"
+                           aria-label="Add To Wishlist"
+                           title="Add to Wishlist"
+                           class="action-btn sg-pd-wish-btn"
+                           id="{{ $product->id }}"
+                           onclick="addToWishList(this.id)">
+                            <i class="fi-rs-heart"></i>
+                        </a>
+                    </div>
+
+                    {{-- Student-Friendly Trust Strip --}}
+                    <div class="sg-pd-trust-strip">
+                        <div class="sg-pd-trust-item">
+                            <span class="sg-pd-trust-icon">⚡</span>
+                            <span>Fast Campus Delivery</span>
+                        </div>
+                        <div class="sg-pd-trust-item">
+                            <span class="sg-pd-trust-icon">🛡️</span>
+                            <span>Fresh &amp; Verified Stock</span>
+                        </div>
+                        <div class="sg-pd-trust-item">
+                            <span class="sg-pd-trust-icon">💳</span>
+                            <span>Easy MoMo &amp; Card Pay</span>
+                        </div>
+                    </div>
+
+                    {{-- Structured Product Metadata --}}
+                    <div class="sg-pd-meta-grid">
+                        @if($product->product_code)
+                            <div class="sg-pd-meta-chip">
+                                <span class="sg-pd-meta-key">Code:</span>
+                                <span class="sg-pd-meta-val">{{ $product->product_code }}</span>
+                            </div>
+                        @endif
+                        @if($product->subcategory)
+                            <div class="sg-pd-meta-chip">
+                                <span class="sg-pd-meta-key">Subcategory:</span>
+                                <span class="sg-pd-meta-val">{{ $product->subcategory->subcategory_name }}</span>
+                            </div>
+                        @endif
+                        @if(!empty($tagsList))
+                            <div class="sg-pd-meta-chip">
+                                <span class="sg-pd-meta-key">Tags:</span>
+                                <span class="sg-pd-meta-val">{{ implode(', ', array_slice($tagsList, 0, 3)) }}</span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Product Description Card --}}
+    @if(!empty(trim(strip_tags((string) $product->long_descp))))
+        <div class="sg-pd-desc-card mt-30">
+            <div class="sg-pd-desc-header">
+                <span class="sg-pd-desc-tab">Product Description</span>
+            </div>
+            <div class="sg-pd-desc-body entry-main-content">
+                {!! $product->long_descp !!}
+            </div>
+        </div>
+    @endif
+
+    {{-- Related Products --}}
+    @if($relatedProduct && $relatedProduct->isNotEmpty())
+        <section class="sg-pd-related mt-40">
+            <div class="sg-pd-related-header">
+                <div>
+                    <h2 class="sg-pd-related-title">You May Also Like</h2>
+                    <p class="sg-pd-related-sub">More items from {{ optional($product->category)->category_name ?? 'our catalog' }}</p>
+                </div>
+                <a href="{{ route('shop.page') }}" class="sg-pd-related-all">View All Shop &rarr;</a>
+            </div>
+
+            <div class="row g-3">
+                @foreach($relatedProduct as $rel)
+                    @php
+                        $relSell = (float) $rel->selling_price;
+                        $relDisc = $rel->discount_price !== null ? (float) $rel->discount_price : 0;
+                        $relHasDisc = $relDisc > 0;
+                        $relFinal = $relHasDisc ? ((100 - $relDisc) / 100) * $relSell : $relSell;
+                        $relUrl = url('product/details/' . $rel->id . '/' . $rel->product_slug);
+                    @endphp
+                    <div class="col-lg-3 col-md-4 col-6">
+                        <div class="sg-rel-card">
+                            <div class="sg-rel-media">
+                                @if($relHasDisc)
+                                    <span class="sg-rel-badge">-{{ round($relDisc) }}%</span>
+                                @endif
+                                <div class="sg-rel-actions">
+                                    <button type="button" class="sg-rel-icon-btn" title="Add to Wishlist" onclick="addToWishList('{{ $rel->id }}')">
+                                        <i class="fi-rs-heart"></i>
+                                    </button>
+                                    <button type="button" class="sg-rel-icon-btn" title="Quick View" data-bs-toggle="modal" data-bs-target="#quickViewModal" onclick="productView('{{ $rel->id }}')">
+                                        <i class="fi-rs-eye"></i>
+                                    </button>
+                                </div>
+                                <a href="{{ $relUrl }}" class="sg-rel-img-link">
+                                    <img src="{{ asset($rel->product_thumbnail) }}" alt="{{ $rel->product_name }}" loading="lazy" />
+                                </a>
+                            </div>
+                            <div class="sg-rel-body">
+                                <h3 class="sg-rel-title"><a href="{{ $relUrl }}">{{ $rel->product_name }}</a></h3>
+                                <div class="sg-rel-footer">
+                                    <div class="sg-rel-prices">
+                                        <span class="sg-rel-price">Gh {{ number_format($relFinal, 2) }}</span>
+                                        @if($relHasDisc)
+                                            <span class="sg-rel-old">Gh {{ number_format($relSell, 2) }}</span>
+                                        @endif
+                                    </div>
+                                    <a href="{{ $relUrl }}" class="sg-rel-add"><i class="fi-rs-shopping-cart"></i> Add</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </section>
+    @endif
+</div>
+
 <style>
-   .premium-details-container {
-       font-family: 'Inter', sans-serif;
-   }
-   .premium-details-container h2.title-detail {
-       font-family: 'Outfit', sans-serif;
-       font-weight: 800;
-       color: #253D4E;
-       font-size: 32px;
-       margin-bottom: 20px;
-       line-height: 1.25;
-   }
-   /* Main Detail Card */
-   .premium-details-container .product-detail {
-       background: #ffffff;
-       border-radius: 24px;
-       border: 1px solid #f1f2f4;
-       box-shadow: 0 15px 45px rgba(0, 0, 0, 0.02);
-       padding: 40px;
-       margin-top: 20px;
-   }
-   /* Gallery Styles */
-    .premium-details-container .detail-gallery {
+    /* Breadcrumb Bar */
+    .sg-pd-breadcrumb-bar {
+        background: #f8fafc;
+        border-bottom: 1px solid #eef2f6;
+        padding: 12px 0;
+        margin-bottom: 22px;
+    }
+
+    .sg-pd-bc-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .sg-pd-bc {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #64748b;
+    }
+
+    .sg-pd-bc a {
+        color: #3bb77e;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .sg-pd-bc a:hover {
+        color: #15803d;
+    }
+
+    .sg-pd-bc-sep {
+        color: #cbd5e1;
+    }
+
+    .sg-pd-bc-current {
+        color: #253d4e;
+    }
+
+    .sg-pd-back-link {
+        font-size: 13px;
+        font-weight: 700;
+        color: #475569 !important;
+        text-decoration: none !important;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        transition: all 0.16s ease;
+    }
+
+    .sg-pd-back-link:hover {
+        border-color: #3bb77e;
+        color: #15803d !important;
+        background: #f0fdf4;
+    }
+
+    /* Main Product Card */
+    .sg-pd-card {
+        background: #ffffff;
+        border: 1px solid #eef2f6;
+        border-radius: 22px;
+        padding: 28px 32px;
+        box-shadow: 0 14px 40px -18px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Gallery */
+    .sg-pd-gallery-stage {
         position: relative;
-    }
-    .premium-details-container .product-image-slider {
-        border-radius: 16px;
-        border: 1px solid #f1f2f4;
-        background: #fafbfc;
+        background: #f8fafc;
+        border: 1px solid #eef2f6;
+        border-radius: 18px;
         overflow: hidden;
-        margin-bottom: 20px;
+        padding: 18px;
     }
-    .premium-details-container .slider-nav-thumbnails {
-        margin-top: 15px;
+
+    .sg-pd-discount-ribbon {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        z-index: 3;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: #ef4444;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 800;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
     }
-    .premium-details-container .slider-nav-thumbnails div {
+
+    .sg-pd-gallery .product-image-slider {
+        background: transparent !important;
+        border: none !important;
+        margin: 0 !important;
+    }
+
+    .sg-pd-figure {
+        margin: 0 !important;
+        height: 320px;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sg-pd-figure img {
+        max-height: 300px !important;
+        max-width: 100% !important;
+        width: auto !important;
+        object-fit: contain;
+        margin: 0 auto;
+    }
+
+    .sg-pd-thumbs {
+        margin-top: 12px !important;
+    }
+
+    .sg-pd-thumbs div {
         border-radius: 10px;
         overflow: hidden;
-        border: 2px solid transparent;
+        border: 2px solid #eef2f6;
+        background: #f8fafc;
+        padding: 4px;
         cursor: pointer;
-        transition: border-color 0.2s ease;
+        transition: border-color 0.18s ease;
     }
-    .premium-details-container .slider-nav-thumbnails div.slick-current {
+
+    .sg-pd-thumbs div.slick-current {
         border-color: #3bb77e;
     }
-   /* Stock Badge */
-   .premium-details-container .stock-status {
-       display: inline-block !important;
-       padding: 6px 14px !important;
-       font-size: 13px !important;
-       font-weight: 700 !important;
-       border-radius: 30px !important;
-       margin-bottom: 20px !important;
-       font-family: 'Outfit', sans-serif;
-       height: auto !important;
-   }
-   .premium-details-container .stock-status.in-stock {
-       background: rgba(46, 204, 113, 0.1) !important;
-       color: #2ecc71 !important;
-   }
-   .premium-details-container .stock-status.out-stock {
-       background: rgba(231, 76, 60, 0.1) !important;
-       color: #e74c3c !important;
-   }
-   .premium-details-container .stock-status .total-qty-stock p {
-       margin: 2px 0 0 0 !important;
-       font-size: 12px;
-       font-weight: 600;
-   }
-   /* Price Block */
-   .premium-details-container .product-price-cover {
-       background: #fdfaf3;
-       border-radius: 16px;
-       padding: 18px 24px;
-       border: 1px solid #f9ebd1;
-       display: inline-block;
-       width: 100%;
-       margin-bottom: 25px;
-   }
-   .premium-details-container .product-price {
-       display: flex;
-       align-items: baseline;
-       gap: 12px;
-   }
-   .premium-details-container .product-price .current-price {
-       font-size: 34px !important;
-       font-weight: 800 !important;
-       color: #3bb77e !important;
-       font-family: 'Outfit', sans-serif;
-   }
-   .premium-details-container .product-price .old-price {
-       font-size: 18px !important;
-       color: #adadad !important;
-       text-decoration: line-through;
-       font-weight: 500;
-   }
-   .premium-details-container .product-price .save-price {
-       background: #f74b81;
-       color: #fff;
-       padding: 4px 10px;
-       border-radius: 30px;
-       font-size: 12px;
-       font-weight: 700;
-   }
-   /* Attributes layout */
-   .premium-details-container .attr-detail {
-       display: flex;
-       align-items: center;
-       gap: 15px;
-       margin-bottom: 18px;
-       max-width: 450px;
-   }
-   .premium-details-container .attr-detail strong {
-       width: 80px;
-       font-size: 14px;
-       color: #253D4E;
-       font-family: 'Outfit', sans-serif;
-       font-weight: 700;
-   }
-   .premium-details-container .attr-detail select {
-       border-radius: 8px !important;
-       border: 1px solid #ececec !important;
-       padding: 10px 14px !important;
-       font-size: 14px !important;
-       height: auto !important;
-       color: #253D4E !important;
-       flex: 1;
-       background-color: #fff;
-   }
-   /* Quantity Selector */
-   .premium-details-container .detail-qty {
-       border-radius: 30px !important;
-       border: 1px solid #ececec !important;
-       padding: 10px 18px !important;
-       background: #fff !important;
-       display: inline-flex !important;
-       align-items: center !important;
-       height: 50px !important;
-       max-width: 120px !important;
-   }
-   .premium-details-container .detail-qty a {
-       color: #7e7e7e !important;
-       font-size: 16px !important;
-       display: inline-flex !important;
-   }
-   .premium-details-container .detail-qty .qty-val {
-       border: none !important;
-       font-weight: 700 !important;
-       color: #253D4E !important;
-       width: 40px !important;
-       text-align: center !important;
-       background: transparent !important;
-       font-size: 16px !important;
-       margin: 0 5px !important;
-   }
-   /* Extralink / Buttons Row */
-   .premium-details-container .detail-extralink {
-       display: flex;
-       align-items: center;
-       flex-wrap: wrap;
-       gap: 15px;
-       margin-top: 30px;
-       margin-bottom: 30px;
-   }
-   .premium-details-container .button-add-to-cart {
-       background-color: #3bb77e !important;
-       border: none !important;
-       color: #fff !important;
-       padding: 14px 40px !important;
-       font-family: 'Outfit', sans-serif !important;
-       font-weight: 700 !important;
-       border-radius: 30px !important;
-       font-size: 16px !important;
-       height: 50px !important;
-       display: inline-flex !important;
-       align-items: center !important;
-       justify-content: center !important;
-       gap: 8px !important;
-       transition: all 0.3s ease !important;
-       box-shadow: 0 8px 20px rgba(59, 183, 126, 0.25) !important;
-       cursor: pointer !important;
-   }
-   .premium-details-container .button-add-to-cart:hover {
-       transform: translateY(-2px) !important;
-       box-shadow: 0 12px 25px rgba(59, 183, 126, 0.35) !important;
-   }
-   .premium-details-container .action-btn {
-       border: 1px solid #ececec !important;
-       border-radius: 50% !important;
-       width: 50px !important;
-       height: 50px !important;
-       display: inline-flex !important;
-       align-items: center !important;
-       justify-content: center !important;
-       color: #253D4E !important;
-       font-size: 18px !important;
-       background: #fff !important;
-       transition: all 0.3s ease !important;
-       cursor: pointer !important;
-   }
-   .premium-details-container .action-btn:hover {
-       background-color: #3bb77e !important;
-       color: #fff !important;
-       border-color: #3bb77e !important;
-       transform: translateY(-2px);
-   }
-   /* Description tabs styling */
-   .premium-details-container .tab-style3 .nav-tabs {
-       border-bottom: 2px solid #f1f2f4;
-       margin-bottom: 25px;
-   }
-   .premium-details-container .tab-style3 .nav-tabs .nav-link {
-       font-family: 'Outfit', sans-serif;
-       font-weight: 700;
-       color: #7e7e7e;
-       border: none;
-       padding: 12px 0;
-       margin-right: 35px;
-       position: relative;
-       background: transparent;
-       font-size: 16px;
-   }
-   .premium-details-container .tab-style3 .nav-tabs .nav-link.active {
-       color: #3bb77e;
-   }
-   .premium-details-container .tab-style3 .nav-tabs .nav-link.active::after {
-       content: '';
-       position: absolute;
-       bottom: -2px;
-       left: 0;
-       width: 100%;
-       height: 2px;
-       background-color: #3bb77e;
-   }
-   .premium-details-container .entry-main-content {
-       font-family: 'Inter', sans-serif;
-       font-size: 15px;
-       line-height: 1.7;
-       color: #687182;
-   }
-   
-   /* Related Products Premium Grid Styling */
-   .related-products-section .product-cart-wrap {
-       background: #ffffff;
-       border-radius: 18px;
-       border: 1px solid #f1f2f4;
-       box-shadow: 0 5px 15px rgba(0, 0, 0, 0.01);
-       overflow: hidden;
-       transition: all 0.3s ease;
-       height: 100%;
-       display: flex;
-       flex-direction: column;
-   }
-   .related-products-section .product-cart-wrap:hover {
-       transform: translateY(-5px);
-       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.05);
-       border-color: #e2e8f0;
-   }
-   .related-products-section .product-img-action-wrap {
-       background-color: #f7f9fa;
-       padding: 20px;
-       position: relative;
-       display: flex;
-       align-items: center;
-       justify-content: center;
-       height: 200px;
-   }
-   .related-products-section .product-img-action-wrap img {
-       max-height: 100%;
-       max-width: 100%;
-       object-fit: contain;
-       transition: transform 0.5s ease;
-   }
-   .related-products-section .product-cart-wrap:hover .product-img-action-wrap img {
-       transform: scale(1.05);
-   }
-    
-    /* Related Products Mobile Optimizations */
-    @media (max-width: 768px) {
-        .related-products-section .product-cart-wrap {
-            border-radius: 12px !important;
-        }
-        .related-products-section .product-img-action-wrap {
-            height: 130px !important;
-            padding: 10px !important;
-        }
-        .related-products-section .product-content-wrap {
-            padding: 10px 12px !important;
-        }
-        .related-products-section .product-content-wrap h2 {
-            font-size: 13px !important;
-            margin-bottom: 4px !important;
-            line-height: 1.3 !important;
-            height: 34px !important;
-            overflow: hidden !important;
-        }
-        .related-products-section .product-content-wrap .product-price span {
-            font-size: 14px !important;
-        }
-        .related-products-section .product-content-wrap .product-price span.old-price {
-            font-size: 11px !important;
-            margin-left: 4px !important;
-        }
-        .related-products-section .product-card-bottom .add-cart a {
-            padding: 4px 8px !important;
-            font-size: 11px !important;
-            border-radius: 4px !important;
-        }
-        .related-products-section {
-            margin-left: -6px !important;
-            margin-right: -6px !important;
-        }
-        .related-products-section > div[class*="col-"] {
-            padding-left: 6px !important;
-            padding-right: 6px !important;
-        }
+
+    .sg-pd-thumbs img {
+        height: 58px;
+        width: 100%;
+        object-fit: contain;
     }
-    
-    /* Mobile Responsive Optimizations for Details Page */
-    @media (max-width: 768px) {
-        .premium-details-container .product-price-cover {
-            padding: 12px 16px !important;
-            border-radius: 12px !important;
-            margin-bottom: 15px !important;
-            background: rgba(59, 183, 126, 0.04) !important;
-            border-color: rgba(59, 183, 126, 0.15) !important;
-            display: inline-flex !important;
-            align-items: center !important;
-            width: auto !important;
+
+    /* Product Info Column */
+    .sg-pd-info {
+        padding: 0 4px;
+    }
+
+    .sg-pd-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .sg-pd-brand-pills {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .sg-pd-cat-pill,
+    .sg-pd-brand-pill {
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+        text-decoration: none !important;
+    }
+
+    .sg-pd-cat-pill {
+        background: #f0fdf4;
+        color: #15803d !important;
+        border: 1px solid #dcfce7;
+    }
+
+    .sg-pd-brand-pill {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .sg-pd-stock {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px !important;
+        border-radius: 999px !important;
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        margin: 0 !important;
+        height: auto !important;
+    }
+
+    .sg-pd-stock--in {
+        background: #ecfdf5 !important;
+        color: #15803d !important;
+        border: 1px solid #bbf7d0;
+    }
+
+    .sg-pd-stock--out {
+        background: #fef2f2 !important;
+        color: #b91c1c !important;
+        border: 1px solid #fecaca;
+    }
+
+    .sg-pd-stock-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .sg-pd-stock-qty {
+        font-weight: 600;
+        opacity: 0.85;
+    }
+
+    .sg-pd-title-wrap {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+
+    .sg-pd-title {
+        font-size: 28px !important;
+        font-weight: 800 !important;
+        color: #253d4e !important;
+        margin: 0 !important;
+        line-height: 1.2 !important;
+        letter-spacing: -0.02em;
+    }
+
+    .sg-pd-selected-stock:empty {
+        display: none;
+    }
+
+    .sg-pd-short-desc {
+        font-size: 14.5px;
+        color: #64748b;
+        line-height: 1.55;
+        margin: 0 0 16px 0;
+    }
+
+    /* Price Box */
+    .sg-pd-price-box {
+        background: linear-gradient(135deg, #f0fdf4 0%, #f8fafc 100%);
+        border: 1px solid #dcfce7;
+        border-radius: 16px;
+        padding: 14px 20px;
+        margin-bottom: 18px;
+    }
+
+    .sg-pd-price-row {
+        display: flex !important;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 0 !important;
+    }
+
+    .sg-pd-current-price {
+        font-size: 32px !important;
+        font-weight: 800 !important;
+        color: #3bb77e !important;
+        line-height: 1 !important;
+    }
+
+    .sg-pd-old-price {
+        font-size: 17px !important;
+        color: #94a3b8 !important;
+        text-decoration: line-through;
+        font-weight: 600;
+    }
+
+    .sg-pd-save-badge {
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #ef4444;
+        color: #ffffff !important;
+        font-size: 11.5px;
+        font-weight: 800;
+    }
+
+    .sg-pd-out-call {
+        margin-top: 8px;
+        font-size: 12.5px;
+        color: #b91c1c;
+    }
+
+    /* Selectors */
+    .sg-pd-selectors {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .sg-pd-label {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+        margin-bottom: 6px;
+    }
+
+    .sg-pd-select {
+        width: 100%;
+        height: 44px;
+        padding: 0 36px 0 14px;
+        border-radius: 12px;
+        border: 1.5px solid #e2e8f0;
+        background-color: #f8fafc;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23253D4E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 14px;
+        appearance: none;
+        -webkit-appearance: none;
+        font-size: 14px;
+        font-weight: 600;
+        color: #253d4e;
+        cursor: pointer;
+        transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+
+    .sg-pd-select:hover,
+    .sg-pd-select:focus {
+        background-color: #ffffff;
+        border-color: #3bb77e;
+        box-shadow: 0 0 0 3px rgba(59, 183, 126, 0.16);
+        outline: none;
+    }
+
+    .sg-pd-select:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    /* Actions Row */
+    .sg-pd-actions-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+    }
+
+    .sg-pd-qty.detail-qty {
+        max-width: 132px !important;
+        width: 132px !important;
+        height: 48px !important;
+        margin: 0 !important;
+        flex-shrink: 0;
+    }
+
+    .sg-pd-add-btn.button-add-to-cart {
+        flex: 1 1 180px;
+        height: 48px !important;
+        padding: 0 26px !important;
+        border: none !important;
+        border-radius: 999px !important;
+        background: linear-gradient(135deg, #3bb77e 0%, #2ca36c 100%) !important;
+        color: #ffffff !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(59, 183, 126, 0.3) !important;
+        transition: filter 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease !important;
+    }
+
+    .sg-pd-add-btn.button-add-to-cart:hover:not(:disabled) {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+        box-shadow: 0 10px 24px rgba(59, 183, 126, 0.42) !important;
+    }
+
+    .sg-pd-add-btn.button-add-to-cart:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .sg-pd-wish-btn.action-btn {
+        width: 48px !important;
+        height: 48px !important;
+        border-radius: 50% !important;
+        border: 1.5px solid #e2e8f0 !important;
+        background: #ffffff !important;
+        color: #253d4e !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px !important;
+        flex-shrink: 0;
+        transition: all 0.16s ease !important;
+    }
+
+    .sg-pd-wish-btn.action-btn:hover {
+        background: #fef2f2 !important;
+        border-color: #fca5a5 !important;
+        color: #ef4444 !important;
+        transform: translateY(-1px);
+    }
+
+    /* Trust Strip */
+    .sg-pd-trust-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #f8fafc;
+        border: 1px solid #eef2f6;
+        margin-bottom: 14px;
+    }
+
+    .sg-pd-trust-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #334155;
+    }
+
+    .sg-pd-trust-icon {
+        font-size: 15px;
+        flex-shrink: 0;
+    }
+
+    /* Metadata Chips */
+    .sg-pd-meta-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .sg-pd-meta-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 11px;
+        border-radius: 8px;
+        background: #f8fafc;
+        border: 1px solid #eef2f6;
+        font-size: 12px;
+    }
+
+    .sg-pd-meta-key {
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .sg-pd-meta-val {
+        color: #253d4e;
+        font-weight: 700;
+    }
+
+    /* Description Card */
+    .sg-pd-desc-card {
+        background: #ffffff;
+        border: 1px solid #eef2f6;
+        border-radius: 20px;
+        padding: 24px 28px;
+        box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+    }
+
+    .sg-pd-desc-header {
+        border-bottom: 1px solid #eef2f6;
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+    }
+
+    .sg-pd-desc-tab {
+        display: inline-block;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: #f0fdf4;
+        color: #15803d;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .sg-pd-desc-body {
+        font-size: 14.5px;
+        line-height: 1.7;
+        color: #475569;
+    }
+
+    /* Related Products */
+    .sg-pd-related-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .sg-pd-related-title {
+        font-size: 22px !important;
+        font-weight: 800 !important;
+        color: #253d4e !important;
+        margin: 0 !important;
+    }
+
+    .sg-pd-related-sub {
+        font-size: 13px;
+        color: #64748b;
+        margin: 3px 0 0 0;
+    }
+
+    .sg-pd-related-all {
+        font-size: 13px;
+        font-weight: 700;
+        color: #3bb77e !important;
+        text-decoration: none !important;
+        white-space: nowrap;
+    }
+
+    .sg-rel-card {
+        background: #ffffff;
+        border: 1px solid #eef2f6;
+        border-radius: 18px;
+        padding: 12px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .sg-rel-card:hover {
+        transform: translateY(-4px);
+        border-color: #bbf7d0;
+        box-shadow: 0 14px 30px -12px rgba(15, 23, 42, 0.14);
+    }
+
+    .sg-rel-media {
+        position: relative;
+        height: 165px;
+        border-radius: 14px;
+        background: #f8fafc;
+        overflow: hidden;
+        margin-bottom: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sg-rel-img-link {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+    }
+
+    .sg-rel-img-link img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        transition: transform 0.25s ease;
+    }
+
+    .sg-rel-card:hover .sg-rel-img-link img {
+        transform: scale(1.06);
+    }
+
+    .sg-rel-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 2;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: #ef4444;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+    }
+
+    .sg-rel-actions {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+    }
+
+    .sg-rel-card:hover .sg-rel-actions {
+        opacity: 1;
+    }
+
+    .sg-rel-icon-btn {
+        width: 30px !important;
+        height: 30px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        border: 1px solid #e2e8f0 !important;
+        background: #ffffff !important;
+        color: #253d4e !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .sg-rel-icon-btn:hover {
+        background: #3bb77e !important;
+        border-color: #3bb77e !important;
+        color: #ffffff !important;
+    }
+
+    .sg-rel-body {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
+    .sg-rel-title {
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        margin: 0 0 10px 0 !important;
+        line-height: 1.35 !important;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .sg-rel-title a {
+        color: #253d4e !important;
+        text-decoration: none;
+    }
+
+    .sg-rel-footer {
+        margin-top: auto;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed #eef2f6;
+    }
+
+    .sg-rel-prices {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+    }
+
+    .sg-rel-price {
+        font-size: 15px;
+        font-weight: 800;
+        color: #3bb77e;
+    }
+
+    .sg-rel-old {
+        font-size: 11px;
+        color: #94a3b8;
+        text-decoration: line-through;
+    }
+
+    .sg-rel-add {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 12px;
+        border-radius: 9px;
+        background: #ecfdf5;
+        color: #15803d !important;
+        font-size: 12px;
+        font-weight: 700;
+        text-decoration: none !important;
+        transition: all 0.16s ease;
+    }
+
+    .sg-rel-add:hover {
+        background: #3bb77e;
+        color: #ffffff !important;
+    }
+
+    /* Mobile Optimizations */
+    @media (max-width: 767px) {
+        .sg-pd-card {
+            padding: 18px 16px;
+            border-radius: 18px;
         }
-        .premium-details-container .product-price .current-price {
+        .sg-pd-figure {
+            height: 220px;
+        }
+        .sg-pd-figure img {
+            max-height: 200px !important;
+        }
+        .sg-pd-title {
+            font-size: 22px !important;
+        }
+        .sg-pd-current-price {
             font-size: 26px !important;
         }
-        .premium-details-container .product-price .old-price {
-            font-size: 15px !important;
-            margin-left: 10px !important;
+        .sg-pd-trust-strip {
+            grid-template-columns: 1fr;
+            gap: 8px;
         }
-        .premium-details-container .product-price .save-price {
-            font-size: 11px !important;
-            padding: 3px 8px !important;
-            margin-left: 10px !important;
+        .sg-rel-actions {
+            opacity: 1;
         }
-        .premium-details-container .detail-info {
-            padding-left: 0 !important;
-            padding-right: 0 !important;
-            margin-top: 25px !important;
+        .zoomContainer,
+        .zoomLens,
+        .zoomWindow {
+            display: none !important;
+            pointer-events: none !important;
+            visibility: hidden !important;
         }
-        .premium-details-container h2.title-detail {
-            font-size: 24px !important;
-            margin-bottom: 12px !important;
-        }
-        .premium-details-container .product-detail {
-            padding: 15px !important;
-            margin-top: 10px !important;
-        }
-        .premium-details-container .product-detail .row.mb-50.mt-30 {
-            margin-top: 0 !important;
-            margin-bottom: 20px !important;
-        }
-          .detail-gallery {
-              display: flex !important;
-              flex-direction: row !important;
-              align-items: flex-start !important;
-              justify-content: space-between !important;
-              gap: 15px !important;
-              max-width: 100% !important;
-              margin: 0 auto !important;
-          }
-          .detail-gallery-main-wrap {
-              flex: 0 0 170px !important;
-              max-width: 170px !important;
-          }
-          .detail-gallery-info-wrap {
-              flex: 1 1 auto !important;
-              padding-top: 5px !important;
-              text-align: left !important;
-          }
-          .detail-gallery-info-wrap .font-xs ul {
-              float: none !important;
-              margin-right: 0 !important;
-              margin-bottom: 12px !important;
-              display: block !important;
-              width: 100% !important;
-          }
-          .detail-gallery-info-wrap .font-xs ul:last-child {
-              margin-bottom: 0 !important;
-          }
-          .detail-gallery-info-wrap .font-xs li {
-              font-size: 13px !important;
-              line-height: 1.5 !important;
-              margin-bottom: 6px !important;
-          }
-          .detail-gallery .product-image-slider {
-              max-width: 100% !important;
-              max-height: 170px !important;
-              margin: 0 auto 10px auto !important;
-              border-radius: 16px !important;
-              overflow: hidden !important;
-          }
-          .detail-gallery .product-image-slider img {
-              max-height: 150px !important;
-              width: auto !important;
-              margin: 0 auto !important;
-              object-fit: contain !important;
-          }
-          .detail-gallery .slider-nav-thumbnails {
-              max-width: 100% !important;
-              margin: 5px auto 0 !important;
-          }
-          .detail-gallery .slider-nav-thumbnails img {
-              max-height: 40px !important;
-              object-fit: contain !important;
-          }
-          /* Prevent zoom library from capturing scrolls on mobile screens */
-          .zoomContainer,
-          .zoomLens,
-          .zoomWindow {
-              display: none !important;
-              pointer-events: none !important;
-              visibility: hidden !important;
-          }
     }
 </style>
-
-<div class="page-header breadcrumb-wrap">
-   <div class="container">
-      <div class="breadcrumb">
-         <a href="{{ url('/') }}" rel="nofollow"><i class="fi-rs-home mr-5"></i>Home</a>
-         <span></span> <a href="{{ url('product/category/'.$cat_id.'/'.$product['category']['category_slug']) }}">{{ $product->category->category_name }}</a> <span></span> {{ $product->subcategory->subcategory_name }} <span></span>{{ $product->product_name }}
-      </div>
-   </div>
-</div>
-<div class="container mb-30 premium-details-container">
-   <div class="row">
-      <div class="col-xl-10 col-lg-12 m-auto">
-         <div class="product-detail accordion-detail">
-            <div class="row mb-50 mt-30">
-               <div class="col-md-5 col-12">
-                {{-- <div class="col-md-4 col-sm-9 col-6 col-xs-12 mb-md-0 mb-sm-5"> --}}
-                   <div class="detail-gallery">
-                      {{-- <span class="zoom-icon"><i class="fi-rs-search"></i></span> --}}
-                      <div class="detail-gallery-main-wrap">
-                         <!-- MAIN SLIDES -->
-                         <div class="product-image-slider">
-                            @if($multiImage->isEmpty())
-                            <figure class="border-radius-10">
-                               <img src="{{ asset($product->product_thumbnail) }}" alt="product image" />
-                            </figure>
-                            @else
-                            @foreach($multiImage as $img)
-                            <figure class="border-radius-10">
-                               <img src="{{ asset($img->photo_name) }} " alt="product image" />
-                            </figure>
-                            @endforeach
-                            @endif
-                         </div>
-                         <!-- THUMBNAILS -->
-                         <div class="slider-nav-thumbnails mb-30">
-                            @if($multiImage->isEmpty())
-                            <div><img src="{{ asset($product->product_thumbnail) }}" alt="product image" /></div>
-                            @else
-                            @foreach($multiImage as $img)
-                            <div><img src="{{ asset($img->photo_name) }}" alt="product image" /></div>
-                            @endforeach
-                            @endif
-                         </div>
-                      </div>
-                      {{-- <hr> --}}
-                      <div class="detail-gallery-info-wrap">
-                         <div class="font-xs">
-                            <ul class="mr-50 float-start">
-                               <li class="mb-5">Brand: <span class="text-brand">{{ $product->brand->brand_name }}</span></li>
-                               <li class="mb-5">Category:<span class="text-brand"> {{ $product->category->category_name }}</span></li>
-                               <li>SubCategory: <span class="text-brand">{{ $product->subcategory->subcategory_name }}</span></li>
-                            </ul>
-                            <ul class="float-start">
-                               <li class="mb-5">Product Code: <a href="#">{{ $product->product_code }}</a></li>
-                               <li class="mb-5">Tags: <a href="#" rel="tag"> {{ $product->product_tags }}</a></li>
-                               {{-- <li>Stock:<span class="in-stock text-brand ml-5">({{ $product->product_qty }}) Items In Stock</span></li> --}}
-                            </ul>
-                         </div>
-                      </div>
-                   </div>
-                  <!-- End Gallery -->
-               </div>
-
-               <div class="col-md-7 col-12">
-               {{-- <div class="col-md-8 col-sm-12 col-6 col-xs-12"> --}}
-                  <div class="detail-info pr-30 pl-30">
-                     <div class="detail-header-top-wrap d-flex justify-content-between align-items-center flex-wrap mb-15" style="gap: 15px;">
-                        @if($total_stock > 0)
-                        <span class="stock-status in-stock" style="margin-bottom: 0;">
-                           Available in stock
-                           <span class="total-qty-stock">
-                              <p class="in-stock text-brand" style="margin-bottom: 0;">Total Qty: ({{ $total_stock }})</p>
-                           </span>
-                        </span>
-                        @else
-                        <span class="stock-status out-stock" style="margin-bottom: 0;">
-                           Stock Out
-                           <p class="in-stock text-brand" style="margin-bottom: 0;"></p>
-                           <p class="in-stock text-brand" style="margin-bottom: 0;">Call for supplies: 0548795583 / 0555700931</p>
-                        </span>
-                        @endif
-
-                        <div class="clearfix product-price-cover" style="margin-bottom: 0;">
-                           @php
-                           $amount = (100 - (float)($product->discount_price ?? 0))/100;
-                           $new_price = $amount * (float)$product->selling_price;
-                           @endphp
-
-                           <span class="get_attribute_price">
-                              @if($product->discount_price == NULL)
-                              <div class="product-price primary-color float-left">
-                                 <span class="current-price text-brand" id="detail-current-price" data-base-price="{{ $product->selling_price }}">Gh {{ number_format((float)$product->selling_price, 2) }}</span>
-                              </div>
-                              @else
-                              <div class="product-price primary-color float-left">
-                                 <span class="current-price text-brand" id="detail-current-price" data-base-price="{{ $new_price }}">Gh {{ number_format((float)$new_price, 2) }}</span>
-                                 <span>
-                                 <span class="save-price font-md color3 ml-20">{{ round((float)$product->discount_price) }}% Off</span>
-                                 <span class="old-price font-md ml-20" id="detail-old-price" data-base-price="{{ $product->selling_price }}">Gh {{ number_format((float)$product->selling_price, 2) }}</span>
-                                 </span>
-                              </div>
-                              @endif
-                           </span>
-                        </div>
-                     </div>
-
-                      <div class="product-title-stock-wrap d-flex align-items-center flex-wrap gap-3 mb-10" style="margin-top: 5px;">
-                         <h2 class="title-detail mb-0" id="dpname" style="margin: 0;"> {{ $product->product_name }} </h2>
-                         <div class="qty-stock d-inline-flex align-items-center" style="margin: 0;"></div>
-                      </div>
-
-                     @php
-                     $reviewcount = App\Models\Review::where('product_id', $product->id)->where('status', 1)->latest()->get();
-                     $average = App\Models\Review::where('product_id',$product->id)->where('status', 1)->avg('rating');
-                     @endphp
-                     <div class="short-desc mb-10">
-                        <p class="font-lg"> {{ $product->short_descp }}</p>
-                     </div>
-                     {{-- @if($product->product_size == NULL)
-                     <div></div>
-                     @else --}}
-                     {{-- <div class="attr-detail attr-size mb-10">
-                        <strong class="mr-10 d-none d-lg-block" style="width:50px;">Size : </strong>
-                        <select class="form-control unicase-form-control" id="dsize">
-                           <option selected="" disabled="">--Choose Size--</option>
-                           @foreach($product_size as $size)
-                           <option value="{{ $size }}">{{ ucwords($size)  }}</option>
-                           @endforeach
-                        </select>
-                     </div> --}}
-                     <style>
-                     .product-controls-wrapper {
-                        margin-top: 20px;
-                        margin-bottom: 25px;
-                     }
-                     .product-controls-row {
-                        display: flex;
-                        flex-direction: row;
-                        gap: 15px;
-                        align-items: flex-start;
-                        width: 100%;
-                     }
-                     .product-controls-col-left {
-                        flex: 1 1 50%;
-                        display: flex;
-                        flex-direction: column;
-                        gap: 10px;
-                        justify-content: flex-start;
-                     }
-                     .product-controls-col-right {
-                        flex: 1 1 50%;
-                        display: flex;
-                        flex-direction: column;
-                        gap: 10px;
-                        justify-content: flex-start;
-                     }
-                     .product-controls-col-right .qty-stock:empty {
-                        display: none !important;
-                     }
-                     .product-controls-col-left select {
-                        border-radius: 8px !important;
-                        border: 1px solid #ececec !important;
-                        height: 44px !important;
-                        padding: 8px 12px !important;
-                        font-size: 14px !important;
-                        width: 100% !important;
-                        background-color: #fff !important;
-                        margin: 0 !important;
-                     }
-                     .product-controls-col-right .detail-qty {
-                        height: 44px !important;
-                        margin: 0 !important;
-                        width: 100% !important;
-                        border-radius: 8px !important;
-                        border: 1px solid #ececec !important;
-                        display: flex !important;
-                        align-items: center !important;
-                        justify-content: space-between !important;
-                        padding: 0 10px !important;
-                        box-sizing: border-box !important;
-                        background: #fff !important;
-                     }
-                     .product-controls-col-right .product-extra-link2 {
-                        display: flex !important;
-                        align-items: center !important;
-                        gap: 8px !important;
-                        margin: 0 !important;
-                        width: 100% !important;
-                     }
-                     .product-controls-col-right .button-add-to-cart {
-                        height: 44px !important;
-                        line-height: 44px !important;
-                        padding: 0 15px !important;
-                        font-size: 14px !important;
-                        font-weight: 700 !important;
-                        border-radius: 25px !important;
-                        background-color: #3bb77e !important;
-                        border: none !important;
-                        color: #fff !important;
-                        flex: 1 1 auto !important;
-                        margin: 0 !important;
-                        display: inline-flex !important;
-                        align-items: center !important;
-                        justify-content: center !important;
-                        gap: 6px !important;
-                        cursor: pointer !important;
-                     }
-                      .product-controls-col-left select {
-                         appearance: none !important;
-                         -webkit-appearance: none !important;
-                         -moz-appearance: none !important;
-                         background-color: #f8fafc !important;
-                         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23253D4E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
-                         background-repeat: no-repeat !important;
-                         background-position: right 14px center !important;
-                         background-size: 14px 14px !important;
-                         border: 1.5px solid #e2e8f0 !important;
-                         border-radius: 10px !important;
-                         padding: 8px 36px 8px 14px !important;
-                         font-family: 'Outfit', 'Inter', sans-serif !important;
-                         font-size: 14px !important;
-                         font-weight: 600 !important;
-                         color: #253D4E !important;
-                         height: 44px !important;
-                         width: 100% !important;
-                         box-sizing: border-box !important;
-                         box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02) !important;
-                         transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-                         cursor: pointer !important;
-                      }
-                      .product-controls-col-left select:hover {
-                         background-color: #ffffff !important;
-                         border-color: #3bb77e !important;
-                         box-shadow: 0 4px 12px rgba(59, 183, 126, 0.12) !important;
-                      }
-                      .product-controls-col-left select:focus {
-                         background-color: #ffffff !important;
-                         border-color: #3bb77e !important;
-                         box-shadow: 0 0 0 3px rgba(59, 183, 126, 0.2) !important;
-                         outline: none !important;
-                      }
-                      .product-controls-col-left select option {
-                         font-family: 'Outfit', 'Inter', sans-serif !important;
-                         font-size: 14px !important;
-                         font-weight: 500 !important;
-                         color: #253D4E !important;
-                         background: #ffffff !important;
-                         padding: 10px !important;
-                      }
-                      @media (max-width: 575px) {
-                         .product-controls-row {
-                            gap: 10px;
-                         }
-                         .product-controls-col-left {
-                            gap: 10px;
-                         }
-                         .product-controls-col-right {
-                            gap: 10px;
-                         }
-                         .product-controls-col-left select {
-                            font-size: 13px !important;
-                            height: 40px !important;
-                            padding: 6px 30px 6px 10px !important;
-                         }
-                         .product-controls-col-right .detail-qty {
-                            height: 40px !important;
-                         }
-                         .product-controls-col-right .button-add-to-cart {
-                            height: 40px !important;
-                            line-height: 40px !important;
-                            font-size: 13px !important;
-                         }
-                      }
-                      </style>
-
-                     <div class="product-controls-wrapper">
-                        <div class="product-controls-row">
-                           <!-- Column 1 (Left): Select Size (top) & Select Variant (bottom) -->
-                           <div class="product-controls-col-left">
-                              <div class="attr-detail attr-size m-0" style="width: 100%;">
-                                 <select name="size" id="getPrice" product-id="{{ $product['id'] }}" class="form-control unicase-form-control dsize" @if($total_stock <= 0) disabled style="opacity: 0.5; cursor: not-allowed;" @endif>
-                                    <option selected="" disabled=""> --select size-- </option>
-                                    @foreach($product['attributes'] as $attribute)
-                                     <option value="{{ $attribute['size'] }}">{{ $attribute['size']  }}</option>
-                                    @endforeach
-                                 </select>
-                              </div>
-
-                              @php
-                              $valid_colors = [];
-                              if (!empty($product->product_color)) {
-                                  $raw_colors = explode(',', $product->product_color);
-                                  foreach ($raw_colors as $c) {
-                                      $trimmed_c = trim($c);
-                                      if ($trimmed_c !== '' && strtolower($trimmed_c) !== 'none' && strtolower($trimmed_c) !== 'color or type') {
-                                          $valid_colors[] = $trimmed_c;
-                                      }
-                                  }
-                              }
-                              @endphp
-
-                              @if(count($valid_colors) > 0)
-                              <div class="attr-detail attr-size m-0" style="width: 100%;">
-                                 <select class="form-control unicase-form-control" id="dcolor" @if($total_stock <= 0) disabled style="opacity: 0.5; cursor: not-allowed;" @endif>
-                                    <option selected="" disabled=""> --select variant-- </option>
-                                    @foreach($valid_colors as $color)
-                                    <option value="{{ $color }}">{{ ucwords($color) }}</option>
-                                    @endforeach
-                                 </select>
-                              </div>
-                              @endif
-                           </div>
-
-                           <!-- Column 2 (Right): Quantity Change (top) & Add Button (bottom) -->
-                           <div class="product-controls-col-right">
-                               <div class="detail-qty border radius" style="border-radius: 25px; display: flex; align-items: center; justify-content: space-between; border: 1.5px solid #e2e8f0; padding: 3px 6px; background: #fff; height: 44px; width: 100%; margin: 0; box-sizing: border-box; overflow: hidden; @if($total_stock <= 0) opacity: 0.5; pointer-events: none; @endif">
-                                  <a href="#" class="qty-up" style="background-color: #3bb77e !important; color: #ffffff !important; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; line-height: 1; text-decoration: none; box-shadow: 0 2px 4px rgba(59, 183, 126, 0.25);">+</a>
-                                  <input type="text" name="quantity" id="dqty" class="qty-val" value="{{ $total_stock > 0 ? 1 : 0 }}" min="{{ $total_stock > 0 ? 1 : 0 }}" max="{{ $total_stock }}" data-stock="{{ $total_stock }}" style="width: 28px; text-align: center; border: none; font-weight: 800; color: #253D4E; margin: 0; font-size: 14px; background: transparent; padding: 0;" @if($total_stock <= 0) disabled readonly @endif>
-                                  <a href="#" class="qty-down" style="background-color: #3bb77e !important; color: #ffffff !important; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; line-height: 1; text-decoration: none; box-shadow: 0 2px 4px rgba(59, 183, 126, 0.25);">-</a>
-                               </div>
-
-                              <div class="product-extra-link2">
-                                 <input type="hidden" id="dproduct_id" value="{{ $product->id }}">
-                                 <input type="hidden" id="vproduct_id" value="{{ $product->vendor_id }}">
-                                 <button type="submit" class="button button-add-to-cart" onclick="addToCartDetails()" @if($total_stock <= 0) disabled style="opacity: 0.5; cursor: not-allowed;" @endif>
-                                    <i class="fi-rs-shopping-cart"></i> {{ $total_stock > 0 ? 'Add' : 'Out of Stock' }}
-                                 </button>
-                                 <a aria-label="Add To Wishlist" class="action-btn hover-up" id="{{ $product->id }}" onclick="addToWishList(this.id)"><i class="fi-rs-heart"></i></a>
-                              </div>
-                           </div>
-                        </div>
-                     </div>
-                     {{-- @if($product->vendor_id == NULL)
-                     <h6> Sold By <a href="#"> <span class="text-danger"> Owner </span> </a></h6>
-                     @else
-                     <h6> Sold By <a href="#"> <span class="text-danger"> {{ $product['vendor']['name'] }} </span></a></h6>
-                     @endif --}}
-                     {{--
-                     <hr>
-                     <div class="font-xs">
-                        <ul class="mr-50 float-start">
-                           <li class="mb-5">Brand: <span class="text-brand">{{ $product->brand->brand_name }}</span></li>
-                           <li class="mb-5">Category:<span class="text-brand"> {{ $product->category->category_name }}</span></li>
-                           <li>SubCategory: <span class="text-brand">{{ $product->subcategory->subcategory_name }}</span></li>
-                        </ul>
-                        <ul class="float-start">
-                           <li class="mb-5">Product Code: <a href="#">{{ $product->product_code }}</a></li>
-                           <li class="mb-5">Tags: <a href="#" rel="tag"> {{ $product->product_tags }}</a></li>
-                           <li>Stock:<span class="in-stock text-brand ml-5">({{ $product->product_qty }}) Items In Stock</span></li>
-                        </ul>
-                     </div>
-                     --}}
-                  </div>
-                  <!-- Detail Info -->
-               </div>
-            </div>
-
-            {{-- Reviews --}}
-            <div class="product-info">
-               <div class="tab-style3">
-                  <ul class="nav nav-tabs text-uppercase">
-                     <li class="nav-item">
-                        <a class="nav-link active" id="Description-tab" data-bs-toggle="tab" href="#Description">Description</a>
-                     </li>
-                     {{--
-                     <li class="nav-item">
-                        <a class="nav-link" id="Additional-info-tab" data-bs-toggle="tab" href="#Additional-info">Additional info</a>
-                     </li>
-                     --}}
-                     {{--
-                     <li class="nav-item">
-                        <a class="nav-link" id="Vendor-info-tab" data-bs-toggle="tab" href="#Vendor-info">Vendor</a>
-                     </li>
-                     --}}
-                     {{-- <li class="nav-item">
-                        <a class="nav-link" id="Reviews-tab" data-bs-toggle="tab" href="#Reviews">Reviews ({{ count($reviewcount) }})</a>
-                     </li> --}}
-                  </ul>
-                  <div class="tab-content shop_info_tab entry-main-content">
-                     <div class="tab-pane fade show active" id="Description">
-                        <div class="">
-                           <p> {!! $product->long_descp !!} </p>
-                        </div>
-                     </div>
-                     {{-- <div class="tab-pane fade" id="Additional-info">
-                        <table class="font-md">
-                           <tbody>
-                              <tr class="stand-up">
-                                 <th>Stand Up</th>
-                                 <td>
-                                    <p>35″L x 24″W x 37-45″H(front to back wheel)</p>
-                                 </td>
-                              </tr>
-                              <tr class="folded-wo-wheels">
-                                 <th>Folded (w/o wheels)</th>
-                                 <td>
-                                    <p>32.5″L x 18.5″W x 16.5″H</p>
-                                 </td>
-                              </tr>
-                              <tr class="folded-w-wheels">
-                                 <th>Folded (w/ wheels)</th>
-                                 <td>
-                                    <p>32.5″L x 24″W x 18.5″H</p>
-                                 </td>
-                              </tr>
-                              <tr class="door-pass-through">
-                                 <th>Door Pass Through</th>
-                                 <td>
-                                    <p>24</p>
-                                 </td>
-                              </tr>
-                              <tr class="frame">
-                                 <th>Frame</th>
-                                 <td>
-                                    <p>Aluminum</p>
-                                 </td>
-                              </tr>
-                              <tr class="weight-wo-wheels">
-                                 <th>Weight (w/o wheels)</th>
-                                 <td>
-                                    <p>20 LBS</p>
-                                 </td>
-                              </tr>
-                              <tr class="weight-capacity">
-                                 <th>Weight Capacity</th>
-                                 <td>
-                                    <p>60 LBS</p>
-                                 </td>
-                              </tr>
-                              <tr class="width">
-                                 <th>Width</th>
-                                 <td>
-                                    <p>24″</p>
-                                 </td>
-                              </tr>
-                              <tr class="handle-height-ground-to-handle">
-                                 <th>Handle height (ground to handle)</th>
-                                 <td>
-                                    <p>37-45″</p>
-                                 </td>
-                              </tr>
-                              <tr class="wheels">
-                                 <th>Wheels</th>
-                                 <td>
-                                    <p>12″ air / wide track slick tread</p>
-                                 </td>
-                              </tr>
-                              <tr class="seat-back-height">
-                                 <th>Seat back height</th>
-                                 <td>
-                                    <p>21.5″</p>
-                                 </td>
-                              </tr>
-                              <tr class="head-room-inside-canopy">
-                                 <th>Head room (inside canopy)</th>
-                                 <td>
-                                    <p>25″</p>
-                                 </td>
-                              </tr>
-                              <tr class="pa_color">
-                                 <th>Color</th>
-                                 <td>
-                                    <p>Black, Blue, Red, White</p>
-                                 </td>
-                              </tr>
-                              <tr class="pa_size">
-                                 <th>Size</th>
-                                 <td>
-                                    <p>M, S</p>
-                                 </td>
-                              </tr>
-                           </tbody>
-                        </table>
-                     </div> --}}
-                     {{-- <div class="tab-pane fade" id="Vendor-info">
-                        <div class="vendor-logo d-flex mb-30">
-                           <img src="{{ (!empty($product->vendor->photo)) ? url('back/assets/images/vendor/'.$product->vendor->photo):url('back/assets/images/vendor/no_image.jpg') }}" alt="" />
-                           <div class="vendor-name ml-15">
-                              @if($product->vendor_id == NULL)
-                              <h6><a href="vendor-details-2.html">Owner</a></h6>
-                              @else
-                              <h6><a href="vendor-details-2.html">{{ $product->vendor->name }}</a></h6>
-                              @endif
-                              <div class="product-rate-cover text-end">
-                                 <div class="product-rate d-inline-block">
-                                    <div class="product-rating" style="width: 90%"></div>
-                                 </div>
-                                 <span class="font-small ml-5 text-muted"> (32 reviews)</span>
-                              </div>
-                           </div>
-                        </div>
-                        @if($product->vendor_id == NULL)
-                        <ul class="contact-infor mb-50">
-                           <li><img src="{{ asset('front/assets/imgs/theme/icons/icon-location.svg') }}" alt="" /><strong>Address: </strong> <span>Owner</span></li>
-                           <li><img src="{{ asset('front/assets/imgs/theme/icons/icon-contact.svg') }}" alt="" /><strong>Contact Seller: </strong><span>Owner</span></li>
-                        </ul>
-                        @else
-                        <ul class="contact-infor mb-50">
-                           <li><img src="{{ asset('front/assets/imgs/theme/icons/icon-location.svg') }}" alt="" /><strong>Address: </strong> <span>{{ $product['vendor']['address'] }}</span></li>
-                           <li><img src="{{ asset('front/assets/imgs/theme/icons/icon-contact.svg') }}" alt="" /><strong>Contact Seller: </strong><span>{{ $product['vendor']['phone'] }}</span></li>
-                        </ul>
-                        @endif
-                        @if($product->vendor_id == NULL)
-                        <p>Owner Information</p>
-                        @else
-                        <p>{{ $product['vendor']['vendor_shop_info'] }}</p>
-                        @endif
-                     </div> --}}
-                     {{-- Reviews --}}
-                     {{-- <div class="tab-pane fade" id="Reviews">
-                        <div class="comments-area">
-                           <div class="row">
-                              <div class="col-lg-8">
-                                 <h4 class="mb-30">Customer questions & answers</h4>
-                                 <div class="comment-list">
-                                    @php
-                                    $reviews = App\Models\Review::where('product_id', $product->id)->latest()->limit(5)->get();
-                                    @endphp
-                                    @foreach($reviews as $item)
-                                    @if($item->status == 0)
-                                    @else
-                                    <div class="single-comment justify-content-between d-flex mb-30">
-                                       <div class="user justify-content-between d-flex">
-                                          <div class="thumb text-center">
-                                             <img src="{{ (!empty($item->user->photo)) ? url('front/assets/imgs/users/'.$item->user->photo):url('front/assets/imgs/users/no_image.jpg') }}" alt="" />
-                                             <a href="#" class="font-heading text-brand">{{ $item->user->name }}</a>
-                                          </div>
-                                          <div class="desc">
-                                             <div class="d-flex justify-content-between mb-10">
-                                                <div class="d-flex align-items-center">
-                                                   <span class="font-xs text-muted"> {{ Carbon\Carbon::parse($item->created_at)->diffForHumans() }} </span>
-                                                </div>
-                                                <div class="product-rate d-inline-block">
-                                                   @if($item->rating == NULL)
-                                                   @elseif($item->rating == 1)
-                                                   <div class="product-rating" style="width: 20%"></div>
-                                                   @elseif($item->rating == 2)
-                                                   <div class="product-rating" style="width: 40%"></div>
-                                                   @elseif($item->rating == 3)
-                                                   <div class="product-rating" style="width: 60%"></div>
-                                                   @elseif($item->rating == 4)
-                                                   <div class="product-rating" style="width: 80%"></div>
-                                                   @elseif($item->rating == 5)
-                                                   <div class="product-rating" style="width: 100%"></div>
-                                                   @endif
-                                                </div>
-                                             </div>
-                                             <p class="mb-10">{{ $item->comment }} <a href="#" class="reply">Reply</a></p>
-                                          </div>
-                                       </div>
-                                    </div>
-                                    @endif
-                                    @endforeach
-                                 </div>
-                              </div>
-                              <div class="col-lg-4">
-                                 <h4 class="mb-30">Customer reviews</h4>
-                                 <div class="d-flex mb-30">
-                                    <div class="product-rate d-inline-block mr-15">
-                                       <div class="product-rating" style="width: 90%"></div>
-                                    </div>
-                                    <h6>4.8 out of 5</h6>
-                                 </div>
-                                 <div class="progress">
-                                    <span>5 star</span>
-                                    <div class="progress-bar" role="progressbar" style="width: 50%" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100">50%</div>
-                                 </div>
-                                 <div class="progress">
-                                    <span>4 star</span>
-                                    <div class="progress-bar" role="progressbar" style="width: 25%" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100">25%</div>
-                                 </div>
-                                 <div class="progress">
-                                    <span>3 star</span>
-                                    <div class="progress-bar" role="progressbar" style="width: 45%" aria-valuenow="45" aria-valuemin="0" aria-valuemax="100">45%</div>
-                                 </div>
-                                 <div class="progress">
-                                    <span>2 star</span>
-                                    <div class="progress-bar" role="progressbar" style="width: 65%" aria-valuenow="65" aria-valuemin="0" aria-valuemax="100">65%</div>
-                                 </div>
-                                 <div class="progress mb-30">
-                                    <span>1 star</span>
-                                    <div class="progress-bar" role="progressbar" style="width: 85%" aria-valuenow="85" aria-valuemin="0" aria-valuemax="100">85%</div>
-                                 </div>
-                                 <a href="#" class="font-xs text-muted">How are ratings calculated?</a>
-                              </div>
-                           </div>
-                        </div>
-                        <div class="comment-form">
-                           <h4 class="mb-15">Add a review</h4>
-                           @guest
-                           <p> <b>For Add Product Review. You Need To Login First <a href="{{ route('login')}}">Login Here </a> </b></p>
-                           @else
-                           <div class="row">
-                              <div class="col-lg-8 col-md-12">
-                                 <form class="form-contact comment_form" action="{{ route('store.review') }}" method="post" id="commentForm">
-                                    @csrf
-                                    <div class="row">
-                                       <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                       @if($product->vendor_id == NULL)
-                                       <input type="hidden" name="hvendor_id" value="">
-                                       @else
-                                       <input type="hidden" name="hvendor_id" value="{{ $product->vendor_id }}">
-                                       @endif
-                                       <table class="table" style=" width: 60%;">
-                                          <thead>
-                                             <tr>
-                                                <th class="cell-level">&nbsp;</th>
-                                                <th>1 star</th>
-                                                <th>2 star</th>
-                                                <th>3 star</th>
-                                                <th>4 star</th>
-                                                <th>5 star</th>
-                                             </tr>
-                                          </thead>
-                                          <tbody>
-                                             <tr>
-                                                <td class="cell-level">Quality</td>
-                                                <td><input type="radio" name="quality" class="radio-sm" value="1"></td>
-                                                <td><input type="radio" name="quality" class="radio-sm" value="2"></td>
-                                                <td><input type="radio" name="quality" class="radio-sm" value="3"></td>
-                                                <td><input type="radio" name="quality" class="radio-sm" value="4"></td>
-                                                <td><input type="radio" name="quality" class="radio-sm" value="5"></td>
-                                             </tr>
-                                          </tbody>
-                                       </table>
-                                       <div class="col-12">
-                                          <div class="form-group">
-                                             <textarea class="form-control w-100" name="comment" id="comment" cols="30" rows="9" placeholder="Write Comment"></textarea>
-                                          </div>
-                                       </div>
-                                    </div>
-                                    <div class="form-group">
-                                       <button type="submit" class="button button-contactForm">Submit Review</button>
-                                    </div>
-                                 </form>
-                              </div>
-                           </div>
-                           @endguest
-                        </div>
-                     </div> --}}
-                  </div>
-               </div>
-            </div>
-
-            {{-- Related products --}}
-            <div class="row mt-60">
-               <div class="col-12">
-                  <h2 class="section-title style-1 mb-30">Related products</h2>
-               </div>
-               <div class="col-12">
-                  <div class="row related-products related-products-section">
-                     @foreach($relatedProduct as $product)
-                     <div class="col-lg-3 col-md-4 col-6 col-sm-6 mb-30">
-                        <div class="product-cart-wrap hover-up">
-                           <div class="product-img-action-wrap">
-                              <div class="product-img product-img-zoom">
-                                 <a href="{{ url('product/details/'.$product->id.'/'.$product->product_slug) }}" tabindex="0">
-                                 <img class="default-img" src="{{ asset( $product->product_thumbnail ) }}" alt="" />
-                                 </a>
-                              </div>
-                              <div class="product-action-1">
-                                 <a aria-label="Add To Wishlist" class="action-btn" id="{{ $product->id }}" onclick="addToWishList(this.id)"  ><i class="fi-rs-heart"></i></a>
-                                 <a aria-label="Compare" class="action-btn"  id="{{ $product->id }}" onclick="addToCompare(this.id)"><i class="fi-rs-shuffle"></i></a>
-                                 <a aria-label="Quick view" class="action-btn" data-bs-toggle="modal" data-bs-target="#quickViewModal" id="{{ $product->id }}" onclick="productView(this.id)" ><i class="fi-rs-eye"></i></a>
-                              </div>
-                              <div class="product-badges product-badges-position product-badges-mrg">
-                                 @if($product->discount_price == NULL)
-                                 {{-- <span class="new">New</span> --}}
-                                 @else
-                                 <span class="hot"> {{ round((float)$product->discount_price) }} %</span>
-                                 @endif
-                              </div>
-                           </div>
-                           <div class="product-content-wrap">
-                              <h2><a href="{{ url('product/details/'.$product->id.'/'.$product->product_slug) }}" tabindex="0">{{ $product->product_name }}</a></h2>
-
-                              {{-- @php
-                              $reviewcount = App\Models\Review::where('product_id',$product->id)->where('status',1)->latest()->get();
-                              $average = App\Models\Review::where('product_id',$product->id)->where('status',1)->avg('rating');
-                              @endphp
-                              <div class="product-rate-cover">
-                                 <div class="product-rate d-inline-block">
-                                    @if($average == 0)
-                                    @elseif($average == 1 || $average < 2)
-                                    <div class="product-rating" style="width: 20%"></div>
-                                    @elseif($average == 2 || $average < 3)
-                                    <div class="product-rating" style="width: 40%"></div>
-                                    @elseif($average == 3 || $average < 4)
-                                    <div class="product-rating" style="width: 60%"></div>
-                                    @elseif($average == 4 || $average < 5)
-                                    <div class="product-rating" style="width: 80%"></div>
-                                    @elseif($average == 5 || $average < 5)
-                                    <div class="product-rating" style="width: 100%"></div>
-                                    @endif
-                                 </div>
-                                 <span class="font-small ml-5 text-muted"> ({{count($reviewcount)}})</span>
-                              </div> --}}
-                              {{--
-                              <div>
-                                 @if($product->vendor_id == NULL)
-                                 <span class="font-small text-muted">By <a href="vendor-details-1.html">Owner</a></span>
-                                 @else
-                                 <span class="font-small text-muted">By <a href="vendor-details-1.html">{{ $product['vendor']['name'] }}</a></span>
-                                 @endif
-                              </div>
-                              --}}
-                              @php
-                              $amount = (100 - (float)($product->discount_price ?? 0))/100;
-                              $new_price = $amount * (float)$product->selling_price;
-                              @endphp
-                              <div class="product-card-bottom">
-                                 @if($product->discount_price == NULL)
-                                 <div class="product-price">
-                                    <span>Gh {{ number_format((float)$product->selling_price, 2) }}</span>
-                                 </div>
-                                 @else
-                                 <div class="product-price">
-                                    <span>Gh {{ number_format((float)$new_price, 2) }}</span>
-                                    <span class="old-price">Gh {{ number_format((float)$product->selling_price, 2) }}</span>
-                                 </div>
-                                 @endif
-                                 <div class="add-cart">
-                                    <a class="add" href="{{ url('product/details/'.$product->id.'/'.$product->product_slug) }}"><i class="fi-rs-shopping-cart mr-5"></i>Add </a>
-                                 </div>
-                              </div>
-                           </div>
-                        </div>
-                     </div>
-                     @endforeach
-                  </div>
-               </div>
-            </div>
-         </div>
-      </div>
-   </div>
-</div>
 @endsection

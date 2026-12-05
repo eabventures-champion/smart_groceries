@@ -10,6 +10,35 @@ class SiteSetting extends Model
     use HasFactory;
     protected $guarded = [];
 
+    public static function cached()
+    {
+        return \Illuminate\Support\Facades\Cache::remember('site_setting_1', 86400, function () {
+            return self::find(1);
+        });
+    }
+
+    protected static function booted()
+    {
+        static::saved(function () {
+            \Illuminate\Support\Facades\Cache::forget('site_setting_1');
+        });
+        static::deleted(function () {
+            \Illuminate\Support\Facades\Cache::forget('site_setting_1');
+        });
+    }
+
+    public static function getAffiliateTerms()
+    {
+        $setting = self::cached();
+        $custom = $setting && isset($setting->affiliate_terms) ? trim((string) $setting->affiliate_terms) : '';
+
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        return "1. Eligibility\nAll registered Smart Groceries & Delivery customers and campus partners are eligible to participate in the Affiliate Programme using their unique referral link or code.\n\n2. Earning Commissions\nReferral commissions are credited to your Affiliate Wallet once a newly referred friend signs up with your link or code and completes their first qualifying order.\n\n3. Withdrawals & Payouts\nYou may request a Mobile Money (MoMo) withdrawal once your wallet balance reaches the minimum payout threshold of GHc 50.00. Payout requests are reviewed and processed by the admin team.\n\n4. Fair Use Policy\nSelf-referrals, duplicate accounts, or fraudulent activity are strictly prohibited and may result in forfeiture of earned rewards.\n\n5. Updates to Terms\nSmart Groceries & Delivery reserves the right to update these terms or commission rates at any time. (Temporary message — editable from Admin Site Settings.)";
+    }
+
     /**
      * Get the minimum order amount threshold for delivery.
      *
@@ -17,7 +46,7 @@ class SiteSetting extends Model
      */
     public static function getMinOrderAmount()
     {
-        $setting = self::find(1);
+        $setting = self::cached();
         return $setting && $setting->min_order_amount !== null 
             ? (float)$setting->min_order_amount 
             : 50.00;
@@ -32,7 +61,7 @@ class SiteSetting extends Model
      */
     public static function calculateDeliveryFee($orderAmount, $isStudent)
     {
-        $setting = self::find(1);
+        $setting = self::cached();
         if (!$setting) {
             return 0.00;
         }
@@ -61,7 +90,7 @@ class SiteSetting extends Model
      */
     public static function getDeliveryDays()
     {
-        $setting = self::find(1);
+        $setting = self::cached();
         if ($setting && !empty($setting->delivery_days)) {
             $days = array_filter(array_map('intval', explode(',', $setting->delivery_days)));
             if (!empty($days)) {
@@ -78,7 +107,7 @@ class SiteSetting extends Model
      */
     public static function getDeliveryCutoffTime()
     {
-        $setting = self::find(1);
+        $setting = self::cached();
         if ($setting && !empty($setting->delivery_cutoff_time)) {
             $parts = explode(':', $setting->delivery_cutoff_time);
             $hour = isset($parts[0]) ? (int)$parts[0] : 11;
