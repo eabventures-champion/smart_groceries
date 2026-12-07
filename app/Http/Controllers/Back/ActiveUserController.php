@@ -327,25 +327,56 @@ class ActiveUserController extends Controller
 
         $sentCount = 0;
         $failedCount = 0;
+        $deliveredRecipients = [];
+        $failedRecipients = [];
 
         foreach ($recipients as $client) {
+            $clientName = $client->name ?: 'Valued Customer';
             try {
                 Mail::to($client->email)->send(new AdminBulkClientMail(
                     $validated['subject'],
                     $validated['message'],
-                    $client->name ?: 'Valued Customer',
+                    $clientName,
                     $ctaText,
                     $ctaUrl
                 ));
                 $sentCount++;
+                $deliveredRecipients[] = [
+                    'name' => $clientName,
+                    'email' => $client->email,
+                    'status' => 'sent',
+                    'error' => null,
+                ];
             } catch (\Throwable $e) {
                 $failedCount++;
+                $failedRecipients[] = [
+                    'name' => $clientName,
+                    'email' => $client->email,
+                    'status' => 'failed',
+                    'error' => mb_substr($e->getMessage(), 0, 220),
+                ];
                 Log::error('Failed to send bulk client email: ' . $e->getMessage(), [
                     'client_id' => $client->id,
                     'client_email' => $client->email,
                 ]);
             }
         }
+
+        $totalRecipients = $recipients->count();
+        $report = [
+            'subject' => $validated['subject'],
+            'scope' => $scope,
+            'sent_at' => now()->format('d F Y, h:i A'),
+            'sent_by' => $request->user()->name,
+            'total' => $totalRecipients,
+            'sent_count' => $sentCount,
+            'failed_count' => $failedCount,
+            'success_rate' => $totalRecipients > 0 ? round(($sentCount / $totalRecipients) * 100, 1) : 0.0,
+            'delivered' => $deliveredRecipients,
+            'failed' => $failedRecipients,
+        ];
+
+        $request->session()->put('bulk_email_last_report', $report);
 
         Log::info('Admin sent bulk client email', [
             'admin_id' => $request->user()->id,
@@ -358,6 +389,7 @@ class ActiveUserController extends Controller
             return redirect()->back()->with([
                 'message' => 'Failed to send emails. Please check mail configuration.',
                 'alert-type' => 'error',
+                'bulk_email_report_auto_open' => true,
             ]);
         }
 
@@ -369,6 +401,7 @@ class ActiveUserController extends Controller
         return redirect()->back()->with([
             'message' => $notice,
             'alert-type' => $failedCount > 0 ? 'warning' : 'success',
+            'bulk_email_report_auto_open' => true,
         ]);
     }
 }

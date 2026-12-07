@@ -196,4 +196,89 @@ class AdminBulkClientEmailTest extends TestCase
             'Expected bulk email template to embed or link Smart Groceries logo.'
         );
     }
+
+    public function test_bulk_email_generates_delivery_statistics_report_window(): void
+    {
+        Mail::fake();
+
+        $developerRole = Role::firstOrCreate(['name' => 'Developer', 'guard_name' => 'web']);
+        $developer = User::factory()->create([
+            'role' => 'admin',
+            'status' => 'active',
+            'name' => 'Dev Lead',
+            'email' => 'dev@smartgroceries.org',
+        ]);
+        $developer->assignRole($developerRole);
+
+        $clientA = User::factory()->create([
+            'role' => 'user',
+            'status' => 'active',
+            'name' => 'Kofi Mensah',
+            'email' => 'kofi@example.com',
+        ]);
+        $clientB = User::factory()->create([
+            'role' => 'user',
+            'status' => 'active',
+            'name' => 'Abena Osei',
+            'email' => 'abena@example.com',
+        ]);
+
+        $response = $this->actingAs($developer)
+            ->withSession(['admin_2fa_verified' => true])
+            ->from(route('all.users'))
+            ->post(route('admin.clients.bulk_email'), [
+                'recipient_scope' => 'all',
+                'subject' => 'Fresh Stock Alert',
+                'message' => 'Hello {name}, fresh vegetables are back in stock!',
+            ]);
+
+        $response->assertRedirect(route('all.users'));
+        $response->assertSessionHas('bulk_email_report_auto_open', true);
+        $response->assertSessionHas('bulk_email_last_report', function ($report) use ($clientA, $clientB) {
+            return is_array($report)
+                && $report['total'] === 2
+                && $report['sent_count'] === 2
+                && $report['failed_count'] === 0
+                && $report['success_rate'] == 100.0
+                && count($report['delivered']) === 2
+                && collect($report['delivered'])->pluck('email')->contains($clientA->email)
+                && collect($report['delivered'])->pluck('email')->contains($clientB->email);
+        });
+
+        // Verify the report modal renders both received and failed statistics when loaded on /admin/all/clients
+        $reportWithFailure = [
+            'subject' => 'Fresh Stock Alert',
+            'scope' => 'all',
+            'sent_at' => '07 December 2026, 04:05 PM',
+            'sent_by' => 'Dev Lead',
+            'total' => 2,
+            'sent_count' => 1,
+            'failed_count' => 1,
+            'success_rate' => 50.0,
+            'delivered' => [
+                ['name' => $clientA->name, 'email' => $clientA->email, 'status' => 'sent', 'error' => null],
+            ],
+            'failed' => [
+                ['name' => $clientB->name, 'email' => $clientB->email, 'status' => 'failed', 'error' => 'Mailbox unavailable'],
+            ],
+        ];
+
+        $pageResponse = $this->actingAs($developer)
+            ->withSession([
+                'admin_2fa_verified' => true,
+                'bulk_email_last_report' => $reportWithFailure,
+                'bulk_email_report_auto_open' => true,
+            ])
+            ->get(route('all.users'));
+
+        $pageResponse->assertOk();
+        $pageResponse->assertSee('Last Email Report');
+        $pageResponse->assertSee('id="bulkEmailReportModal"', false);
+        $pageResponse->assertSee('Bulk Email Delivery Statistics Report');
+        $pageResponse->assertSee('50.0%');
+        $pageResponse->assertSee($clientA->email);
+        $pageResponse->assertSee($clientB->email);
+        $pageResponse->assertSee('Mailbox unavailable');
+        $pageResponse->assertSee('bootstrap.Modal.getOrCreateInstance(reportModalEl).show()', false);
+    }
 }

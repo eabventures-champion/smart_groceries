@@ -2,14 +2,22 @@
 @section('content')
 @php
    $canSendBulkEmail = Auth::check() && Auth::user()->canSendBulkClientEmails();
+   $bulkEmailReport = $canSendBulkEmail ? session('bulk_email_last_report') : null;
+   $autoOpenBulkReport = $canSendBulkEmail && session('bulk_email_report_auto_open', false);
 @endphp
 <div class="page-content">
    <!--breadcrumb-->
    <div class="page-breadcrumb d-none d-sm-flex align-items-center mb-3">
       <div class="breadcrumb-title pe-3">All Active Users <span class="badge bg-success ms-2" style="font-size: 13px;">{{ count($users) }}</span></div>
       <div class="ms-auto">
-         <div class="btn-group">
+         <div class="btn-group gap-2">
             @if($canSendBulkEmail)
+               @if(!empty($bulkEmailReport))
+                  <button type="button" id="openBulkReportBtn" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#bulkEmailReportModal">
+                     <i class="bx bx-bar-chart-alt-2 me-1"></i> Last Email Report
+                     <span class="badge bg-success ms-1">{{ $bulkEmailReport['sent_count'] ?? 0 }}/{{ $bulkEmailReport['total'] ?? 0 }}</span>
+                  </button>
+               @endif
                <button type="button" id="openBulkEmailBtn" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#bulkEmailModal" style="background-color: #3bb77e; border-color: #3bb77e;">
                   <i class="bx bx-envelope me-1"></i> Send Bulk Email
                   <span id="bulkSelectedBadge" class="badge bg-light text-dark ms-1" style="display: none;">0</span>
@@ -187,6 +195,135 @@
       </div>
    </div>
 </div>
+
+@if(!empty($bulkEmailReport))
+@php
+   $allReportRows = array_merge($bulkEmailReport['failed'] ?? [], $bulkEmailReport['delivered'] ?? []);
+   $reportTotal = (int) ($bulkEmailReport['total'] ?? 0);
+   $reportSent = (int) ($bulkEmailReport['sent_count'] ?? 0);
+   $reportFailed = (int) ($bulkEmailReport['failed_count'] ?? 0);
+   $reportRate = (float) ($bulkEmailReport['success_rate'] ?? 0);
+@endphp
+<div class="modal fade" id="bulkEmailReportModal" tabindex="-1" aria-labelledby="bulkEmailReportModalLabel" aria-hidden="true">
+   <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+         <div class="modal-header" style="background: linear-gradient(135deg, #270d0d 0%, #3d1515 100%); color: #ffffff;">
+            <div>
+               <h5 class="modal-title text-white mb-1" id="bulkEmailReportModalLabel">
+                  <i class="bx bx-bar-chart-alt-2 me-1"></i> Bulk Email Delivery Statistics Report
+               </h5>
+               <div class="small" style="color: #e2e8f0;">
+                  Subject: <strong>{{ $bulkEmailReport['subject'] ?? 'N/A' }}</strong> &middot;
+                  Scope: <strong>{{ ucfirst((string) ($bulkEmailReport['scope'] ?? 'all')) }}</strong> &middot;
+                  Sent by: <strong>{{ $bulkEmailReport['sent_by'] ?? 'Admin' }}</strong> on {{ $bulkEmailReport['sent_at'] ?? '' }}
+               </div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+         </div>
+         <div class="modal-body">
+            <div class="row g-3 mb-3">
+               <div class="col-6 col-md-3">
+                  <div class="card border h-100 mb-0">
+                     <div class="card-body py-3">
+                        <div class="text-muted small fw-semibold text-uppercase">Total Targeted</div>
+                        <div class="fs-3 fw-bold text-dark mt-1">{{ $reportTotal }}</div>
+                     </div>
+                  </div>
+               </div>
+               <div class="col-6 col-md-3">
+                  <div class="card border border-success h-100 mb-0" style="background-color: #f0fdf4;">
+                     <div class="card-body py-3">
+                        <div class="text-success small fw-semibold text-uppercase">Received (Sent)</div>
+                        <div class="fs-3 fw-bold text-success mt-1">{{ $reportSent }}</div>
+                     </div>
+                  </div>
+               </div>
+               <div class="col-6 col-md-3">
+                  <div class="card border border-danger h-100 mb-0" style="background-color: #fef2f2;">
+                     <div class="card-body py-3">
+                        <div class="text-danger small fw-semibold text-uppercase">Not Received (Failed)</div>
+                        <div class="fs-3 fw-bold text-danger mt-1">{{ $reportFailed }}</div>
+                     </div>
+                  </div>
+               </div>
+               <div class="col-6 col-md-3">
+                  <div class="card border h-100 mb-0">
+                     <div class="card-body py-3">
+                        <div class="text-muted small fw-semibold text-uppercase">Delivery Rate</div>
+                        <div class="fs-3 fw-bold text-primary mt-1">{{ number_format($reportRate, 1) }}%</div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+
+            <div class="progress mb-4" style="height: 10px;">
+               <div class="progress-bar bg-success" role="progressbar" style="width: {{ $reportRate }}%;" aria-valuenow="{{ $reportRate }}" aria-valuemin="0" aria-valuemax="100"></div>
+               @if($reportTotal > 0 && $reportFailed > 0)
+                  <div class="progress-bar bg-danger" role="progressbar" style="width: {{ round(($reportFailed / $reportTotal) * 100, 1) }}%;"></div>
+               @endif
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+               <div class="btn-group" role="group" aria-label="Filter delivery status">
+                  <button type="button" class="btn btn-sm btn-dark bulk-report-filter active" data-filter="all">
+                     All ({{ $reportTotal }})
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-success bulk-report-filter" data-filter="sent">
+                     Received ({{ $reportSent }})
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger bulk-report-filter" data-filter="failed">
+                     Not Received ({{ $reportFailed }})
+                  </button>
+               </div>
+               <div style="min-width: 240px;">
+                  <input type="text" id="bulkReportSearch" class="form-control form-control-sm" placeholder="Search client name or email...">
+               </div>
+            </div>
+
+            <div class="table-responsive">
+               <table class="table table-striped table-bordered align-middle mb-0">
+                  <thead class="table-light">
+                     <tr>
+                        <th style="width: 50px;">#</th>
+                        <th>Client Name</th>
+                        <th>Email</th>
+                        <th style="width: 140px;">Status</th>
+                        <th>Details</th>
+                     </tr>
+                  </thead>
+                  <tbody id="bulkReportTableBody">
+                     @forelse($allReportRows as $index => $row)
+                        <tr class="bulk-report-row" data-status="{{ $row['status'] }}">
+                           <td>{{ $index + 1 }}</td>
+                           <td class="fw-semibold">{{ $row['name'] }}</td>
+                           <td>{{ $row['email'] }}</td>
+                           <td>
+                              @if($row['status'] === 'sent')
+                                 <span class="badge bg-success">Received</span>
+                              @else
+                                 <span class="badge bg-danger">Not Received</span>
+                              @endif
+                           </td>
+                           <td class="small {{ $row['status'] === 'failed' ? 'text-danger' : 'text-muted' }}">
+                              {{ $row['status'] === 'sent' ? 'Accepted by mail server' : ($row['error'] ?: 'Delivery failed') }}
+                           </td>
+                        </tr>
+                     @empty
+                        <tr>
+                           <td colspan="5" class="text-center text-muted">No recipients recorded.</td>
+                        </tr>
+                     @endforelse
+                  </tbody>
+               </table>
+            </div>
+         </div>
+         <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+         </div>
+      </div>
+   </div>
+</div>
+@endif
 @endif
 
 {{-- SweetAlert Confirmation for Account Actions & Bulk Email --}}
@@ -350,6 +487,57 @@ document.addEventListener('DOMContentLoaded', function() {
          });
       });
    }
+
+   var reportModalEl = document.getElementById('bulkEmailReportModal');
+   var bulkReportSearch = document.getElementById('bulkReportSearch');
+   var reportFilterButtons = document.querySelectorAll('.bulk-report-filter');
+   var activeReportFilter = 'all';
+
+   function applyBulkReportFilters() {
+      var term = bulkReportSearch ? bulkReportSearch.value.trim().toLowerCase() : '';
+      document.querySelectorAll('.bulk-report-row').forEach(function(row) {
+         var status = row.dataset.status || '';
+         var matchesStatus = activeReportFilter === 'all' || status === activeReportFilter;
+         var matchesText = term === '' || row.textContent.toLowerCase().indexOf(term) !== -1;
+         row.style.display = (matchesStatus && matchesText) ? '' : 'none';
+      });
+   }
+
+   reportFilterButtons.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+         activeReportFilter = this.dataset.filter || 'all';
+         reportFilterButtons.forEach(function(b) {
+            b.classList.remove('active', 'btn-dark', 'btn-success', 'btn-danger');
+            if (b.dataset.filter === 'all') {
+               b.classList.add('btn-outline-dark');
+            } else if (b.dataset.filter === 'sent') {
+               b.classList.add('btn-outline-success');
+            } else {
+               b.classList.add('btn-outline-danger');
+            }
+         });
+         this.classList.add('active');
+         this.classList.remove('btn-outline-dark', 'btn-outline-success', 'btn-outline-danger');
+         if (activeReportFilter === 'all') {
+            this.classList.add('btn-dark');
+         } else if (activeReportFilter === 'sent') {
+            this.classList.add('btn-success');
+         } else {
+            this.classList.add('btn-danger');
+         }
+         applyBulkReportFilters();
+      });
+   });
+
+   if (bulkReportSearch) {
+      bulkReportSearch.addEventListener('input', applyBulkReportFilters);
+   }
+
+   @if($autoOpenBulkReport)
+   if (reportModalEl && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+      bootstrap.Modal.getOrCreateInstance(reportModalEl).show();
+   }
+   @endif
    @endif
 });
 </script>
