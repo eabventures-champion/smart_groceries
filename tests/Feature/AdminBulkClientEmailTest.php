@@ -6,6 +6,7 @@ use App\Mail\AdminBulkClientMail;
 use App\Models\User;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -280,5 +281,92 @@ class AdminBulkClientEmailTest extends TestCase
         $pageResponse->assertSee($clientB->email);
         $pageResponse->assertSee('Mailbox unavailable');
         $pageResponse->assertSee('bootstrap.Modal.getOrCreateInstance(reportModalEl).show()', false);
+    }
+
+    public function test_bulk_email_supports_optional_image_attachment_and_selective_picker(): void
+    {
+        $superAdminRole = Role::firstOrCreate(['name' => 'Super Administrator', 'guard_name' => 'web']);
+        $superAdmin = User::factory()->create([
+            'role' => 'admin',
+            'status' => 'active',
+            'email' => 'alex@smartgroceries.org',
+        ]);
+        $superAdmin->assignRole($superAdminRole);
+
+        $client1 = User::factory()->create([
+            'role' => 'user',
+            'status' => 'active',
+            'name' => 'Kwaku Selective',
+            'email' => 'kwaku.selective@example.com',
+        ]);
+        $client2 = User::factory()->create([
+            'role' => 'user',
+            'status' => 'active',
+            'name' => 'Esi Unselected',
+            'email' => 'esi.unselected@example.com',
+        ]);
+
+        // UI renders selective picker and optional image upload field
+        $pageResponse = $this->actingAs($superAdmin)
+            ->withSession(['admin_2fa_verified' => true])
+            ->get(route('all.users'));
+
+        $pageResponse->assertOk();
+        $pageResponse->assertSee('id="selectiveClientPicker"', false);
+        $pageResponse->assertSee('name="attachment_image"', false);
+        $pageResponse->assertSee('quick-email-client-btn');
+
+        // Render mailable with a real temporary PNG before Mail::fake()
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+        $tmpImage = tempnam(sys_get_temp_dir(), 'bulk_img_') . '.png';
+        file_put_contents($tmpImage, $tinyPng);
+        try {
+            $renderedHtml = (new AdminBulkClientMail(
+                'Promo Flyer',
+                'Check out our promo banner!',
+                $client1->name,
+                null,
+                null,
+                $tmpImage,
+                'promo.png'
+            ))->render();
+
+            $this->assertStringContainsString('alt="promo.png"', $renderedHtml);
+            $this->assertStringContainsString('src="cid:', $renderedHtml);
+        } finally {
+            @unlink($tmpImage);
+        }
+
+        // Send selectively with an uploaded PNG image
+        Mail::fake();
+        $uploadedPng = UploadedFile::fake()->createWithContent('promo.png', $tinyPng);
+        $capturedImagePath = null;
+
+        $postResponse = $this->actingAs($superAdmin)
+            ->withSession(['admin_2fa_verified' => true])
+            ->from(route('all.users'))
+            ->post(route('admin.clients.bulk_email'), [
+                'recipient_scope' => 'selected',
+                'client_ids' => [$client1->id],
+                'subject' => 'Selective Image Promo',
+                'message' => 'Hello {name}, see attached image!',
+                'attachment_image' => $uploadedPng,
+            ]);
+
+        $postResponse->assertRedirect(route('all.users'));
+        $postResponse->assertSessionHas('alert-type', 'success');
+
+        Mail::assertSent(AdminBulkClientMail::class, 1);
+        Mail::assertSent(AdminBulkClientMail::class, function (AdminBulkClientMail $mail) use ($client1, &$capturedImagePath) {
+            $capturedImagePath = $mail->imagePath;
+            return $mail->hasTo($client1->email)
+                && !empty($mail->imagePath)
+                && $mail->imageName === 'promo.png';
+        });
+        Mail::assertNotSent(AdminBulkClientMail::class, fn (AdminBulkClientMail $mail) => $mail->hasTo($client2->email));
+
+        // Temp image must be cleaned up after sending
+        $this->assertNotNull($capturedImagePath);
+        $this->assertFileDoesNotExist($capturedImagePath);
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class ActiveUserController extends Controller
 {
@@ -286,6 +287,7 @@ class ActiveUserController extends Controller
             'message' => ['required', 'string', 'max:10000'],
             'cta_text' => ['nullable', 'string', 'max:80'],
             'cta_url' => ['nullable', 'url', 'max:500'],
+            'attachment_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:4096'],
         ]);
 
         $query = User::where('role', 'user')
@@ -325,40 +327,63 @@ class ActiveUserController extends Controller
             ? trim($validated['cta_url'])
             : null;
 
+        $storedImagePath = null;
+        $imageOriginalName = null;
+        if ($request->hasFile('attachment_image')) {
+            $uploadedImage = $request->file('attachment_image');
+            $tmpDir = storage_path('app/bulk_mail_tmp');
+            if (!is_dir($tmpDir)) {
+                @mkdir($tmpDir, 0755, true);
+            }
+            $ext = $uploadedImage->getClientOriginalExtension() ?: 'png';
+            $filename = Str::uuid() . '.' . $ext;
+            $uploadedImage->move($tmpDir, $filename);
+            $storedImagePath = $tmpDir . DIRECTORY_SEPARATOR . $filename;
+            $imageOriginalName = $uploadedImage->getClientOriginalName();
+        }
+
         $sentCount = 0;
         $failedCount = 0;
         $deliveredRecipients = [];
         $failedRecipients = [];
 
-        foreach ($recipients as $client) {
-            $clientName = $client->name ?: 'Valued Customer';
-            try {
-                Mail::to($client->email)->send(new AdminBulkClientMail(
-                    $validated['subject'],
-                    $validated['message'],
-                    $clientName,
-                    $ctaText,
-                    $ctaUrl
-                ));
-                $sentCount++;
-                $deliveredRecipients[] = [
-                    'name' => $clientName,
-                    'email' => $client->email,
-                    'status' => 'sent',
-                    'error' => null,
-                ];
-            } catch (\Throwable $e) {
-                $failedCount++;
-                $failedRecipients[] = [
-                    'name' => $clientName,
-                    'email' => $client->email,
-                    'status' => 'failed',
-                    'error' => mb_substr($e->getMessage(), 0, 220),
-                ];
-                Log::error('Failed to send bulk client email: ' . $e->getMessage(), [
-                    'client_id' => $client->id,
-                    'client_email' => $client->email,
-                ]);
+        try {
+            foreach ($recipients as $client) {
+                $clientName = $client->name ?: 'Valued Customer';
+                try {
+                    Mail::to($client->email)->send(new AdminBulkClientMail(
+                        $validated['subject'],
+                        $validated['message'],
+                        $clientName,
+                        $ctaText,
+                        $ctaUrl,
+                        $storedImagePath,
+                        $imageOriginalName
+                    ));
+                    $sentCount++;
+                    $deliveredRecipients[] = [
+                        'name' => $clientName,
+                        'email' => $client->email,
+                        'status' => 'sent',
+                        'error' => null,
+                    ];
+                } catch (\Throwable $e) {
+                    $failedCount++;
+                    $failedRecipients[] = [
+                        'name' => $clientName,
+                        'email' => $client->email,
+                        'status' => 'failed',
+                        'error' => mb_substr($e->getMessage(), 0, 220),
+                    ];
+                    Log::error('Failed to send bulk client email: ' . $e->getMessage(), [
+                        'client_id' => $client->id,
+                        'client_email' => $client->email,
+                    ]);
+                }
+            }
+        } finally {
+            if ($storedImagePath && is_file($storedImagePath)) {
+                @unlink($storedImagePath);
             }
         }
 

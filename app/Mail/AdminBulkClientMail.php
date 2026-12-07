@@ -18,6 +18,8 @@ class AdminBulkClientMail extends Mailable
     public string $recipientName;
     public ?string $ctaText;
     public ?string $ctaUrl;
+    public ?string $imagePath;
+    public ?string $imageName;
 
     /**
      * Create a new message instance.
@@ -27,13 +29,17 @@ class AdminBulkClientMail extends Mailable
         string $messageBody,
         string $recipientName = 'Valued Customer',
         ?string $ctaText = null,
-        ?string $ctaUrl = null
+        ?string $ctaUrl = null,
+        ?string $imagePath = null,
+        ?string $imageName = null
     ) {
         $this->emailSubject = $emailSubject;
         $this->messageBody = $messageBody;
         $this->recipientName = $recipientName;
         $this->ctaText = $ctaText;
         $this->ctaUrl = $ctaUrl;
+        $this->imagePath = $imagePath;
+        $this->imageName = $imageName;
     }
 
     /**

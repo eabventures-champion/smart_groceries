@@ -113,6 +113,11 @@
                            <a href="{{ route('admin.client.impersonate', $item->id) }}" class="btn btn-sm btn-info text-white" title="Log in as user to view dashboard & debug errors">
                               <i class="fa fa-user-secret"></i> Impersonate
                            </a>
+                           @if($canSendBulkEmail)
+                           <button type="button" class="btn btn-sm btn-dark quick-email-client-btn" data-client-id="{{ $item->id }}" title="Email this client">
+                              <i class="bx bx-envelope"></i>
+                           </button>
+                           @endif
                            {{-- Suspend Button --}}
                            <form action="{{ route('admin.client.suspend', $item->id) }}" method="POST" class="d-inline account-action-form" data-action="suspend" data-username="{{ $item->name }}">
                               @csrf
@@ -140,9 +145,9 @@
 
 @if($canSendBulkEmail)
 <div class="modal fade" id="bulkEmailModal" tabindex="-1" aria-labelledby="bulkEmailModalLabel" aria-hidden="true">
-   <div class="modal-dialog modal-lg">
+   <div class="modal-dialog modal-lg modal-dialog-scrollable">
       <div class="modal-content">
-         <form id="bulkEmailForm" action="{{ route('admin.clients.bulk_email') }}" method="POST">
+         <form id="bulkEmailForm" action="{{ route('admin.clients.bulk_email') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div id="bulkSelectedInputs"></div>
             <div class="modal-header" style="background: linear-gradient(135deg, #270d0d 0%, #3d1515 100%); color: #ffffff;">
@@ -163,6 +168,31 @@
                   </select>
                </div>
 
+               <div id="selectiveClientPicker" class="mb-3 p-3 rounded border bg-light" style="display: none;">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                     <span class="fw-semibold small text-dark">Select Specific Clients</span>
+                     <div class="d-flex gap-1">
+                        <button type="button" id="selectVisibleModalClients" class="btn btn-xs btn-outline-success py-0 px-2" style="font-size: 12px;">Select Visible</button>
+                        <button type="button" id="clearAllModalClients" class="btn btn-xs btn-outline-secondary py-0 px-2" style="font-size: 12px;">Clear All</button>
+                     </div>
+                  </div>
+                  <input type="text" id="selectiveClientSearch" class="form-control form-control-sm mb-2" placeholder="Search client by name or email...">
+                  <div id="selectiveClientChecklist" class="bg-white border rounded p-2" style="max-height: 190px; overflow-y: auto;">
+                     @foreach($users as $clientOption)
+                        <label class="d-flex align-items-center justify-content-between py-1 px-2 rounded selective-client-row" style="cursor: pointer;">
+                           <span class="d-flex align-items-center gap-2">
+                              <input type="checkbox" class="form-check-input mt-0 modal-client-checkbox" value="{{ $clientOption->id }}">
+                              <span class="small fw-semibold text-dark">{{ $clientOption->name }}</span>
+                              <span class="small text-muted">({{ $clientOption->email }})</span>
+                           </span>
+                           @if(!empty($clientOption->status_identity))
+                              <span class="badge bg-light text-secondary border" style="font-size: 10px;">{{ ucfirst($clientOption->status_identity) }}</span>
+                           @endif
+                        </label>
+                     @endforeach
+                  </div>
+               </div>
+
                <div class="mb-3">
                   <label for="bulkEmailSubject" class="form-label fw-semibold">Email Subject</label>
                   <input type="text" name="subject" id="bulkEmailSubject" class="form-control" maxlength="200" value="{{ old('subject') }}" placeholder="e.g. Weekend Grocery Restock & Delivery Update" required>
@@ -170,8 +200,21 @@
 
                <div class="mb-3">
                   <label for="bulkEmailMessage" class="form-label fw-semibold">Message</label>
-                  <textarea name="message" id="bulkEmailMessage" class="form-control" rows="6" placeholder="Write your message here... Use {name} to personalize with each client's name." required>{{ old('message') }}</textarea>
+                  <textarea name="message" id="bulkEmailMessage" class="form-control" rows="5" placeholder="Write your message here... Use {name} to personalize with each client's name." required>{{ old('message') }}</textarea>
                   <div class="form-text">Tip: Include <code>{name}</code> anywhere in the message to automatically insert the client's name.</div>
+               </div>
+
+               <div class="mb-3">
+                  <label for="bulkEmailImage" class="form-label fw-semibold">Attach Image <span class="text-muted fw-normal">(Optional &mdash; embedded neatly in email)</span></label>
+                  <input type="file" name="attachment_image" id="bulkEmailImage" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif">
+                  <div class="form-text">JPG, PNG, WEBP, or GIF up to 4 MB.</div>
+                  <div id="bulkImagePreviewWrap" class="mt-2 p-2 border rounded bg-light" style="display: none;">
+                     <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="small fw-semibold text-muted">Image Preview</span>
+                        <button type="button" id="removeBulkImageBtn" class="btn btn-sm btn-outline-danger py-0 px-2">Remove</button>
+                     </div>
+                     <img id="bulkImagePreviewImg" src="" alt="Preview" style="max-height: 160px; max-width: 100%; border-radius: 8px; display: block;">
+                  </div>
                </div>
 
                <div class="row g-3">
@@ -382,6 +425,21 @@ document.addEventListener('DOMContentLoaded', function() {
    var bulkEmailModal = document.getElementById('bulkEmailModal');
    var bulkEmailForm = document.getElementById('bulkEmailForm');
    var bulkSelectedInputs = document.getElementById('bulkSelectedInputs');
+   var selectiveClientPicker = document.getElementById('selectiveClientPicker');
+   var selectiveClientSearch = document.getElementById('selectiveClientSearch');
+   var selectVisibleModalClients = document.getElementById('selectVisibleModalClients');
+   var clearAllModalClients = document.getElementById('clearAllModalClients');
+   var bulkEmailImage = document.getElementById('bulkEmailImage');
+   var bulkImagePreviewWrap = document.getElementById('bulkImagePreviewWrap');
+   var bulkImagePreviewImg = document.getElementById('bulkImagePreviewImg');
+   var removeBulkImageBtn = document.getElementById('removeBulkImageBtn');
+
+   function toggleSelectivePicker() {
+      if (!selectiveClientPicker || !bulkRecipientScope) {
+         return;
+      }
+      selectiveClientPicker.style.display = bulkRecipientScope.value === 'selected' ? 'block' : 'none';
+   }
 
    function syncSelectionUI() {
       var count = selectedClientIds.size;
@@ -402,9 +460,14 @@ document.addEventListener('DOMContentLoaded', function() {
          }
       });
 
+      document.querySelectorAll('.modal-client-checkbox').forEach(function(cb) {
+         cb.checked = selectedClientIds.has(cb.value);
+      });
+
       if (selectAllClients) {
          selectAllClients.checked = visibleCheckboxes.length > 0 && checkedVisible === visibleCheckboxes.length;
       }
+      toggleSelectivePicker();
    }
 
    if (selectAllClients) {
@@ -421,7 +484,7 @@ document.addEventListener('DOMContentLoaded', function() {
    }
 
    document.addEventListener('change', function(e) {
-      if (e.target && e.target.classList.contains('client-select-checkbox')) {
+      if (e.target && (e.target.classList.contains('client-select-checkbox') || e.target.classList.contains('modal-client-checkbox'))) {
          if (e.target.checked) {
             selectedClientIds.add(e.target.value);
          } else {
@@ -430,6 +493,96 @@ document.addEventListener('DOMContentLoaded', function() {
          syncSelectionUI();
       }
    });
+
+   if (bulkRecipientScope) {
+      bulkRecipientScope.addEventListener('change', toggleSelectivePicker);
+   }
+
+   if (selectiveClientSearch) {
+      selectiveClientSearch.addEventListener('input', function() {
+         var term = selectiveClientSearch.value.trim().toLowerCase();
+         document.querySelectorAll('.selective-client-row').forEach(function(row) {
+            var match = term === '' || row.textContent.toLowerCase().indexOf(term) !== -1;
+            row.style.setProperty('display', match ? 'flex' : 'none', 'important');
+         });
+      });
+   }
+
+   if (selectVisibleModalClients) {
+      selectVisibleModalClients.addEventListener('click', function() {
+         document.querySelectorAll('.selective-client-row').forEach(function(row) {
+            if (row.style.display !== 'none') {
+               var cb = row.querySelector('.modal-client-checkbox');
+               if (cb) {
+                  selectedClientIds.add(cb.value);
+               }
+            }
+         });
+         syncSelectionUI();
+      });
+   }
+
+   if (clearAllModalClients) {
+      clearAllModalClients.addEventListener('click', function() {
+         selectedClientIds.clear();
+         syncSelectionUI();
+      });
+   }
+
+   document.addEventListener('click', function(e) {
+      var btn = e.target.closest ? e.target.closest('.quick-email-client-btn') : null;
+      if (!btn) {
+         return;
+      }
+      var clientId = btn.dataset.clientId;
+      if (clientId) {
+         selectedClientIds.clear();
+         selectedClientIds.add(clientId);
+         if (bulkRecipientScope) {
+            bulkRecipientScope.value = 'selected';
+         }
+         syncSelectionUI();
+         if (bulkEmailModal && typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(bulkEmailModal).show();
+         }
+      }
+   });
+
+   if (bulkEmailImage) {
+      bulkEmailImage.addEventListener('change', function() {
+         var file = this.files && this.files[0];
+         if (!file) {
+            if (bulkImagePreviewWrap) {
+               bulkImagePreviewWrap.style.display = 'none';
+            }
+            return;
+         }
+         var reader = new FileReader();
+         reader.onload = function(evt) {
+            if (bulkImagePreviewImg) {
+               bulkImagePreviewImg.src = evt.target.result;
+            }
+            if (bulkImagePreviewWrap) {
+               bulkImagePreviewWrap.style.display = 'block';
+            }
+         };
+         reader.readAsDataURL(file);
+      });
+   }
+
+   if (removeBulkImageBtn) {
+      removeBulkImageBtn.addEventListener('click', function() {
+         if (bulkEmailImage) {
+            bulkEmailImage.value = '';
+         }
+         if (bulkImagePreviewImg) {
+            bulkImagePreviewImg.src = '';
+         }
+         if (bulkImagePreviewWrap) {
+            bulkImagePreviewWrap.style.display = 'none';
+         }
+      });
+   }
 
    if (typeof jQuery !== 'undefined') {
       jQuery('#example').on('draw.dt', function() {
