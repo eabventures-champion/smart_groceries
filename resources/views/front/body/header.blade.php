@@ -51,7 +51,7 @@
                    @endphp
                    <div class="sg-topbar-ticker-wrap">
                        <span class="sg-topbar-pulse" aria-hidden="true"></span>
-                       <div id="news-flash" class="sg-topbar-ticker">
+                       <div id="sg-topbar-ticker" class="sg-topbar-ticker">
                            <ul>
                                @foreach($topbarAnnouncements as $idx => $announcement)
                                    <li class="{{ $idx === 0 ? 'is-active' : '' }}">{{ $announcement }}</li>
@@ -819,7 +819,7 @@
            flex-shrink: 0;
        }
 
-       .sg-topbar.header-top-ptb-1 #news-flash,
+       .sg-topbar.header-top-ptb-1 #sg-topbar-ticker,
        .sg-topbar-ticker {
            flex: 0 1 auto;
            min-width: 0 !important;
@@ -833,9 +833,9 @@
            overflow: hidden !important;
        }
 
-       .sg-topbar.header-top-ptb-1 #news-flash ul,
+       .sg-topbar.header-top-ptb-1 #sg-topbar-ticker ul,
        .sg-topbar-ticker ul {
-           position: relative;
+           position: relative !important;
            width: auto;
            max-width: 100%;
            height: 20px;
@@ -844,7 +844,7 @@
            list-style: none !important;
        }
 
-       .sg-topbar.header-top-ptb-1 #news-flash ul li,
+       .sg-topbar.header-top-ptb-1 #sg-topbar-ticker ul li,
        .sg-topbar-ticker ul li {
            display: none;
            max-width: 100%;
@@ -861,16 +861,16 @@
            text-overflow: ellipsis;
        }
 
-       .sg-topbar.header-top-ptb-1 #news-flash ul li.is-active,
+       .sg-topbar.header-top-ptb-1 #sg-topbar-ticker ul li.is-active,
        .sg-topbar-ticker ul li.is-active {
-           display: block;
+           display: block !important;
            opacity: 1;
            transform: translateY(0);
            transition: opacity 0.22s ease, transform 0.22s ease;
            animation: sgTickerIn 0.28s ease;
        }
 
-       .sg-topbar.header-top-ptb-1 #news-flash ul li.is-exiting,
+       .sg-topbar.header-top-ptb-1 #sg-topbar-ticker ul li.is-exiting,
        .sg-topbar-ticker ul li.is-exiting {
            opacity: 0;
            transform: translateY(-6px);
@@ -889,13 +889,13 @@
        }
 
        @media (prefers-reduced-motion: reduce) {
-           .sg-topbar.header-top-ptb-1 #news-flash ul li.is-active,
+           .sg-topbar.header-top-ptb-1 #sg-topbar-ticker ul li.is-active,
            .sg-topbar-ticker ul li.is-active {
                animation: none;
                transform: none;
                transition: opacity 0.2s ease;
            }
-           .sg-topbar.header-top-ptb-1 #news-flash ul li.is-exiting,
+           .sg-topbar.header-top-ptb-1 #sg-topbar-ticker ul li.is-exiting,
            .sg-topbar-ticker ul li.is-exiting {
                transform: none;
            }
@@ -3081,3 +3081,60 @@
            text-align: center;
        }
    </style>
+   <script>
+       document.addEventListener('DOMContentLoaded', function () {
+           var ticker = document.getElementById('sg-topbar-ticker');
+           if (!ticker) {
+               return;
+           }
+           var items = ticker.querySelectorAll('ul > li');
+           if (!items.length) {
+               return;
+           }
+
+           var currentIndex = 0;
+           var isPaused = false;
+           var exitTimer = null;
+
+           for (var i = 0; i < items.length; i++) {
+               items[i].classList.remove('is-active', 'is-exiting');
+               items[i].removeAttribute('style');
+           }
+           items[0].classList.add('is-active');
+
+           if (items.length <= 1) {
+               return;
+           }
+
+           var wrap = ticker.closest('.sg-topbar-ticker-wrap');
+           if (wrap) {
+               wrap.addEventListener('mouseenter', function () {
+                   isPaused = true;
+               });
+               wrap.addEventListener('mouseleave', function () {
+                   isPaused = false;
+               });
+           }
+
+           setInterval(function () {
+               if (isPaused || document.hidden) {
+                   return;
+               }
+
+               var current = items[currentIndex];
+               var nextIndex = (currentIndex + 1) % items.length;
+               var next = items[nextIndex];
+
+               current.classList.add('is-exiting');
+               if (exitTimer) {
+                   clearTimeout(exitTimer);
+               }
+               exitTimer = setTimeout(function () {
+                   current.classList.remove('is-active', 'is-exiting');
+                   next.classList.remove('is-exiting');
+                   next.classList.add('is-active');
+                   currentIndex = nextIndex;
+               }, 220);
+           }, 3500);
+       });
+   </script>

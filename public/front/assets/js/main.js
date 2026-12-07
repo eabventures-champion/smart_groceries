@@ -783,51 +783,5 @@
         });
     }
 
-    /*--- Topbar Announcement Ticker ----*/
-    (function () {
-        var $ticker = $("#news-flash");
-        var $items = $ticker.find("ul > li");
-        if ($items.length === 0) {
-            return;
-        }
-
-        var currentIndex = 0;
-        var isPaused = false;
-        var exitTimer = null;
-
-        $items.removeClass("is-active is-exiting").removeAttr("style");
-        $items.eq(0).addClass("is-active");
-
-        if ($items.length <= 1) {
-            return;
-        }
-
-        $ticker.closest(".sg-topbar-ticker-wrap").on("mouseenter", function () {
-            isPaused = true;
-        }).on("mouseleave", function () {
-            isPaused = false;
-        });
-
-        setInterval(function () {
-            if (isPaused || document.hidden) {
-                return;
-            }
-
-            var $current = $items.eq(currentIndex);
-            var nextIndex = (currentIndex + 1) % $items.length;
-            var $next = $items.eq(nextIndex);
-
-            $current.addClass("is-exiting");
-            if (exitTimer) {
-                clearTimeout(exitTimer);
-            }
-            exitTimer = setTimeout(function () {
-                $current.removeClass("is-active is-exiting");
-                $next.removeClass("is-exiting").addClass("is-active");
-                currentIndex = nextIndex;
-            }, 220);
-        }, 3500);
-    })();
-
 })(jQuery);
 

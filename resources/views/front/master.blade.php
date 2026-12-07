@@ -603,7 +603,6 @@
       <script src="{{ asset('front/assets/js/plugins/images-loaded.js') }}" defer></script>
       <script src="{{ asset('front/assets/js/plugins/isotope.js') }}" defer></script>
       <script src="{{ asset('front/assets/js/plugins/scrollup.js') }}" defer></script>
-      <script src="{{ asset('front/assets/js/plugins/jquery.vticker-min.js') }}" defer></script>
       <script src="{{ asset('front/assets/js/plugins/jquery.theia.sticky.js') }}" defer></script>
       <script src="{{ asset('front/assets/js/plugins/jquery.elevatezoom.js') }}" defer></script>
       <!-- Template JS -->
