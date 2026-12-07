@@ -1,29 +1,41 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-</head>
-<body>
-    <tr><td>Dear {{ $name }}!</td></tr><br>
-    
-    <tr><td>&nbsp;<br></td></tr>
-    <tr><td>Welcome to Smart Groceries. Your account has been created successfully with the information below<br></td></tr>
+@extends('mail.layout')
 
-    <tr><td>&nbsp;<br></td></tr>
-    <tr><td>Name: {{ $name }}</td></tr>
+@section('title', 'Welcome to Smart Groceries')
+@section('header_badge', 'Welcome Aboard')
+@section('header_title', 'Your Account Is Active!')
+@section('header_subtitle', "You're ready to shop fresh campus groceries")
 
-    <tr><td>&nbsp;<br></td></tr>
-    <tr><td>Email: {{ $email }}</td></tr>
+@section('content')
+    <p class="greeting">Hello {{ $name }},</p>
+    <p class="lead-text">
+        Your email has been verified and your <strong>Smart Groceries</strong> account is now active.
+        Here is a summary of your account details:
+    </p>
 
-    <tr><td>&nbsp;<br></td></tr>
-    <tr><td>Password: ***** (as chosen by you)<br></td></tr>
+    <div class="info-card">
+        <table>
+            <tr>
+                <td class="label">Full Name:</td>
+                <td class="value">{{ $name }}</td>
+            </tr>
+            <tr>
+                <td class="label">Email Address:</td>
+                <td class="value">{{ $email }}</td>
+            </tr>
+            <tr>
+                <td class="label">Password:</td>
+                <td class="value">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull; (as chosen by you)</td>
+            </tr>
+        </table>
+    </div>
 
-    <tr><td>&nbsp;<br></td></tr>
-    <tr><td>Best regards</td></tr>
+    <div class="cta-wrap">
+        <a href="{{ route('login') }}" class="btn-primary" style="display: inline-block; background-color: #3bb77e; color: #ffffff !important; text-decoration: none; padding: 13px 28px; border-radius: 10px; font-size: 15px; font-weight: 700;">
+            Sign In &amp; Start Shopping
+        </a>
+    </div>
 
-    <tr><td>&nbsp;<br></td></tr>
-    <tr><td>Smart Groceries.</td></tr>
-</body>
-</html>
+    <p style="margin: 0; font-size: 14px; color: #64748b;">
+        Thank you for choosing Smart Groceries for fast and affordable delivery.
+    </p>
+@endsection

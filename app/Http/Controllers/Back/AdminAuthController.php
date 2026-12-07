@@ -229,13 +229,13 @@ class AdminAuthController extends Controller
         }
 
         try {
-            $body = "Hello {$user->name},\n\n"
-                . "Your Smart Groceries Admin verification code is: {$code}\n\n"
-                . "This code expires in 5 minutes.\n"
-                . "Login IP: {$request->ip()}\n"
-                . "If you did not attempt to sign in, change your admin password immediately.";
+            $data = [
+                'name' => $user->name,
+                'code' => $code,
+                'ip' => $request->ip(),
+            ];
 
-            Mail::raw($body, function ($message) use ($user) {
+            Mail::send('emails.admin_2fa_code', $data, function ($message) use ($user) {
                 $message->to($user->email)
                     ->subject('Smart Groceries Admin Verification Code');
             });
@@ -269,14 +269,15 @@ class AdminAuthController extends Controller
             Cache::put($cacheKey, array_slice($knownIps, -10), now()->addDays(90));
 
             try {
-                $alertBody = "Security Alert: New Admin Sign-In Detected\n\n"
-                    . "Account: {$user->name} ({$user->email})\n"
-                    . "IP Address: {$ip}\n"
-                    . "Device: {$ua}\n"
-                    . "Time: " . now()->toDayDateTimeString() . "\n\n"
-                    . "If this wasn't you, reset your password immediately.";
+                $alertData = [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'ip' => $ip,
+                    'ua' => $ua,
+                    'time' => now()->toDayDateTimeString(),
+                ];
 
-                Mail::raw($alertBody, function ($message) use ($user) {
+                Mail::send('emails.admin_login_alert', $alertData, function ($message) use ($user) {
                     $message->to($user->email)
                         ->subject('Security Alert: New Admin Dashboard Sign-In');
                 });

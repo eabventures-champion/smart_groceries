@@ -6,6 +6,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\Traits\HasRoles;
 use Laravel\Sanctum\HasApiTokens;
@@ -87,6 +88,23 @@ class User extends Authenticatable
         } catch (\Throwable $e) {
             return false;
         }
+    }
+
+    /**
+     * Fetch active admin recipients holding Super Administrator or Developer roles.
+     */
+    public static function orderAlertAdmins(): Collection
+    {
+        return static::query()
+            ->where('role', 'admin')
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
+            ->whereHas('roles', function ($query) {
+                $query->whereRaw('LOWER(TRIM(name)) IN (?, ?)', ['super administrator', 'developer']);
+            })
+            ->get()
+            ->unique(fn (self $user) => strtolower(trim($user->email)))
+            ->values();
     }
 
     public static function getpermissionGroups(){

@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Coupon;
 use App\Models\Order;
+use App\Mail\AdminNewOrderMail;
 use App\Mail\OrderMail;
 use App\Models\OrderItem;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ use App\Models\Product;
 use App\Http\Controllers\Controller;
 use App\Notifications\OrderComplete;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Session;
 use Gloudemans\Shoppingcart\Facades\Cart;
@@ -26,9 +28,9 @@ class StripeController extends Controller
 
     public $paystack;
 
-    public function __construct()
+    public function __construct(?Paystack $paystack = null)
     {
-        $this->paystack = new Paystack();
+        $this->paystack = $paystack ?? new Paystack();
     }
 
     /**
@@ -186,7 +188,7 @@ class StripeController extends Controller
             return $orderId;
         });
 
-        $invoice = Order::findOrFail($order_id);
+        $invoice = Order::with(['orderItems.product', 'region', 'district', 'city', 'user'])->findOrFail($order_id);
 
         // Notify all admins of the new order
         $admins = User::where('role', 'admin')->get();
@@ -201,12 +203,35 @@ class StripeController extends Controller
             \App\Models\SiteSetting::processReferralCommissionOnFirstPurchase($orderUser, $total_amount);
         }
 
-        Mail::to($invoice->email)->send(new OrderMail([
-            'invoice_no' => $invoice->invoice_no,
-            'amount' => $final_amount,
-            'name' => $invoice->name,
-            'email' => $invoice->email,
-        ]));
+        $customerEmail = $invoice->email ?: $invoice->user?->email;
+        if (!empty($customerEmail)) {
+            try {
+                Mail::to($customerEmail)->send(new OrderMail([
+                    'invoice_no' => $invoice->invoice_no,
+                    'amount' => $final_amount,
+                    'name' => $invoice->name,
+                    'email' => $customerEmail,
+                ], $invoice, $totals['subtotal'], $totals['delivery_fee']));
+            } catch (\Throwable $e) {
+                Log::error('Failed to send customer order email: ' . $e->getMessage(), [
+                    'order_id' => $invoice->id,
+                ]);
+            }
+        }
+
+        $alertAdmins = User::orderAlertAdmins();
+        foreach ($alertAdmins as $alertAdmin) {
+            try {
+                Mail::to($alertAdmin->email)->send(
+                    new AdminNewOrderMail($invoice, $totals['subtotal'], $totals['delivery_fee'])
+                );
+            } catch (\Throwable $e) {
+                Log::error('Failed to send admin order alert email: ' . $e->getMessage(), [
+                    'order_id' => $invoice->id,
+                    'admin_email' => $alertAdmin->email,
+                ]);
+            }
+        }
 
         Session::forget(['coupon', 'pending_payment']);
         Cart::destroy();

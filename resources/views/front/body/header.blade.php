@@ -48,9 +48,9 @@
                    {{-- Center Announcement Pill Ticker --}}
                    <div class="sg-topbar-ticker-wrap">
                        <span class="sg-topbar-pulse" aria-hidden="true"></span>
-                       <div id="news-flash" class="d-inline-block sg-topbar-ticker">
+                       <div id="news-flash" class="sg-topbar-ticker">
                            <ul>
-                               <li>Trusted by every household</li>
+                               <li class="is-active">Trusted by every household</li>
                                <li>A grocery delivery service that doesn’t hurt your wallet</li>
                                <li>You need it, we deliver it</li>
                                <li>Your fast and friendly grocery delivery service</li>
@@ -803,8 +803,9 @@
            border-radius: 999px;
            background: #f0fdf4;
            border: 1px solid #dcfce7;
+           width: auto;
            min-width: 0;
-           max-width: 380px;
+           max-width: 440px;
            overflow: hidden;
        }
 
@@ -817,25 +818,86 @@
            flex-shrink: 0;
        }
 
+       .sg-topbar.header-top-ptb-1 #news-flash,
        .sg-topbar-ticker {
-           height: 18px !important;
+           flex: 0 1 auto;
+           min-width: 0 !important;
+           width: auto;
+           max-width: 100%;
+           height: 20px !important;
+           line-height: 20px !important;
+           font-size: 12px !important;
+           font-weight: 700 !important;
+           position: relative;
            overflow: hidden !important;
        }
 
+       .sg-topbar.header-top-ptb-1 #news-flash ul,
        .sg-topbar-ticker ul {
+           position: relative;
+           width: auto;
+           max-width: 100%;
+           height: 20px;
            margin: 0 !important;
            padding: 0 !important;
            list-style: none !important;
        }
 
+       .sg-topbar.header-top-ptb-1 #news-flash ul li,
        .sg-topbar-ticker ul li {
+           display: none;
+           max-width: 100%;
+           height: 20px;
+           min-height: 20px !important;
+           margin: 0 !important;
+           padding: 0 !important;
            font-size: 12px !important;
            font-weight: 700 !important;
            color: #166534 !important;
-           line-height: 18px !important;
+           line-height: 20px !important;
            white-space: nowrap;
            overflow: hidden;
            text-overflow: ellipsis;
+       }
+
+       .sg-topbar.header-top-ptb-1 #news-flash ul li.is-active,
+       .sg-topbar-ticker ul li.is-active {
+           display: block;
+           opacity: 1;
+           transform: translateY(0);
+           transition: opacity 0.22s ease, transform 0.22s ease;
+           animation: sgTickerIn 0.28s ease;
+       }
+
+       .sg-topbar.header-top-ptb-1 #news-flash ul li.is-exiting,
+       .sg-topbar-ticker ul li.is-exiting {
+           opacity: 0;
+           transform: translateY(-6px);
+           animation: none;
+       }
+
+       @keyframes sgTickerIn {
+           from {
+               opacity: 0;
+               transform: translateY(6px);
+           }
+           to {
+               opacity: 1;
+               transform: translateY(0);
+           }
+       }
+
+       @media (prefers-reduced-motion: reduce) {
+           .sg-topbar.header-top-ptb-1 #news-flash ul li.is-active,
+           .sg-topbar-ticker ul li.is-active {
+               animation: none;
+               transform: none;
+               transition: opacity 0.2s ease;
+           }
+           .sg-topbar.header-top-ptb-1 #news-flash ul li.is-exiting,
+           .sg-topbar-ticker ul li.is-exiting {
+               transform: none;
+           }
        }
 
        .sg-topbar-support {

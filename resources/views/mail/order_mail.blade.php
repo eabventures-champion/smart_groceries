@@ -1,88 +1,134 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
-   <head>
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-      <meta name="color-scheme" content="light">
-      <meta name="supported-color-schemes" content="light">
-   </head>
-   <body style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; -webkit-text-size-adjust: none; background-color: #ffffff; color: #718096; height: 100%; line-height: 1.4; margin: 0; padding: 0; width: 100% !important;">
-      <style>
-         @media  only screen and (max-width: 600px) {
-         .inner-body {
-         width: 100% !important;
-         }
-         .footer {
-         width: 100% !important;
-         }
-         }
-         @media  only screen and (max-width: 500px) {
-         .button {
-         width: 100% !important;
-         }
-         }
-      </style>
-      <table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 100%; background-color: #edf2f7; margin: 0; padding: 0; width: 100%;">
-         <tr>
-            <td align="center" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative;">
-               <table class="content" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 100%; margin: 0; padding: 0; width: 100%;">
-                  <tr>
-                     <td class="header" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; padding: 25px 0; text-align: center;">
-                        <a href="http://127.0.0.1:8000" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; color: #3d4852; font-size: 19px; font-weight: bold; text-decoration: none; display: inline-block;">
-                        <img src="https://laravel.com/img/notification-logo.png" class="logo" alt="Laravel Logo" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; max-width: 100%; border: none; height: 75px; width: 75px;">
-                        </a>
-                     </td>
-                  </tr>
-                  <!-- Email Body -->
-                  <tr>
-                     <td class="body" width="100%" cellpadding="0" cellspacing="0" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 100%; background-color: #edf2f7; border-bottom: 1px solid #edf2f7; border-top: 1px solid #edf2f7; margin: 0; padding: 0; width: 100%;">
-                        <table class="inner-body" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 570px; background-color: #ffffff; border-color: #e8e5ef; border-radius: 2px; border-width: 1px; box-shadow: 0 2px 0 rgba(0, 0, 150, 0.025), 2px 4px 0 rgba(0, 0, 150, 0.015); margin: 0 auto; padding: 0; width: 570px;">
-                           <!-- Body content -->
-                           <tr>
-                              <td class="content-cell" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; max-width: 100vw; padding: 32px;">
-                                 <h1 style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; color: #3d4852; font-size: 18px; font-weight: bold; margin-top: 0; text-align: left;">Hello {{ $data['name'] }}</h1>
-                                 <p style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; font-size: 16px; line-height: 1.5em; margin-top: 0; text-align: left;">You are receiving this email from our store product.</p>
-                                 <table class="action" align="left" width="100%" cellpadding="0" cellspacing="0" role="presentation" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 100%; margin: 30px auto; padding: 0; text-align: center; width: 100%;">
-                                    <tr>
-                                       <td align="center" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative;">
-                                          <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative;">
-                                             <tr>
-                                                <td align="center" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative;">
-                                                   <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative;">
-                                                      <tr>
-                                                         <td style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative;">
-                                                         </td>
-                                                      </tr>
-                                                      <tr><td> Invoice No : {{ $data['invoice_no'] }}</td></tr>
-                                                      {{-- <tr><td> Name : {{ $data['name'] }}</td></tr> --}}
-                                                      <tr><td> Email : {{ $data['email'] }}</td></tr>
-                                                      <tr><td> Amount : Gh {{ $data['amount'] }}</td></tr>
-                                                   </table>
-                                                </td>
-                                             </tr>
-                                          </table>
-                                       </td>
-                                    </tr>
-                                 </table>
-                              </td>
-                           </tr>
-                        </table>
-                     </td>
-                  </tr>
-                  <tr>
-                     <td style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative;">
-                        <table class="footer" align="center" width="570" cellpadding="0" cellspacing="0" role="presentation" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; -premailer-cellpadding: 0; -premailer-cellspacing: 0; -premailer-width: 570px; margin: 0 auto; padding: 0; text-align: center; width: 570px;">
-                           <tr>
-                              <td class="content-cell" align="center" style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; max-width: 100vw; padding: 32px;">
-                                 <p style="box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; position: relative; line-height: 1.5em; margin-top: 0; color: #b0adc5; font-size: 12px; text-align: center;">© 2024 Smart Groceries. All rights reserved.</p>
-                              </td>
-                           </tr>
-                        </table>
-                     </td>
-                  </tr>
-               </table>
-            </td>
-         </tr>
-      </table>
-   </body>
-</html>
+@extends('mail.layout')
+
+@php
+    $customerName = $order?->name ?? ($data['name'] ?? 'Customer');
+    $customerEmail = $order?->email ?? ($data['email'] ?? '');
+    $invoiceNo = $order?->invoice_no ?? ($data['invoice_no'] ?? '');
+    $totalAmount = (float) ($order?->amount ?? ($data['amount'] ?? 0));
+@endphp
+
+@section('title', 'Order Confirmation - #' . $invoiceNo)
+@section('header_badge', 'Order Confirmed')
+@section('header_title', 'Thank You for Your Order!')
+@section('header_subtitle', 'Your payment has been confirmed and your order is being prepared')
+
+@section('content')
+    <p class="greeting">Hello {{ $customerName }},</p>
+    <p class="lead-text">
+        We have received your order and confirmed your payment. Below is a summary of your purchase.
+    </p>
+
+    <div class="amount-banner">
+        <div class="amount-label">Total Amount Paid</div>
+        <div class="amount-value">GH&#8373; {{ number_format($totalAmount, 2) }}</div>
+    </div>
+
+    <div class="section-title">Order Details</div>
+    <div class="info-card">
+        <table>
+            <tr>
+                <td class="label">Invoice No:</td>
+                <td class="value">{{ $invoiceNo }}</td>
+            </tr>
+            @if(!empty($customerEmail))
+            <tr>
+                <td class="label">Email:</td>
+                <td class="value">{{ $customerEmail }}</td>
+            </tr>
+            @endif
+            @if($order)
+            <tr>
+                <td class="label">Order Date:</td>
+                <td class="value">{{ $order->order_date ?: ($order->created_at ? $order->created_at->format('d F Y') : 'N/A') }}</td>
+            </tr>
+            <tr>
+                <td class="label">Payment Method:</td>
+                <td class="value">{{ $order->payment_method ?: ($order->payment_type ?: 'Mobile money') }}</td>
+            </tr>
+            <tr>
+                <td class="label">Status:</td>
+                <td class="value">{{ ucfirst((string) $order->status) }}</td>
+            </tr>
+            <tr>
+                <td class="label">Estimated Delivery:</td>
+                <td class="value">{{ $order->estimated_delivery_date ? \Carbon\Carbon::parse($order->estimated_delivery_date)->format('d F Y') : 'N/A' }}</td>
+            </tr>
+            @endif
+        </table>
+    </div>
+
+    @if($order)
+    <div class="section-title">Delivery Details</div>
+    <div class="info-card">
+        <table>
+            <tr>
+                <td class="label">Phone:</td>
+                <td class="value">{{ $order->phone ?: 'N/A' }}</td>
+            </tr>
+            <tr>
+                <td class="label">Region:</td>
+                <td class="value">{{ $order->region?->region_name ?? 'N/A' }}</td>
+            </tr>
+            <tr>
+                <td class="label">Institution / District:</td>
+                <td class="value">{{ $order->district?->district_name ?? 'N/A' }}</td>
+            </tr>
+            <tr>
+                <td class="label">Hall / Location:</td>
+                <td class="value">{{ $order->delivery_place_name }}</td>
+            </tr>
+            <tr>
+                <td class="label">Address:</td>
+                <td class="value">{{ $order->adress ?: 'N/A' }}</td>
+            </tr>
+        </table>
+    </div>
+    @endif
+
+    @if($order && $order->orderItems->isNotEmpty())
+    <div class="section-title">Ordered Items</div>
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Size</th>
+                <th class="num">Qty</th>
+                <th class="num">Unit Price</th>
+                <th class="num">Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach($order->orderItems as $item)
+            <tr>
+                <td>{{ $item->product?->product_name ?? ('Product #' . $item->product_id) }}</td>
+                <td>{{ $item->size ?: '-' }}</td>
+                <td class="num">{{ (int) $item->qty }}</td>
+                <td class="num">GH&#8373; {{ number_format((float) $item->price, 2) }}</td>
+                <td class="num">GH&#8373; {{ number_format((float) $item->price * (int) $item->qty, 2) }}</td>
+            </tr>
+            @endforeach
+        </tbody>
+    </table>
+
+    <table class="totals-table">
+        <tr>
+            <td class="label">Subtotal:</td>
+            <td class="value">GH&#8373; {{ number_format((float) $subtotal, 2) }}</td>
+        </tr>
+        <tr>
+            <td class="label">Delivery Fee:</td>
+            <td class="value">GH&#8373; {{ number_format((float) $deliveryFee, 2) }}</td>
+        </tr>
+        <tr class="grand-total">
+            <td class="label">Total Amount Paid:</td>
+            <td class="value">GH&#8373; {{ number_format($totalAmount, 2) }}</td>
+        </tr>
+    </table>
+    @endif
+
+    <div class="cta-wrap">
+        <a href="{{ route('user.order.page') }}" class="btn-primary" style="display: inline-block; background-color: #3bb77e; color: #ffffff !important; text-decoration: none; padding: 13px 28px; border-radius: 10px; font-size: 15px; font-weight: 700;">
+            View My Orders
+        </a>
+    </div>
+@endsection

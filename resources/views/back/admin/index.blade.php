@@ -576,9 +576,10 @@
         ->limit(5)
         ->get();
 
-   // Query top customers by total order count and total amount spent
+   // Query top customers by total amount spent and total order count
    $top_customers = App\Models\Order::select('user_id', DB::raw('count(id) as order_count'), DB::raw('sum(amount) as total_spent'))
        ->groupBy('user_id')
+       ->orderBy('total_spent', 'desc')
        ->orderBy('order_count', 'desc')
        ->limit(5)
        ->with('user')
