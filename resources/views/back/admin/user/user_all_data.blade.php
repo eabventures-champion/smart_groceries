@@ -146,10 +146,9 @@
 @if($canSendBulkEmail)
 <div class="modal fade" id="bulkEmailModal" tabindex="-1" aria-labelledby="bulkEmailModalLabel" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content">
-         <form id="bulkEmailForm" action="{{ route('admin.clients.bulk_email') }}" method="POST" enctype="multipart/form-data">
-            @csrf
-            <div id="bulkSelectedInputs"></div>
+      <form id="bulkEmailForm" class="modal-content" action="{{ route('admin.clients.bulk_email') }}" method="POST" enctype="multipart/form-data">
+         @csrf
+         <div id="bulkSelectedInputs"></div>
             <div class="modal-header" style="background: linear-gradient(135deg, #270d0d 0%, #3d1515 100%); color: #ffffff;">
                <h5 class="modal-title text-white" id="bulkEmailModalLabel">
                   <i class="bx bx-envelope me-1"></i> Send Bulk Email to Clients
@@ -200,7 +199,7 @@
 
                <div class="mb-3">
                   <label for="bulkEmailMessage" class="form-label fw-semibold">Message</label>
-                  <textarea name="message" id="bulkEmailMessage" class="form-control" rows="5" placeholder="Write your message here... Use {name} to personalize with each client's name." required>{{ old('message') }}</textarea>
+                  <textarea name="message" id="bulkEmailMessage" class="form-control" rows="4" placeholder="Write your message here... Use {name} to personalize with each client's name." required>{{ old('message') }}</textarea>
                   <div class="form-text">Tip: Include <code>{name}</code> anywhere in the message to automatically insert the client's name.</div>
                </div>
 
@@ -234,8 +233,7 @@
                   <i class="bx bx-send me-1"></i> Send Bulk Email
                </button>
             </div>
-         </form>
-      </div>
+      </form>
    </div>
 </div>
 
