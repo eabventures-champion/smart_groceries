@@ -39,8 +39,21 @@
 
       <title>Admin Dashboard</title>
       <style>
-         *{
+         * {
              zoom: 98.7%;
+         }
+         html,
+         body,
+         .modal-backdrop,
+         .modal,
+         .swal2-container {
+             zoom: 1 !important;
+         }
+         .modal-backdrop {
+             position: fixed !important;
+             inset: 0 !important;
+             width: auto !important;
+             height: auto !important;
          }
        </style>
    </head>
