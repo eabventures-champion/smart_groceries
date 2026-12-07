@@ -61,6 +61,17 @@ class SiteSettingController extends Controller
             $updateData['affiliate_terms'] = $request->affiliate_terms;
         }
 
+        if (\Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'topbar_announcements')) {
+            $rawAnnouncements = (array) $request->input('topbar_announcements', []);
+            $cleanedAnnouncements = array_values(array_filter(
+                array_map(fn ($item) => mb_substr(trim((string) $item), 0, 140), $rawAnnouncements),
+                fn (string $item) => $item !== ''
+            ));
+            $updateData['topbar_announcements'] = !empty($cleanedAnnouncements)
+                ? json_encode($cleanedAnnouncements)
+                : null;
+        }
+
         if ($request->file('logo')) {
 
         $image = $request->file('logo');

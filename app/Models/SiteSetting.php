@@ -27,6 +27,49 @@ class SiteSetting extends Model
         });
     }
 
+    /**
+     * Default topbar announcement messages.
+     *
+     * @return array<int, string>
+     */
+    public static function defaultTopbarAnnouncements(): array
+    {
+        return [
+            'Trusted by every household',
+            'A grocery delivery service that doesn’t hurt your wallet',
+            'You need it, we deliver it',
+            'Your fast and friendly grocery delivery service',
+            'Let us be your shopping cart',
+        ];
+    }
+
+    /**
+     * Retrieve configured topbar announcement messages with default fallback.
+     *
+     * @return array<int, string>
+     */
+    public static function getTopbarAnnouncements(): array
+    {
+        $setting = self::cached();
+        $raw = $setting?->topbar_announcements ?? null;
+
+        if (is_string($raw) && trim($raw) !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $cleaned = array_values(array_filter(
+                    array_map(fn ($item) => trim((string) $item), $decoded),
+                    fn (string $item) => $item !== ''
+                ));
+
+                if (!empty($cleaned)) {
+                    return $cleaned;
+                }
+            }
+        }
+
+        return self::defaultTopbarAnnouncements();
+    }
+
     public static function getAffiliateTerms()
     {
         $setting = self::cached();

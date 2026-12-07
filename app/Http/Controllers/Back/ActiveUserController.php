@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Back;
 
+use App\Mail\AdminBulkClientMail;
 use App\Models\User;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class ActiveUserController extends Controller
 {
@@ -267,5 +270,105 @@ class ActiveUserController extends Controller
         }
 
         return redirect()->route('dashboard');
+    }
+
+    public function send_bulk_email(Request $request)
+    {
+        if (!$request->user() || !$request->user()->canSendBulkClientEmails()) {
+            abort(403, 'Only Super Administrators and Developers can send bulk client emails.');
+        }
+
+        $validated = $request->validate([
+            'recipient_scope' => ['required', 'in:all,selected,student,non-student,partner'],
+            'client_ids' => ['nullable', 'array'],
+            'client_ids.*' => ['integer'],
+            'subject' => ['required', 'string', 'max:200'],
+            'message' => ['required', 'string', 'max:10000'],
+            'cta_text' => ['nullable', 'string', 'max:80'],
+            'cta_url' => ['nullable', 'url', 'max:500'],
+        ]);
+
+        $query = User::where('role', 'user')
+            ->where('status', 'active')
+            ->whereNotNull('email')
+            ->where('email', '!=', '');
+
+        $scope = $validated['recipient_scope'];
+        if ($scope === 'selected') {
+            $clientIds = array_values(array_unique(array_filter(array_map('intval', $validated['client_ids'] ?? []))));
+            if (empty($clientIds)) {
+                return redirect()->back()->with([
+                    'message' => 'Please select at least one client.',
+                    'alert-type' => 'error',
+                ])->withInput();
+            }
+            $query->whereIn('id', $clientIds);
+        } elseif (in_array($scope, ['student', 'non-student', 'partner'], true)) {
+            $query->where('status_identity', $scope);
+        }
+
+        $recipients = $query->get()
+            ->unique(fn (User $client) => strtolower(trim((string) $client->email)))
+            ->values();
+
+        if ($recipients->isEmpty()) {
+            return redirect()->back()->with([
+                'message' => 'No eligible active clients found for this selection.',
+                'alert-type' => 'error',
+            ])->withInput();
+        }
+
+        $ctaText = isset($validated['cta_text']) && trim($validated['cta_text']) !== ''
+            ? trim($validated['cta_text'])
+            : null;
+        $ctaUrl = isset($validated['cta_url']) && trim($validated['cta_url']) !== ''
+            ? trim($validated['cta_url'])
+            : null;
+
+        $sentCount = 0;
+        $failedCount = 0;
+
+        foreach ($recipients as $client) {
+            try {
+                Mail::to($client->email)->send(new AdminBulkClientMail(
+                    $validated['subject'],
+                    $validated['message'],
+                    $client->name ?: 'Valued Customer',
+                    $ctaText,
+                    $ctaUrl
+                ));
+                $sentCount++;
+            } catch (\Throwable $e) {
+                $failedCount++;
+                Log::error('Failed to send bulk client email: ' . $e->getMessage(), [
+                    'client_id' => $client->id,
+                    'client_email' => $client->email,
+                ]);
+            }
+        }
+
+        Log::info('Admin sent bulk client email', [
+            'admin_id' => $request->user()->id,
+            'scope' => $scope,
+            'sent_count' => $sentCount,
+            'failed_count' => $failedCount,
+        ]);
+
+        if ($sentCount === 0 && $failedCount > 0) {
+            return redirect()->back()->with([
+                'message' => 'Failed to send emails. Please check mail configuration.',
+                'alert-type' => 'error',
+            ]);
+        }
+
+        $notice = "Bulk email sent to {$sentCount} client(s).";
+        if ($failedCount > 0) {
+            $notice .= " {$failedCount} failed to send.";
+        }
+
+        return redirect()->back()->with([
+            'message' => $notice,
+            'alert-type' => $failedCount > 0 ? 'warning' : 'success',
+        ]);
     }
 }

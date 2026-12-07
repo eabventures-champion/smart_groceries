@@ -46,15 +46,16 @@
                    </nav>
 
                    {{-- Center Announcement Pill Ticker --}}
+                   @php
+                       $topbarAnnouncements = \App\Models\SiteSetting::getTopbarAnnouncements();
+                   @endphp
                    <div class="sg-topbar-ticker-wrap">
                        <span class="sg-topbar-pulse" aria-hidden="true"></span>
                        <div id="news-flash" class="sg-topbar-ticker">
                            <ul>
-                               <li class="is-active">Trusted by every household</li>
-                               <li>A grocery delivery service that doesn’t hurt your wallet</li>
-                               <li>You need it, we deliver it</li>
-                               <li>Your fast and friendly grocery delivery service</li>
-                               <li>Let us be your shopping cart</li>
+                               @foreach($topbarAnnouncements as $idx => $announcement)
+                                   <li class="{{ $idx === 0 ? 'is-active' : '' }}">{{ $announcement }}</li>
+                               @endforeach
                            </ul>
                        </div>
                    </div>

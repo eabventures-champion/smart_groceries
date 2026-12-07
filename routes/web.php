@@ -107,6 +107,10 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
         Route::get('hall-get/ajax/{institution_id}', [App\Http\Controllers\Front\CheckOutController::class, 'hall_get_ajax']);
         Route::get('hall-by-name/ajax/{district_name}', [App\Http\Controllers\Front\CheckOutController::class, 'hall_by_name_ajax']);
 
+        // Paystack callback and webhook (must remain reachable even if browser session cookie is lost across redirect)
+        Route::get('payment/callback', [App\Http\Controllers\Front\StripeController::class, 'handleGatewayCallback'])->name('payment.callback');
+        Route::post('payment/webhook', [App\Http\Controllers\Front\StripeController::class, 'handlePaystackWebhook'])->name('payment.webhook');
+
     // User All Route
     Route::middleware(['auth','role:user'])->group(function() {
 
@@ -133,7 +137,6 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
             Route::post('stripe/order', 'stripe_order')->name('stripe.order');
             // Route::post('cash/order', 'cash_order')->name('cash.order');
             Route::post('store/order', 'store_order')->name('store.order');
-            Route::get('payment/callback', 'handleGatewayCallback');
         });
 
         // User Dashboard All Route
@@ -401,6 +404,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('/client/disable/{id}', 'disable_user')->name('admin.client.disable');
             Route::post('/client/reactivate/{id}', 'reactivate_user')->name('admin.client.reactivate');
             Route::get('/client/impersonate/{id}', 'impersonate_user')->name('admin.client.impersonate');
+            Route::post('/clients/bulk-email', 'send_bulk_email')->name('admin.clients.bulk_email');
         });
 
         Route::controller(ReviewController::class)->group(function(){

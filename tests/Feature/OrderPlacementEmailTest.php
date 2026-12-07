@@ -10,6 +10,7 @@ use App\Models\DeliveryDistrict;
 use App\Models\DeliveryRegion;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\PendingCheckout;
 use App\Models\Product;
 use App\Models\ProductAttribute;
 use App\Models\User;
@@ -427,5 +428,319 @@ class OrderPlacementEmailTest extends TestCase
                 'Expected rendered email to include Smart Groceries logo.'
             );
         }
+    }
+
+    public function test_payment_callback_fulfills_order_even_when_session_and_auth_are_lost(): void
+    {
+        Mail::fake();
+        Notification::fake();
+
+        $customer = User::factory()->create([
+            'role' => 'user',
+            'status' => 'active',
+            'name' => 'Ama Sessionless',
+            'email' => 'ama.sessionless@example.com',
+        ]);
+
+        $region = DeliveryRegion::create(['region_name' => 'Greater Accra']);
+        $district = DeliveryDistrict::create([
+            'region_id' => $region->id,
+            'district_name' => 'University of Ghana',
+        ]);
+        $city = DeliveryCity::create([
+            'region_id' => $region->id,
+            'district_id' => $district->id,
+            'city' => 'Volta Hall',
+            'residence_type' => 'resident',
+        ]);
+
+        $product = Product::create([
+            'brand_id' => 1,
+            'category_id' => 1,
+            'subcategory_id' => 1,
+            'product_name' => 'Milo Tin 400g',
+            'product_slug' => 'milo-tin-400g',
+            'product_code' => 'MILO-400',
+            'product_qty' => '50',
+            'selling_price' => '60.00',
+            'short_descp' => 'Chocolate malt drink',
+            'long_descp' => 'Chocolate malt drink 400g tin',
+            'product_thumbnail' => 'upload/products/thumbnail/milo.jpg',
+            'status' => 1,
+        ]);
+
+        ProductAttribute::create([
+            'product_id' => $product->id,
+            'size' => '400g',
+            'price' => 60.00,
+            'stock' => 50,
+            'sku' => 'MILO-400-STD',
+            'status' => 1,
+        ]);
+
+        $reference = 'REF-NOSESS-' . uniqid();
+        $pending = PendingCheckout::create([
+            'reference' => $reference,
+            'user_id' => $customer->id,
+            'email' => $customer->email,
+            'subtotal' => 120.00,
+            'delivery_fee' => 15.00,
+            'final_amount' => 135.00,
+            'amount_pesewas' => 13500,
+            'currency' => 'GHS',
+            'metadata' => [
+                'user_id' => $customer->id,
+                'name' => $customer->name,
+                'email' => $customer->email,
+                'phone' => '0243036092',
+                'address' => 'Room 4',
+                'region_id' => $region->id,
+                'district_id' => $district->id,
+                'city_id' => $city->id,
+                'notes' => 'Leave at porter lodge',
+            ],
+            'cart_items' => [
+                [
+                    'product_id' => $product->id,
+                    'vendor_id' => null,
+                    'color' => null,
+                    'size' => '400g',
+                    'qty' => 2,
+                    'price' => 60.00,
+                ],
+            ],
+            'status' => 'pending',
+        ]);
+
+        Cart::destroy();
+
+        $paystackMock = Mockery::mock(Paystack::class);
+        $paystackMock->shouldReceive('getPaymentData')
+            ->once()
+            ->andReturn([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'reference' => $reference,
+                    'amount' => 13500,
+                    'currency' => 'GHS',
+                    'receipt_number' => 'RCPT-NOSESS',
+                ],
+            ]);
+        $this->app->instance(Paystack::class, $paystackMock);
+
+        $response = $this->get('/payment/callback');
+
+        $response->assertRedirect(route('user.order.page'));
+        $this->assertAuthenticatedAs($customer);
+
+        $this->assertDatabaseHas('orders', [
+            'user_id' => $customer->id,
+            'transaction_id' => $reference,
+            'amount' => 135.00,
+        ]);
+
+        $order = Order::where('transaction_id', $reference)->firstOrFail();
+        $this->assertDatabaseHas('order_items', [
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'qty' => 2,
+        ]);
+
+        $pending->refresh();
+        $this->assertSame('completed', $pending->status);
+        $this->assertSame($order->id, (int) $pending->order_id);
+
+        Mail::assertSent(OrderMail::class, fn (OrderMail $mail) => $mail->hasTo($customer->email));
+    }
+
+    public function test_payment_callback_replay_does_not_reauthenticate_guest_or_duplicate_order(): void
+    {
+        $customer = User::factory()->create([
+            'role' => 'user',
+            'status' => 'active',
+        ]);
+
+        $region = DeliveryRegion::create(['region_name' => 'Greater Accra']);
+        $district = DeliveryDistrict::create([
+            'region_id' => $region->id,
+            'district_name' => 'University of Ghana',
+        ]);
+        $city = DeliveryCity::create([
+            'region_id' => $region->id,
+            'district_id' => $district->id,
+            'city' => 'Volta Hall',
+            'residence_type' => 'resident',
+        ]);
+
+        $reference = 'REF-REPLAY-' . uniqid();
+        Order::create([
+            'user_id' => $customer->id,
+            'region_id' => $region->id,
+            'district_id' => $district->id,
+            'city_id' => $city->id,
+            'name' => $customer->name,
+            'email' => $customer->email,
+            'phone' => '0243036092',
+            'adress' => 'Room 4',
+            'transaction_id' => $reference,
+            'currency' => 'GHS',
+            'amount' => 100.00,
+            'invoice_no' => 'SMART99887766',
+            'order_date' => '07 December 2026',
+            'order_month' => 'December',
+            'order_year' => '2026',
+            'status' => 'pending',
+        ]);
+
+        $paystackMock = Mockery::mock(Paystack::class);
+        $paystackMock->shouldReceive('getPaymentData')
+            ->once()
+            ->andReturn([
+                'status' => true,
+                'data' => [
+                    'status' => 'success',
+                    'reference' => $reference,
+                    'amount' => 10000,
+                    'currency' => 'GHS',
+                ],
+            ]);
+        $this->app->instance(Paystack::class, $paystackMock);
+
+        $response = $this->get('/payment/callback');
+
+        $response->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertSame(1, Order::where('transaction_id', $reference)->count());
+    }
+
+    public function test_paystack_webhook_fulfills_paid_order_with_valid_signature_and_rejects_invalid(): void
+    {
+        Mail::fake();
+        Notification::fake();
+
+        $secret = 'sk_test_webhook_secret_123';
+        config(['paystack.secretKey' => $secret]);
+
+        $customer = User::factory()->create([
+            'role' => 'user',
+            'status' => 'active',
+            'name' => 'Kojo Webhook',
+            'email' => 'kojo.webhook@example.com',
+        ]);
+
+        $region = DeliveryRegion::create(['region_name' => 'Greater Accra']);
+        $district = DeliveryDistrict::create([
+            'region_id' => $region->id,
+            'district_name' => 'UPSA',
+        ]);
+        $city = DeliveryCity::create([
+            'region_id' => $region->id,
+            'district_id' => $district->id,
+            'city' => 'Hostel A',
+            'residence_type' => 'resident',
+        ]);
+
+        $product = Product::create([
+            'brand_id' => 1,
+            'category_id' => 1,
+            'subcategory_id' => 1,
+            'product_name' => 'Ideal Milk',
+            'product_slug' => 'ideal-milk',
+            'product_code' => 'MILK-001',
+            'product_qty' => '50',
+            'selling_price' => '30.00',
+            'short_descp' => 'Evaporated milk',
+            'long_descp' => 'Evaporated milk 160g',
+            'product_thumbnail' => 'upload/products/thumbnail/milk.jpg',
+            'status' => 1,
+        ]);
+
+        ProductAttribute::create([
+            'product_id' => $product->id,
+            'size' => '160g',
+            'price' => 30.00,
+            'stock' => 50,
+            'sku' => 'MILK-001-160',
+            'status' => 1,
+        ]);
+
+        $reference = 'REF-WEBHOOK-' . uniqid();
+        $pending = PendingCheckout::create([
+            'reference' => $reference,
+            'user_id' => $customer->id,
+            'email' => $customer->email,
+            'subtotal' => 90.00,
+            'delivery_fee' => 15.00,
+            'final_amount' => 105.00,
+            'amount_pesewas' => 10500,
+            'currency' => 'GHS',
+            'metadata' => [
+                'user_id' => $customer->id,
+                'name' => $customer->name,
+                'email' => $customer->email,
+                'phone' => '0551112233',
+                'address' => 'Block C',
+                'region_id' => $region->id,
+                'district_id' => $district->id,
+                'city_id' => $city->id,
+                'notes' => null,
+            ],
+            'cart_items' => [
+                [
+                    'product_id' => $product->id,
+                    'vendor_id' => null,
+                    'color' => null,
+                    'size' => '160g',
+                    'qty' => 3,
+                    'price' => 30.00,
+                ],
+            ],
+            'status' => 'pending',
+        ]);
+
+        $rawBody = json_encode([
+            'event' => 'charge.success',
+            'data' => [
+                'status' => 'success',
+                'reference' => $reference,
+                'amount' => 10500,
+                'currency' => 'GHS',
+                'receipt_number' => 'RCPT-WH-1',
+            ],
+        ]);
+
+        $invalidResponse = $this->call('POST', '/payment/webhook', [], [], [], [
+            'HTTP_X_PAYSTACK_SIGNATURE' => 'invalid-signature',
+            'CONTENT_TYPE' => 'application/json',
+        ], $rawBody);
+        $invalidResponse->assertStatus(401);
+        $this->assertDatabaseMissing('orders', ['transaction_id' => $reference]);
+
+        $validSignature = hash_hmac('sha512', $rawBody, $secret);
+        $validResponse = $this->call('POST', '/payment/webhook', [], [], [], [
+            'HTTP_X_PAYSTACK_SIGNATURE' => $validSignature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $rawBody);
+        $validResponse->assertOk();
+
+        $this->assertDatabaseHas('orders', [
+            'user_id' => $customer->id,
+            'transaction_id' => $reference,
+            'amount' => 105.00,
+        ]);
+
+        $pending->refresh();
+        $this->assertSame('completed', $pending->status);
+
+        // Duplicate webhook call must remain idempotent.
+        $duplicateResponse = $this->call('POST', '/payment/webhook', [], [], [], [
+            'HTTP_X_PAYSTACK_SIGNATURE' => $validSignature,
+            'CONTENT_TYPE' => 'application/json',
+        ], $rawBody);
+        $duplicateResponse->assertOk();
+        $this->assertSame(1, Order::where('transaction_id', $reference)->count());
+
+        Mail::assertSent(OrderMail::class, 1);
     }
 }

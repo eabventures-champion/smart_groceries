@@ -319,6 +319,40 @@
                             </div>
                          </div>
 
+                         <hr>
+                         <h5 class="mb-3 text-success">Topbar Ticker Announcements</h5>
+                         @php
+                             $topbarAnnouncements = \App\Models\SiteSetting::getTopbarAnnouncements();
+                         @endphp
+                         <div class="row mb-3">
+                            <div class="col-sm-3">
+                               <h6 class="mb-0">Announcement Messages</h6>
+                               <small class="text-muted">Displayed in the rotating pill badge at the top of the storefront.</small>
+                            </div>
+                            <div class="col-sm-9 text-secondary">
+                               <div id="topbarAnnouncementsList" class="d-flex flex-column gap-2 mb-2">
+                                  @foreach($topbarAnnouncements as $announcement)
+                                     <div class="input-group announcement-row">
+                                        <input type="text" name="topbar_announcements[]" class="form-control" maxlength="140" value="{{ $announcement }}" placeholder="Enter announcement text...">
+                                        <button type="button" class="btn btn-outline-secondary btn-move-up" title="Move Up">
+                                           <i class="bx bx-up-arrow-alt"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-move-down" title="Move Down">
+                                           <i class="bx bx-down-arrow-alt"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-remove-announcement" title="Remove">
+                                           <i class="bx bx-trash"></i>
+                                        </button>
+                                     </div>
+                                  @endforeach
+                               </div>
+                               <button type="button" id="addAnnouncementBtn" class="btn btn-sm btn-outline-success">
+                                  <i class="bx bx-plus me-1"></i> Add Announcement
+                               </button>
+                               <small class="text-muted d-block mt-1">Use the arrows to reorder, edit any line, or leave empty to revert to defaults.</small>
+                            </div>
+                         </div>
+
                         <div class="row">
                            <div class="col-sm-3"></div>
                            <div class="col-sm-9 text-secondary">
@@ -342,6 +376,39 @@
    		}
    		reader.readAsDataURL(e.target.files['0']);
    	});
+
+      var $list = $('#topbarAnnouncementsList');
+
+      $('#addAnnouncementBtn').on('click', function(){
+         var rowHtml = '<div class="input-group announcement-row">'
+            + '<input type="text" name="topbar_announcements[]" class="form-control" maxlength="140" value="" placeholder="Enter announcement text...">'
+            + '<button type="button" class="btn btn-outline-secondary btn-move-up" title="Move Up"><i class="bx bx-up-arrow-alt"></i></button>'
+            + '<button type="button" class="btn btn-outline-secondary btn-move-down" title="Move Down"><i class="bx bx-down-arrow-alt"></i></button>'
+            + '<button type="button" class="btn btn-outline-danger btn-remove-announcement" title="Remove"><i class="bx bx-trash"></i></button>'
+            + '</div>';
+         $list.append(rowHtml);
+         $list.find('.announcement-row:last input').focus();
+      });
+
+      $list.on('click', '.btn-move-up', function(){
+         var $row = $(this).closest('.announcement-row');
+         var $prev = $row.prev('.announcement-row');
+         if ($prev.length) {
+            $row.insertBefore($prev);
+         }
+      });
+
+      $list.on('click', '.btn-move-down', function(){
+         var $row = $(this).closest('.announcement-row');
+         var $next = $row.next('.announcement-row');
+         if ($next.length) {
+            $row.insertAfter($next);
+         }
+      });
+
+      $list.on('click', '.btn-remove-announcement', function(){
+         $(this).closest('.announcement-row').remove();
+      });
    });
 </script>
 @endsection

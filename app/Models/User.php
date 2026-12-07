@@ -107,6 +107,20 @@ class User extends Authenticatable
             ->values();
     }
 
+    /**
+     * Determine whether this admin holds the Developer or Super Administrator role.
+     */
+    public function canSendBulkClientEmails(): bool
+    {
+        if ($this->role !== 'admin') {
+            return false;
+        }
+
+        $roleNames = $this->roles->pluck('name')->map(fn ($name) => strtolower(trim((string) $name)));
+
+        return $roleNames->contains('developer') || $roleNames->contains('super administrator');
+    }
+
     public static function getpermissionGroups(){
         $permission_groups = DB::table('permissions')->select('group_name')->groupBy('group_name')->get();
         return $permission_groups;
