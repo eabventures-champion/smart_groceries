@@ -405,6 +405,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('/client/reactivate/{id}', 'reactivate_user')->name('admin.client.reactivate');
             Route::get('/client/impersonate/{id}', 'impersonate_user')->name('admin.client.impersonate');
             Route::post('/clients/bulk-email', 'send_bulk_email')->name('admin.clients.bulk_email');
+            Route::post('/clients/bulk-email/clear-report', 'clear_bulk_email_report')->name('admin.clients.bulk_email.clear_report');
         });
 
         Route::controller(ReviewController::class)->group(function(){

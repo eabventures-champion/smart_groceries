@@ -429,4 +429,18 @@ class ActiveUserController extends Controller
             'bulk_email_report_auto_open' => true,
         ]);
     }
+
+    public function clear_bulk_email_report(Request $request)
+    {
+        if (!$request->user() || !$request->user()->canSendBulkClientEmails()) {
+            abort(403, 'Only Super Administrators and Developers can clear bulk email reports.');
+        }
+
+        $request->session()->forget(['bulk_email_last_report', 'bulk_email_report_auto_open']);
+
+        return redirect()->back()->with([
+            'message' => 'Bulk email report cleared.',
+            'alert-type' => 'info',
+        ]);
+    }
 }

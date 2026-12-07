@@ -175,6 +175,12 @@ class AdminBulkClientEmailTest extends TestCase
 
         $postResponse->assertForbidden();
         Mail::assertNothingSent();
+
+        $clearForbiddenResponse = $this->actingAs($managerAdmin)
+            ->withSession(['admin_2fa_verified' => true])
+            ->post(route('admin.clients.bulk_email.clear_report'));
+
+        $clearForbiddenResponse->assertForbidden();
     }
 
     public function test_bulk_client_mail_renders_personalized_content_logo_and_cta(): void
@@ -280,7 +286,22 @@ class AdminBulkClientEmailTest extends TestCase
         $pageResponse->assertSee($clientA->email);
         $pageResponse->assertSee($clientB->email);
         $pageResponse->assertSee('Mailbox unavailable');
+        $pageResponse->assertSee('Clear Report');
         $pageResponse->assertSee('bootstrap.Modal.getOrCreateInstance(reportModalEl).show()', false);
+
+        // Clearing the report removes it from session and hides the report modal/button
+        $clearResponse = $this->actingAs($developer)
+            ->withSession([
+                'admin_2fa_verified' => true,
+                'bulk_email_last_report' => $reportWithFailure,
+                'bulk_email_report_auto_open' => true,
+            ])
+            ->from(route('all.users'))
+            ->post(route('admin.clients.bulk_email.clear_report'));
+
+        $clearResponse->assertRedirect(route('all.users'));
+        $clearResponse->assertSessionMissing('bulk_email_last_report');
+        $clearResponse->assertSessionMissing('bulk_email_report_auto_open');
     }
 
     public function test_bulk_email_supports_optional_image_attachment_and_selective_picker(): void

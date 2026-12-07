@@ -358,7 +358,13 @@
                </table>
             </div>
          </div>
-         <div class="modal-footer">
+         <div class="modal-footer justify-content-between">
+            <form id="clearBulkReportForm" action="{{ route('admin.clients.bulk_email.clear_report') }}" method="POST" class="m-0">
+               @csrf
+               <button type="submit" class="btn btn-outline-danger">
+                  <i class="bx bx-trash me-1"></i> Clear Report
+               </button>
+            </form>
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
          </div>
       </div>
@@ -682,6 +688,27 @@ document.addEventListener('DOMContentLoaded', function() {
 
    if (bulkReportSearch) {
       bulkReportSearch.addEventListener('input', applyBulkReportFilters);
+   }
+
+   var clearBulkReportForm = document.getElementById('clearBulkReportForm');
+   if (clearBulkReportForm) {
+      clearBulkReportForm.addEventListener('submit', function(e) {
+         e.preventDefault();
+         Swal.fire({
+            title: 'Clear Delivery Report?',
+            text: 'This will remove the saved bulk email delivery statistics report.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Yes, Clear Report',
+            cancelButtonText: 'Cancel'
+         }).then(function(result) {
+            if (result.isConfirmed) {
+               clearBulkReportForm.submit();
+            }
+         });
+      });
    }
 
    @if($autoOpenBulkReport)
