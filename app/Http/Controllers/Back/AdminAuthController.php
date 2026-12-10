@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -95,7 +96,7 @@ class AdminAuthController extends Controller
         $request->session()->put('admin_last_activity', time());
         $request->session()->put('admin_login_ip', $request->ip());
 
-        $require2fa = filter_var(env('ADMIN_2FA_ENABLED', true), FILTER_VALIDATE_BOOLEAN);
+        $require2fa = SiteSetting::isAdminTwoFactorEnabled();
 
         if ($require2fa) {
             $request->session()->put('admin_2fa_verified', false);
@@ -121,6 +122,11 @@ class AdminAuthController extends Controller
             return redirect()->route('admin.login');
         }
 
+        if (!SiteSetting::isAdminTwoFactorEnabled()) {
+            $request->session()->put('admin_2fa_verified', true);
+            return redirect()->route('admin.dashboard');
+        }
+
         if ($request->session()->get('admin_2fa_verified', false)) {
             return redirect()->route('admin.dashboard');
         }
@@ -140,6 +146,11 @@ class AdminAuthController extends Controller
 
         if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('admin.login');
+        }
+
+        if (!SiteSetting::isAdminTwoFactorEnabled()) {
+            $request->session()->put('admin_2fa_verified', true);
+            return redirect()->route('admin.dashboard');
         }
 
         $request->validate([
@@ -200,6 +211,11 @@ class AdminAuthController extends Controller
 
         if (!Auth::check() || Auth::user()->role !== 'admin') {
             return redirect()->route('admin.login');
+        }
+
+        if (!SiteSetting::isAdminTwoFactorEnabled()) {
+            $request->session()->put('admin_2fa_verified', true);
+            return redirect()->route('admin.dashboard');
         }
 
         $resendKey = 'admin_2fa_resend:' . Auth::id() . '|' . $request->ip();

@@ -190,16 +190,19 @@
                                <div class="cart-dropdown-wrap cart-dropdown-hm2 account-dropdown">
                                    <ul>
                                        <li>
-                                           <a href="{{ route('dashboard') }}"><i
-                                                   class="fi fi-ss-home mr-10"></i>Dashboard</a>
+                                           <a href="{{ route('dashboard') }}">
+                                               <i class="fi fi-ss-home"></i><span>Dashboard</span>
+                                           </a>
                                        </li>
                                        <li>
-                                           <a href="{{ route('user.order.page') }}"><i
-                                                   class="fi fi-rs-order-history mr-10"></i>My Orders</a>
+                                           <a href="{{ route('user.order.page') }}">
+                                               <i class="fi fi-rs-order-history"></i><span>My Orders</span>
+                                           </a>
                                        </li>
                                        <li>
-                                           <a href="{{ route('user.logout') }}"><i
-                                                   class="fi fi-rs-sign-out mr-10"></i>Sign out</a>
+                                           <a href="{{ route('user.logout') }}">
+                                               <i class="fi fi-rs-sign-out"></i><span>Sign out</span>
+                                           </a>
                                        </li>
                                    </ul>
                                </div>
@@ -1339,35 +1342,65 @@
        }
 
        .sg-action-slot .account-dropdown {
+           width: 210px !important;
            min-width: 210px !important;
-           padding: 8px !important;
+           padding: 10px !important;
        }
 
        .sg-action-slot .account-dropdown ul {
            list-style: none !important;
            margin: 0 !important;
            padding: 0 !important;
-           display: flex;
-           flex-direction: column;
-           gap: 2px;
+           width: 100% !important;
+           display: flex !important;
+           flex-direction: column !important;
+           gap: 4px !important;
        }
 
        .sg-action-slot .account-dropdown ul li {
+           display: block !important;
+           width: 100% !important;
            margin: 0 !important;
            padding: 0 !important;
        }
 
        .sg-action-slot .account-dropdown ul li a {
            display: flex !important;
-           align-items: center;
-           gap: 10px;
-           padding: 9px 12px !important;
-           border-radius: 10px;
+           width: 100% !important;
+           box-sizing: border-box !important;
+           align-items: center !important;
+           justify-content: flex-start !important;
+           gap: 10px !important;
+           padding: 10px 14px !important;
+           border-radius: 10px !important;
            font-size: 13.5px !important;
            font-weight: 600 !important;
+           line-height: 1.25 !important;
            color: #334155 !important;
            text-decoration: none !important;
+           white-space: nowrap !important;
            transition: background-color 0.15s ease, color 0.15s ease;
+       }
+
+       .sg-action-slot .account-dropdown ul li a i {
+           display: inline-flex !important;
+           align-items: center !important;
+           justify-content: center !important;
+           width: 18px !important;
+           height: 18px !important;
+           font-size: 15px !important;
+           line-height: 1 !important;
+           margin: 0 !important;
+           flex-shrink: 0 !important;
+       }
+
+       .sg-action-slot .account-dropdown ul li a i::before {
+           display: block !important;
+           line-height: 1 !important;
+       }
+
+       .sg-action-slot .account-dropdown ul li a span {
+           line-height: 1.25 !important;
        }
 
        .sg-action-slot .account-dropdown ul li a:hover {

@@ -16,7 +16,7 @@ class EnsureDeveloperRole
         $user = Auth::user();
 
         if (!$user || !$user->isDeveloper()) {
-            abort(403, 'Access denied. Only admins with the Developer role can manage system maintenance.');
+            abort(403, 'Access denied. Only admins with the Developer role can manage developer settings.');
         }
 
         return $next($request);

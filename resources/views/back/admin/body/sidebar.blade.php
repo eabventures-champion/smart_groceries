@@ -409,6 +409,16 @@
                   @endif
                </a>
             </li>
+            <li>
+               <a href="{{ route('admin.security.2fa.index') }}" class="d-flex justify-content-between align-items-center" style="width: 100%;">
+                  <span><i class="bx bx-right-arrow-alt"></i>Admin 2FA</span>
+                  @if(\App\Models\SiteSetting::isAdminTwoFactorEnabled())
+                     <span class="badge bg-success text-white" style="font-size: 9px; padding: 2px 6px; border-radius: 10px; margin-right: 15px;">ON</span>
+                  @else
+                     <span class="badge bg-secondary text-white" style="font-size: 9px; padding: 2px 6px; border-radius: 10px; margin-right: 15px;">OFF</span>
+                  @endif
+               </a>
+            </li>
             @endif
          </ul>
       </li>

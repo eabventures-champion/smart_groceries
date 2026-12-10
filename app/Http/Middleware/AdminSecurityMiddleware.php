@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -52,8 +53,8 @@ class AdminSecurityMiddleware
             abort(403, 'Unauthorized access.');
         }
 
-        // 3. Enforce Admin 2FA verification (enabled by default; toggle via ADMIN_2FA_ENABLED)
-        $require2fa = filter_var(env('ADMIN_2FA_ENABLED', true), FILTER_VALIDATE_BOOLEAN);
+        // 3. Enforce Admin 2FA verification (disabled by default; managed by Developer role)
+        $require2fa = SiteSetting::isAdminTwoFactorEnabled();
         if ($require2fa && !$request->session()->get('admin_2fa_verified', false)) {
             return redirect()->route('admin.2fa.show');
         }

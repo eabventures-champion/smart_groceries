@@ -268,4 +268,30 @@ class SiteSetting extends Model
 
         return $commission;
     }
+
+    /**
+     * Determine whether admin two-factor authentication is currently enabled.
+     * Disabled by default; managed by admins with the Developer role.
+     */
+    public static function isAdminTwoFactorEnabled(): bool
+    {
+        $setting = self::cached();
+        return (bool) ($setting?->admin_2fa_enabled ?? false);
+    }
+
+    /**
+     * Retrieve the current admin 2FA setting state and audit metadata.
+     *
+     * @return array{enabled: bool, updated_by: ?string, updated_at: mixed}
+     */
+    public static function getAdminTwoFactorState(): array
+    {
+        $setting = self::cached();
+
+        return [
+            'enabled' => (bool) ($setting?->admin_2fa_enabled ?? false),
+            'updated_by' => $setting?->admin_2fa_updated_by ?? null,
+            'updated_at' => $setting?->admin_2fa_updated_at ?? null,
+        ];
+    }
 }

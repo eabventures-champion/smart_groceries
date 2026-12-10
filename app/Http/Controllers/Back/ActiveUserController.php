@@ -37,7 +37,7 @@ class ActiveUserController extends Controller
         // Get order stats for dashboard
         $totalOrders = \App\Models\Order::where('user_id', $id)->count();
         $pendingOrders = \App\Models\Order::where('user_id', $id)->where('status', 'pending')->count();
-        $completedOrders = \App\Models\Order::where('user_id', $id)->where('status', 'deliverd')->count();
+        $completedOrders = \App\Models\Order::where('user_id', $id)->whereIn('status', ['delivered', 'deliverd'])->count();
 
         // Dynamically calculate and save recognition tier based on actual spent amount on all orders
         $totalSpent = (float)\App\Models\Order::where('user_id', $id)->sum('amount');

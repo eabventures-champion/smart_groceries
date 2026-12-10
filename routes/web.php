@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Back\AdminTwoFactorSettingController;
 use App\Http\Controllers\Back\DeliveryAreaController;
 use App\Http\Controllers\Back\RecognitionTierController;
 use Illuminate\Support\Facades\Route;
@@ -427,6 +428,12 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::get('system/maintenance', 'index')->name('admin.maintenance.index');
             Route::post('system/maintenance/settings', 'update')->name('admin.maintenance.update');
             Route::post('system/maintenance/toggle', 'toggle')->name('admin.maintenance.toggle');
+        });
+
+        // Developer-only Admin 2FA Security controls
+        Route::middleware('developer')->controller(AdminTwoFactorSettingController::class)->group(function(){
+            Route::get('system/two-factor', 'index')->name('admin.security.2fa.index');
+            Route::post('system/two-factor/toggle', 'toggle')->name('admin.security.2fa.toggle');
         });
 
         Route::controller(RecognitionTierController::class)->group(function(){
