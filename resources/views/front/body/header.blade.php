@@ -1319,10 +1319,10 @@
        .sg-action-slot .cart-dropdown-wrap::before {
            content: "";
            position: absolute;
-           top: -14px;
+           top: -18px;
            left: 0;
            right: 0;
-           height: 14px;
+           height: 20px;
        }
 
        .sg-action-slot:hover .cart-dropdown-wrap,
@@ -1417,7 +1417,7 @@
        .sg-action-slot .sg-minicart-wrap {
            width: 355px !important;
            padding: 0 !important;
-           overflow: hidden !important;
+           overflow: visible !important;
        }
        .sg-mc-header {
            display: flex;
@@ -1426,6 +1426,7 @@
            padding: 14px 18px;
            background: linear-gradient(135deg, #f8fafc 0%, #f0fdf4 100%);
            border-bottom: 1px solid #eef2f6;
+           border-radius: 15px 15px 0 0;
        }
        .sg-mc-title {
            font-family: 'Outfit', sans-serif;
@@ -1569,6 +1570,7 @@
            padding: 14px 16px 16px;
            background: #f8fafc;
            border-top: 1px solid #eef2f6;
+           border-radius: 0 0 15px 15px;
        }
        .sg-mc-total-row {
            display: flex;
