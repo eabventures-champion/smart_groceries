@@ -1411,6 +1411,70 @@ Shopping Cart — Smart Groceries & Delivery
    }
 
    @media (max-width: 767px) {
+      .sg-delivery-banner {
+         align-items: flex-start;
+         gap: 12px;
+         padding: 14px;
+         border-radius: 14px;
+      }
+      .sg-delivery-icon {
+         width: 36px;
+         height: 36px;
+         border-radius: 10px;
+         margin-top: 2px;
+      }
+      .sg-delivery-body {
+         flex: 1 1 calc(100% - 52px);
+         min-width: 0;
+      }
+      .sg-delivery-heading {
+         justify-content: space-between;
+         gap: 6px;
+         font-size: 14px;
+         line-height: 1.3;
+         margin-bottom: 5px;
+      }
+      .sg-delivery-text {
+         font-size: 12.5px;
+         line-height: 1.5;
+      }
+      .sg-delivery-date-pill {
+         width: 100%;
+         display: grid;
+         grid-template-columns: 1fr auto;
+         align-items: center;
+         gap: 4px 10px;
+         padding: 10px 12px;
+         text-align: left;
+      }
+      .sg-dd-label {
+         grid-column: 1;
+         grid-row: 1;
+         line-height: 1.2;
+      }
+      .sg-dd-sub {
+         grid-column: 2;
+         grid-row: 1;
+         font-size: 11px;
+         font-weight: 700;
+         padding: 2px 8px;
+         border-radius: 999px;
+         background: #ffffff;
+         border: 1px solid #bbf7d0;
+         color: #15803d;
+         white-space: nowrap;
+         line-height: 1.3;
+      }
+      .sg-delivery-date-pill.is-queued .sg-dd-sub {
+         border-color: #fde68a;
+         color: #b45309;
+      }
+      .sg-dd-value {
+         grid-column: 1 / -1;
+         grid-row: 2;
+         font-size: 14.5px;
+         line-height: 1.3;
+      }
       .sg-cart-page {
          padding: 16px 0 48px;
       }
@@ -1454,7 +1518,7 @@ Shopping Cart — Smart Groceries & Delivery
       }
       .shopping-summery table.table-wishlist tbody tr.cart-item-row {
          display: grid;
-         grid-template-columns: 1fr auto;
+         grid-template-columns: minmax(0, 1fr) auto;
          gap: 10px 12px;
          background: #ffffff;
          border: 1px solid #eef2f6 !important;
@@ -1463,9 +1527,20 @@ Shopping Cart — Smart Groceries & Delivery
          margin-bottom: 12px;
          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
          position: relative;
+         overflow: hidden;
+         box-sizing: border-box;
       }
       .shopping-summery table.table-wishlist tbody td {
          padding: 0 !important;
+         display: block;
+         width: auto !important;
+         min-width: 0 !important;
+         text-align: left !important;
+         border: none !important;
+      }
+      .shopping-summery table.table-wishlist tbody td::before {
+         float: none !important;
+         margin-right: 0 !important;
          display: block;
       }
       /* Product thumbnail + title spans full top width minus remove button */
@@ -1473,6 +1548,11 @@ Shopping Cart — Smart Groceries & Delivery
          grid-column: 1 / 2;
          min-width: 0;
          padding-right: 6px !important;
+         text-align: left !important;
+      }
+      .shopping-summery table.table-wishlist tbody td.product-thumbnail::before {
+         content: none !important;
+         display: none !important;
       }
       .shopping-summery table.table-wishlist tbody td.product-thumbnail img {
          width: 58px;
@@ -1486,17 +1566,25 @@ Shopping Cart — Smart Groceries & Delivery
          align-self: start;
          text-align: right !important;
       }
+      .shopping-summery table.table-wishlist tbody td.action::before {
+         content: none !important;
+         display: none !important;
+      }
       /* Unit price */
       .shopping-summery table.table-wishlist tbody td[data-title="Price"] {
          grid-column: 1 / 3;
-         display: flex;
+         display: flex !important;
          align-items: center;
          justify-content: space-between;
+         gap: 10px;
+         width: 100% !important;
          padding-top: 8px !important;
          border-top: 1px dashed #f1f5f9 !important;
       }
       .shopping-summery table.table-wishlist tbody td[data-title="Price"]::before {
          content: "Unit Price";
+         float: none !important;
+         margin-right: 0 !important;
          font-size: 12px;
          font-weight: 600;
          color: #94a3b8;
@@ -1505,6 +1593,12 @@ Shopping Cart — Smart Groceries & Delivery
       .shopping-summery table.table-wishlist tbody td.cart-properties-cell {
          grid-column: 1 / 3;
          min-width: 0;
+         width: 100% !important;
+         text-align: left !important;
+      }
+      .shopping-summery table.table-wishlist tbody td.cart-properties-cell::before {
+         content: none !important;
+         display: none !important;
       }
       .shopping-summery table.table-wishlist tbody td.cart-properties-cell:empty {
          display: none;
@@ -1512,22 +1606,63 @@ Shopping Cart — Smart Groceries & Delivery
       /* Quantity + Subtotal row */
       .shopping-summery table.table-wishlist tbody td[data-title="Quantity"] {
          grid-column: 1 / 2;
-         align-self: center;
-         padding-top: 6px !important;
+         display: flex !important;
+         flex-direction: column;
+         align-items: flex-start;
+         justify-content: center;
+         gap: 6px;
+         min-width: 0;
+         padding-top: 10px !important;
+         border-top: 1px dashed #f1f5f9 !important;
       }
-      .shopping-summery table.table-wishlist tbody td[data-title="Sub total"] {
-         grid-column: 2 / 3;
-         align-self: center;
-         text-align: right;
-         padding-top: 6px !important;
-      }
-      .shopping-summery table.table-wishlist tbody td[data-title="Sub total"]::before {
-         content: "Subtotal";
-         display: block;
+      .shopping-summery table.table-wishlist tbody td[data-title="Quantity"]::before {
+         content: "Quantity";
+         float: none !important;
+         margin-right: 0 !important;
+         display: block !important;
          font-size: 11px;
          font-weight: 600;
          color: #94a3b8;
-         margin-bottom: 2px;
+         text-transform: uppercase;
+         letter-spacing: 0.04em;
+         line-height: 1;
+      }
+      .shopping-summery table.table-wishlist tbody td[data-title="Quantity"] .detail-extralink {
+         margin: 0 !important;
+         padding: 0 !important;
+      }
+      .shopping-summery table.table-wishlist tbody td[data-title="Sub total"] {
+         grid-column: 2 / 3;
+         display: flex !important;
+         flex-direction: column;
+         align-items: flex-end;
+         justify-content: center;
+         gap: 6px;
+         min-width: 0;
+         text-align: right !important;
+         padding-top: 10px !important;
+         padding-left: 8px !important;
+         border-top: 1px dashed #f1f5f9 !important;
+      }
+      .shopping-summery table.table-wishlist tbody td[data-title="Sub total"]::before {
+         content: "Subtotal";
+         float: none !important;
+         margin-right: 0 !important;
+         display: block !important;
+         font-size: 11px;
+         font-weight: 600;
+         color: #94a3b8;
+         text-transform: uppercase;
+         letter-spacing: 0.04em;
+         line-height: 1;
+      }
+      .shopping-summery table.table-wishlist tbody td[data-title="Sub total"] .cart-subtotal {
+         margin: 0 !important;
+         font-size: 16px !important;
+         font-weight: 800 !important;
+         line-height: 1.2 !important;
+         color: #253d4e !important;
+         white-space: nowrap;
       }
       .sg-cart-card {
          padding: 18px;

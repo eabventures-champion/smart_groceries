@@ -164,6 +164,98 @@
                          </form>
                       </div>
                    </div>
+                   @elseif($order->status == 'delivered')
+                      @if(!$order->testimonial)
+                         <div class="od-card" style="border-color: #fde68a; background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%); margin-bottom: 24px;">
+                            <div class="od-card-header" style="background: #fef3c7; border-bottom-color: #fde68a;">
+                               <h4 style="color: #92400e;"><i class="fa fa-star" style="color:#f59e0b; margin-right:6px;"></i> Share Your Delivery Experience</h4>
+                               <span class="badge bg-warning text-dark">Earn Trust</span>
+                            </div>
+                            <div style="padding: 18px;">
+                               @if($errors->has('rating') || $errors->has('comment'))
+                                  <div class="alert alert-danger py-2 px-3 small mb-3">
+                                     {{ $errors->first('rating') ?: $errors->first('comment') }}
+                                  </div>
+                               @endif
+                               <form action="{{ route('user.order.testimonial.store', $order->id) }}" method="POST">
+                                  @csrf
+                                  <input type="hidden" name="rating" id="odTestimonialRating" value="{{ old('rating', 5) }}">
+                                  <div class="mb-3">
+                                     <label class="form-label fw-bold small text-dark d-block mb-2">Rating</label>
+                                     <div class="d-flex align-items-center gap-2 flex-wrap" id="odStarPicker">
+                                        @for($star = 1; $star <= 5; $star++)
+                                           <button type="button"
+                                                   class="btn btn-sm {{ $star <= (int) old('rating', 5) ? 'btn-warning text-white' : 'btn-outline-secondary' }} od-star-btn"
+                                                   data-star="{{ $star }}"
+                                                   style="border-radius: 8px; width: 38px; height: 38px;">
+                                              <i class="fa fa-star"></i>
+                                           </button>
+                                        @endfor
+                                        <span id="odStarLabel" class="small fw-bold text-success ms-1">Excellent!</span>
+                                     </div>
+                                  </div>
+                                  <div class="mb-3">
+                                     <label for="odTestimonialComment" class="form-label fw-bold small text-dark">Your Testimonial / Feedback</label>
+                                     <textarea name="comment"
+                                               id="odTestimonialComment"
+                                               class="form-control"
+                                               rows="3"
+                                               required
+                                               placeholder="Tell other students how your order delivery went..."
+                                               style="border-radius: 10px; font-size: 13px;">{{ old('comment') }}</textarea>
+                                     <small class="text-muted">Published on the homepage once approved by Admin.</small>
+                                  </div>
+                                  <button type="submit" class="btn text-white fw-bold px-4" style="background: #3bb77e; border-radius: 8px;">
+                                     Submit Feedback
+                                  </button>
+                               </form>
+                            </div>
+                         </div>
+                         <script>
+                            (function() {
+                               function initOdStarPicker() {
+                                  const labels = {1:'Poor', 2:'Fair', 3:'Good', 4:'Very Good', 5:'Excellent!'};
+                                  document.querySelectorAll('#odStarPicker .od-star-btn').forEach(function(btn) {
+                                     btn.addEventListener('click', function() {
+                                        const val = parseInt(this.getAttribute('data-star'), 10);
+                                        document.getElementById('odTestimonialRating').value = val;
+                                        document.getElementById('odStarLabel').textContent = labels[val] || 'Excellent!';
+                                        document.querySelectorAll('#odStarPicker .od-star-btn').forEach(function(b) {
+                                           const s = parseInt(b.getAttribute('data-star'), 10);
+                                           b.classList.toggle('btn-warning', s <= val);
+                                           b.classList.toggle('text-white', s <= val);
+                                           b.classList.toggle('btn-outline-secondary', s > val);
+                                        });
+                                     });
+                                  });
+                               }
+
+                               if (document.readyState === 'loading') {
+                                  document.addEventListener('DOMContentLoaded', initOdStarPicker);
+                               } else {
+                                  initOdStarPicker();
+                               }
+                            })();
+                         </script>
+                      @else
+                         <div class="od-card" style="border-color: #bbf7d0; background: #f0fdf4; margin-bottom: 24px;">
+                            <div class="od-card-header" style="background: #dcfce7; border-bottom-color: #bbf7d0;">
+                               <h4 style="color: #166534;"><i class="fa fa-star" style="color:#f59e0b; margin-right:6px;"></i> Your Delivery Review</h4>
+                               <span class="badge {{ $order->testimonial->status === 'approved' ? 'bg-success' : ($order->testimonial->status === 'rejected' ? 'bg-secondary' : 'bg-warning text-dark') }}">
+                                  {{ $order->testimonial->status === 'approved' ? 'Approved & Live' : ($order->testimonial->status === 'rejected' ? 'Not Published' : 'Pending Approval') }}
+                               </span>
+                            </div>
+                            <div style="padding: 16px 18px;">
+                               <div class="mb-2">
+                                  @for($i = 1; $i <= 5; $i++)
+                                     <i class="fa fa-star" style="color: {{ $i <= $order->testimonial->rating ? '#f59e0b' : '#cbd5e1' }};"></i>
+                                  @endfor
+                                  <strong class="ms-2 small text-dark">{{ $order->testimonial->rating }}/5</strong>
+                               </div>
+                               <p class="mb-0 small text-dark">&ldquo;{{ $order->testimonial->comment }}&rdquo;</p>
+                            </div>
+                         </div>
+                      @endif
                    @endif
                   <div class="row">
                      <!-- ── Delivery Details Card ── -->
@@ -248,6 +340,17 @@
                                     <span class="od-status-badge {{ $statusClass }}">
                                         {{ $order->status == 'delivering' ? 'Out for Delivery' : $order->status }}
                                     </span>
+                                    @if($order->status == 'delivered')
+                                       @if($order->testimonial)
+                                          <span class="od-status-badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; margin-left:4px;">
+                                              <i class="fa fa-star" style="color:#f59e0b; margin-right:3px;"></i>Reviewed {{ $order->testimonial->rating }}/5
+                                          </span>
+                                       @else
+                                          <span class="od-status-badge" style="background:#fffbeb; color:#b45309; border:1px dashed #fbbf24; margin-left:4px;">
+                                              <i class="fa fa-star" style="margin-right:3px;"></i>Not Reviewed
+                                          </span>
+                                       @endif
+                                    @endif
                                     @if($order->return_order == 1)
                                        <span class="od-status-badge od-status-issue">Return Requested</span>
                                     @endif

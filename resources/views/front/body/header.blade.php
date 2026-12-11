@@ -565,14 +565,14 @@
                            </div>
 
                            {{-- Add to cart --}}
-                           <div class="header-action-icon-2">
+                           <div class="header-action-icon-2 sg-mob-cart-slot">
                                <a>
                                    <img alt="SmartGroceries&Deliveries"
                                        src="{{ asset('front/assets/imgs/theme/icons/icon-cart.svg') }}" />
                                    <span class="pro-count blue" style="background-color: #7B2828 !important"
                                        id="cartQty-mobile">0</span>
                                </a>
-                               <div class="cart-dropdown-wrap cart-dropdown-hm2" style="right: -25px !important;">
+                               <div class="cart-dropdown-wrap cart-dropdown-hm2 sg-mob-cart-dropdown">
                                    <div id="miniCart-mobile"
                                        style="max-height: 300px; overflow-y: auto; scrollbar-width: thin;">
                                    </div>
@@ -1331,6 +1331,30 @@
            visibility: visible !important;
            pointer-events: auto !important;
            transform: translateY(0) !important;
+       }
+
+       @media (max-width: 991.98px) {
+           .sg-subnav-wrap .header-action-right,
+           .sg-subnav-wrap .header-action-right .header-action-2,
+           .sg-subnav-wrap .header-action-right .sg-mob-cart-slot {
+               position: static !important;
+           }
+           .sg-subnav-wrap .header-action-right .sg-mob-cart-dropdown {
+               position: absolute !important;
+               left: 50% !important;
+               right: auto !important;
+               transform: translateX(-50%) !important;
+               width: min(340px, calc(100vw - 24px)) !important;
+               max-width: calc(100vw - 24px) !important;
+               top: calc(100% + 8px) !important;
+               border-radius: 16px !important;
+               box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16) !important;
+               z-index: 1060 !important;
+           }
+           .sg-subnav-wrap .header-action-right .sg-mob-cart-slot:hover .sg-mob-cart-dropdown,
+           .sg-subnav-wrap .header-action-right .sg-mob-cart-slot:focus-within .sg-mob-cart-dropdown {
+               top: calc(100% + 8px) !important;
+           }
        }
 
        .sg-action-slot:hover .sg-chevron {

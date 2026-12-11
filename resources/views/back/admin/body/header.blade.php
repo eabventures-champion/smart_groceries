@@ -109,8 +109,11 @@
                         @forelse($user->notifications as $notification)
                         @php
                            $isUnread = is_null($notification->read_at);
+                           $isTestimonial = isset($notification->data['testimonial_id']);
                            $targetUrl = 'javascript:;';
-                           if (isset($notification->data['complaint_id'])) {
+                           if ($isTestimonial) {
+                              $targetUrl = route('admin.testimonials.index', ['status' => 'pending']);
+                           } elseif (isset($notification->data['complaint_id'])) {
                               $targetUrl = route('admin.complaints');
                            } elseif (isset($notification->data['order_id'])) {
                               $targetUrl = url('admin/order/details/'.$notification->data['order_id']);
@@ -124,12 +127,12 @@
                         @endphp
                         <a class="dropdown-item" id="notification-item-{{ $notification->id }}" href="javascript:;" onclick="markNotificationRead('{{ $notification->id }}', '{{ $targetUrl }}')" style="background-color: {{ $isUnread ? '#edfbf4' : '#ffffff' }} !important; border-bottom: 1px solid #f1f2f4; padding: 12px 16px;">
                            <div class="d-flex align-items-start gap-2">
-                              <div class="notify {{ $isUnread ? 'bg-light-success text-success' : 'bg-light-secondary text-secondary' }}" style="width: 32px; height: 32px; line-height: 32px; font-size: 16px; margin-right: 0; flex-shrink: 0; margin-top: 2px;">
-                                 <i class="bx {{ $isUnread ? 'bx-bell' : 'bx-envelope-open' }}"></i>
+                              <div class="notify {{ $isUnread ? ($isTestimonial ? 'bg-light-warning text-warning' : 'bg-light-success text-success') : 'bg-light-secondary text-secondary' }}" style="width: 32px; height: 32px; line-height: 32px; font-size: 16px; margin-right: 0; flex-shrink: 0; margin-top: 2px;">
+                                 <i class="bx {{ $isUnread ? ($isTestimonial ? 'bx-star' : 'bx-bell') : 'bx-envelope-open' }}"></i>
                               </div>
                               <div class="flex-grow-1" style="min-width: 0;">
                                  <h6 class="msg-name {{ $isUnread ? 'fw-bold text-dark' : 'text-secondary' }}" style="font-size: 13px; line-height: 1.2; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                                    <span>{{ $isUnread ? 'New Notification' : 'Notification' }}</span>
+                                    <span>{{ $isTestimonial ? ($isUnread ? 'New Student Feedback' : 'Student Feedback') : ($isUnread ? 'New Notification' : 'Notification') }}</span>
                                     <span class="msg-time text-muted fw-normal" style="font-size: 10px; margin-left: 8px; flex-shrink: 0;">
                                        {{ Carbon\Carbon::parse($notification->created_at)->diffForHumans() }}
                                     </span>

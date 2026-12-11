@@ -161,4 +161,8 @@ class Order extends Model
     public function orderItems(){
         return $this->hasMany(OrderItem::class, 'order_id', 'id');
     }
+
+    public function testimonial(){
+        return $this->hasOne(OrderTestimonial::class, 'order_id', 'id');
+    }
 }

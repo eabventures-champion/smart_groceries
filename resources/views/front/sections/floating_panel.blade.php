@@ -2,6 +2,65 @@
     $siteSetting = \App\Models\SiteSetting::cached();
     $enableAffiliate = $siteSetting ? (bool)($siteSetting->enable_affiliate_program ?? true) : true;
     $affiliateTerms = \App\Models\SiteSetting::getAffiliateTerms();
+
+    $sgRawRadialItems = [
+        [
+            'key' => 'expert',
+            'short' => 'Expert',
+            'label' => 'Connect to Expert',
+            'action' => 'drawer',
+            'color' => '#16a34a',
+            'bg' => '#f0fdf4',
+        ],
+        [
+            'key' => 'blog',
+            'short' => 'Blog',
+            'label' => 'Blog & News',
+            'action' => 'drawer',
+            'color' => '#2563eb',
+            'bg' => '#eff6ff',
+        ],
+    ];
+
+    if ($enableAffiliate) {
+        $sgRawRadialItems[] = [
+            'key' => 'affiliate',
+            'short' => 'Affiliate',
+            'label' => 'Affiliate Programme',
+            'action' => 'drawer',
+            'color' => '#d97706',
+            'bg' => '#fffbeb',
+        ];
+    }
+
+    $sgRawRadialItems[] = [
+        'key' => 'request',
+        'short' => 'Request',
+        'label' => 'Request an Item',
+        'action' => 'drawer',
+        'color' => '#7c3aed',
+        'bg' => '#f5f3ff',
+    ];
+    $sgRawRadialItems[] = [
+        'key' => 'complaints',
+        'short' => 'Complaints',
+        'label' => 'Suggestions & Complaints',
+        'action' => 'link',
+        'href' => Auth::check() ? route('user.complaints') : route('login'),
+        'color' => '#e11d48',
+        'bg' => '#fff1f2',
+    ];
+
+    $sgRadialCount = count($sgRawRadialItems);
+    $sgMobileRadialItems = [];
+    foreach ($sgRawRadialItems as $idx => $item) {
+        $angleDeg = ($sgRadialCount > 1) ? (90 - ($idx * (90 / ($sgRadialCount - 1)))) : 45;
+        $rad = deg2rad($angleDeg);
+        $item['ux'] = round(-cos($rad), 4);
+        $item['uy'] = round(-sin($rad), 4);
+        $item['delay'] = $idx * 42;
+        $sgMobileRadialItems[] = $item;
+    }
 @endphp
 <!-- Static Vertical Floating SG Panel -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -558,6 +617,7 @@
     body.modal-open #sg-restore-handle,
     body.modal-open #sg-floating-dock,
     body.modal-open #sg-floating-drawer,
+    body.modal-open #sg-mobile-radial-root,
     body.modal-open #complaint-floating-btn {
         display: none !important;
         visibility: hidden !important;
@@ -569,29 +629,26 @@
     body.sg-drawer-open iframe[id*="tawk"],
     body.sg-drawer-open div[id*="tawk"],
     body.sg-drawer-open .tawk-min-container,
+    body.sg-drawer-open #sg-mobile-radial-root,
     body.sg-drawer-open #complaint-floating-btn {
         display: none !important;
         visibility: hidden !important;
         opacity: 0 !important;
     }
-    
-    /* Spacing & arrangement for Tawk.to, SG Panel, and Suggestion float button on mobile screens */
+
+    /* Legacy Side Dock & Vertical Tab hidden globally in favor of Radial SG Hub */
+    #sg-floating-dock,
+    #sg-restore-handle {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+
+    /* Spacing & arrangement for complaint button and scrollUp on mobile screens */
     @media (max-width: 991.98px) {
-        #sg-restore-handle {
-            top: auto !important;
-            bottom: 190px !important;
-            right: 0 !important;
-            left: auto !important;
-            transform: none !important;
-            padding: 14px 6px !important;
-            border-radius: 10px 0 0 10px !important;
-            flex-direction: column !important;
-            gap: 4px !important;
-            box-shadow: -2px 0 12px rgba(59, 183, 126, 0.3) !important;
-            z-index: 9998 !important;
-        }
-        #sg-restore-handle.sg-restore-hidden {
-            transform: translateX(110%) !important;
+        #scrollUp {
+            bottom: 22px !important;
+            right: 31px !important;
         }
         #complaint-floating-btn {
             bottom: 120px !important;
@@ -603,6 +660,269 @@
         #complaint-floating-btn svg {
             width: 20px !important;
             height: 20px !important;
+        }
+    }
+
+    /* Radial Floating SG Hub (Desktop & Mobile) */
+    #sg-mobile-radial-root {
+        display: block !important;
+        position: fixed !important;
+        inset: 0 !important;
+        pointer-events: none !important;
+        z-index: 9998 !important;
+        --sg-radial-r: 168px;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    }
+    #sg-mobile-radial-root.is-open {
+        z-index: 9999 !important;
+    }
+
+    #sg-mob-radial-backdrop {
+        position: fixed !important;
+        inset: 0 !important;
+        background: rgba(15, 23, 42, 0.34) !important;
+        backdrop-filter: blur(2.5px) !important;
+        -webkit-backdrop-filter: blur(2.5px) !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity 0.25s ease !important;
+    }
+    #sg-mobile-radial-root.is-open #sg-mob-radial-backdrop {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+
+    .sg-mob-radial-items {
+        position: fixed !important;
+        right: 18px !important;
+        bottom: 72px !important;
+        width: 62px !important;
+        height: 62px !important;
+        pointer-events: none !important;
+    }
+        .sg-mob-radial-item {
+            position: absolute !important;
+            top: 50% !important;
+            left: 50% !important;
+            width: 72px !important;
+            margin-left: -36px !important;
+            margin-top: -26px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            gap: 4px !important;
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            text-decoration: none !important;
+            cursor: pointer !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transform: translate(0, 0) scale(0.35) !important;
+            transition:
+                transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) 0ms,
+                opacity 0.22s ease 0ms !important;
+        }
+        #sg-mobile-radial-root.is-open .sg-mob-radial-item {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+            transform: translate(calc(var(--ux) * var(--sg-radial-r)), calc(var(--uy) * var(--sg-radial-r))) scale(1) !important;
+            transition:
+                transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) var(--sg-delay, 0ms),
+                opacity 0.24s ease var(--sg-delay, 0ms) !important;
+        }
+
+        .sg-mob-radial-orb {
+            width: 48px !important;
+            height: 48px !important;
+            border-radius: 50% !important;
+            background: var(--orb-bg, #ffffff) !important;
+            color: var(--orb-color, #16a34a) !important;
+            border: 2px solid #ffffff !important;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            transition: transform 0.18s ease, box-shadow 0.18s ease !important;
+        }
+        .sg-mob-radial-item:active .sg-mob-radial-orb {
+            transform: scale(0.92) !important;
+        }
+        .sg-mob-radial-label {
+            font-size: 10.5px !important;
+            line-height: 1.2 !important;
+            font-weight: 700 !important;
+            color: #1e293b !important;
+            background: rgba(255, 255, 255, 0.96) !important;
+            border: 1px solid rgba(226, 232, 240, 0.95) !important;
+            padding: 3px 8px !important;
+            border-radius: 999px !important;
+            white-space: nowrap !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12) !important;
+        }
+
+        /* Inviting Arrival Teaser Pill */
+        #sg-mob-fab-teaser {
+            position: fixed !important;
+            right: 86px !important;
+            bottom: 82px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            gap: 7px !important;
+            padding: 8px 13px !important;
+            border-radius: 999px !important;
+            background: #ffffff !important;
+            border: 1px solid #bbf7d0 !important;
+            color: #14532d !important;
+            font-size: 12px !important;
+            line-height: 1.2 !important;
+            font-weight: 700 !important;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14) !important;
+            cursor: pointer !important;
+            pointer-events: auto !important;
+            white-space: nowrap !important;
+            animation: sgMobTeaserBob 2.8s ease-in-out infinite !important;
+            transition: opacity 0.25s ease, transform 0.25s ease !important;
+        }
+        #sg-mob-fab-teaser.is-hidden,
+        #sg-mobile-radial-root.is-open #sg-mob-fab-teaser {
+            opacity: 0 !important;
+            transform: translateX(10px) scale(0.95) !important;
+            pointer-events: none !important;
+            animation: none !important;
+        }
+        .sg-mob-teaser-dot {
+            width: 8px !important;
+            height: 8px !important;
+            border-radius: 50% !important;
+            background: #22c55e !important;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22) !important;
+            flex-shrink: 0 !important;
+        }
+
+        /* Main Bottom-Right Floating Action Button */
+        #sg-mob-radial-fab {
+            position: fixed !important;
+            right: 18px !important;
+            bottom: 72px !important;
+            width: 62px !important;
+            height: 62px !important;
+            border-radius: 50% !important;
+            background: linear-gradient(135deg, #22c55e 0%, #10b981 48%, #0d9488 100%) !important;
+            border: 2.5px solid #ffffff !important;
+            color: #ffffff !important;
+            box-shadow: 0 10px 26px rgba(16, 185, 129, 0.45), 0 0 16px rgba(250, 204, 21, 0.28) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            cursor: pointer !important;
+            pointer-events: auto !important;
+            padding: 0 !important;
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease !important;
+        }
+        #sg-mob-radial-fab:active {
+            transform: scale(0.93) !important;
+        }
+        #sg-mobile-radial-root.is-open #sg-mob-radial-fab {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.32) !important;
+        }
+        .sg-mob-fab-pulse {
+            position: absolute !important;
+            inset: -4px !important;
+            border-radius: 50% !important;
+            border: 2.5px solid rgba(52, 211, 153, 0.7) !important;
+            box-shadow: 0 0 10px rgba(250, 204, 21, 0.35) !important;
+            pointer-events: none !important;
+            animation: sgMobFabPulse 2.4s ease-out infinite !important;
+        }
+        #sg-mobile-radial-root.is-open .sg-mob-fab-pulse {
+            animation: none !important;
+            opacity: 0 !important;
+        }
+        .sg-mob-fab-closed {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 2px !important;
+            transition: opacity 0.2s ease, transform 0.2s ease !important;
+        }
+        .sg-mob-fab-tag {
+            font-family: 'Outfit', 'Inter', sans-serif !important;
+            font-size: 12px !important;
+            line-height: 1 !important;
+            font-weight: 900 !important;
+            letter-spacing: 0.08em !important;
+            text-transform: uppercase !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2) !important;
+        }
+        .sg-mob-fab-open {
+            position: absolute !important;
+            inset: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            opacity: 0 !important;
+            transform: rotate(-90deg) scale(0.6) !important;
+            transition: opacity 0.2s ease, transform 0.24s ease !important;
+        }
+        #sg-mobile-radial-root.is-open .sg-mob-fab-closed {
+            opacity: 0 !important;
+            transform: rotate(90deg) scale(0.6) !important;
+        }
+        #sg-mobile-radial-root.is-open .sg-mob-fab-open {
+            opacity: 1 !important;
+            transform: rotate(0deg) scale(1) !important;
+        }
+
+        @keyframes sgMobFabPulse {
+            0% { transform: scale(1); opacity: 0.85; }
+            100% { transform: scale(1.42); opacity: 0; }
+        }
+        @keyframes sgMobTeaserBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+    @media (min-width: 992px) {
+        #sg-mobile-radial-root {
+            --sg-radial-r: 185px;
+        }
+        #sg-mob-radial-fab,
+        .sg-mob-radial-items {
+            right: 26px !important;
+            bottom: 84px !important;
+            width: 66px !important;
+            height: 66px !important;
+        }
+        #sg-mob-fab-teaser {
+            right: 102px !important;
+            bottom: 96px !important;
+        }
+        #scrollUp {
+            bottom: 26px !important;
+            right: 42px !important;
+        }
+        #sg-mob-radial-fab:hover {
+            transform: scale(1.07) !important;
+        }
+        .sg-mob-radial-item:hover .sg-mob-radial-orb {
+            transform: scale(1.1) !important;
+        }
+    }
+
+    @media (max-width: 360px) {
+        #sg-mobile-radial-root {
+            --sg-radial-r: 146px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .sg-mob-fab-pulse,
+        #sg-mob-fab-teaser {
+            animation: none !important;
         }
     }
 
@@ -675,6 +995,98 @@
         <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
     </svg>
     <span class="sg-vertical-text" style="font-size: 9px; font-weight: 900; letter-spacing: 0.5px; margin: 4px 0;">SG Panel</span>
+</div>
+
+<!-- Mobile Bottom-Right Radial Floating SG Hub -->
+<div id="sg-mobile-radial-root" class="sg-mob-radial-root" aria-label="SG Quick Hub">
+    <div id="sg-mob-radial-backdrop" aria-hidden="true"></div>
+
+    <div class="sg-mob-radial-items" role="menu" aria-label="SG Hub Actions">
+        @foreach($sgMobileRadialItems as $item)
+            @if($item['action'] === 'link')
+                <a href="{{ $item['href'] }}"
+                   onclick="closeSgMobileRadial()"
+                   class="sg-mob-radial-item"
+                   role="menuitem"
+                   aria-label="{{ $item['label'] }}"
+                   title="{{ $item['label'] }}"
+                   style="--ux: {{ $item['ux'] }}; --uy: {{ $item['uy'] }}; --sg-delay: {{ $item['delay'] }}ms; --orb-color: {{ $item['color'] }}; --orb-bg: {{ $item['bg'] }};">
+                    <span class="sg-mob-radial-orb">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 20px; height: 20px;">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            <line x1="9" y1="9" x2="15" y2="9"></line>
+                            <line x1="9" y1="13" x2="15" y2="13"></line>
+                        </svg>
+                    </span>
+                    <span class="sg-mob-radial-label">{{ $item['short'] }}</span>
+                </a>
+            @else
+                <button type="button"
+                        onclick="handleSgRadialAction('{{ $item['key'] }}')"
+                        class="sg-mob-radial-item"
+                        role="menuitem"
+                        aria-label="{{ $item['label'] }}"
+                        title="{{ $item['label'] }}"
+                        style="--ux: {{ $item['ux'] }}; --uy: {{ $item['uy'] }}; --sg-delay: {{ $item['delay'] }}ms; --orb-color: {{ $item['color'] }}; --orb-bg: {{ $item['bg'] }};">
+                    <span class="sg-mob-radial-orb">
+                        @if($item['key'] === 'expert')
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z" />
+                            </svg>
+                        @elseif($item['key'] === 'blog')
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25M16.5 7.5V18a2.25 2.25 0 002.25 2.25M16.5 7.5V18a2.25 2.25 0 002.25 2.25H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 002.25 2.25h13.5M6 7.5h3v3H6v-3z" />
+                            </svg>
+                        @elseif($item['key'] === 'affiliate')
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.214-.145c.456-.31.867-.68 1.218-1.102m3.67 4.909a8.803 8.803 0 002.235-4.503m0 0a8.974 8.974 0 00-2.327-4.53M10.974 4.56a8.3 8.3 0 012.019-.37m0 0a8.284 8.284 0 012.235.37m-4.254-.37a8.974 8.974 0 00-2.285 4.53m0 0A8.803 8.803 0 0010.97 13.12M12 2.25a9.75 9.75 0 110 19.5 9.75 9.75 0 010-19.5z" />
+                            </svg>
+                        @else
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
+                            </svg>
+                        @endif
+                    </span>
+                    <span class="sg-mob-radial-label">{{ $item['short'] }}</span>
+                </button>
+            @endif
+        @endforeach
+    </div>
+
+    <button type="button" id="sg-mob-fab-teaser" class="is-hidden" aria-label="Open SG Hub menu">
+        <span class="sg-mob-teaser-dot" aria-hidden="true"></span>
+        <span>SG Hub &middot; Tap me</span>
+    </button>
+
+    <button type="button" id="sg-mob-radial-fab" aria-expanded="false" aria-label="Open SG Panel menu" title="SG Panel">
+        <span class="sg-mob-fab-pulse" aria-hidden="true"></span>
+        <span class="sg-mob-fab-closed" aria-hidden="true">
+            <svg width="26" height="24" viewBox="0 0 28 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Delivery speed lines -->
+                <line x1="1.5" y1="8" x2="5.5" y2="8" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="0.5" y1="12" x2="4.5" y2="12" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                <line x1="2" y1="16" x2="5.5" y2="16" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                <!-- Colorful groceries peeking from basket -->
+                <circle cx="13.5" cy="7.5" r="2.6" fill="#fb7185"/>
+                <circle cx="17.8" cy="6.8" r="2.7" fill="#fbbf24"/>
+                <circle cx="21.5" cy="8.2" r="2.3" fill="#a3e635"/>
+                <!-- Delivery cart basket & handle -->
+                <path d="M5.5 4.5H8.3L10.6 15.8C10.8 16.7 11.6 17.3 12.5 17.3H22.2C23.1 17.3 23.9 16.7 24.1 15.8L25.6 9.5H9.3" fill="rgba(255,255,255,0.18)" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Wheels -->
+                <circle cx="12.8" cy="20.6" r="2.1" fill="#fde047"/>
+                <circle cx="12.8" cy="20.6" r="0.8" fill="#065f46"/>
+                <circle cx="21.4" cy="20.6" r="2.1" fill="#fde047"/>
+                <circle cx="21.4" cy="20.6" r="0.8" fill="#065f46"/>
+            </svg>
+            <span class="sg-mob-fab-tag">SG</span>
+        </span>
+        <span class="sg-mob-fab-open" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+        </span>
+    </button>
 </div>
 
 <!-- Sliding Side Drawer Panel -->
@@ -1082,8 +1494,44 @@
     // Global active drawer tab
     let sgActiveTab = null;
 
+    // Mobile Radial SG Hub controls
+    function openSgMobileRadial() {
+        const root = document.getElementById('sg-mobile-radial-root');
+        const fab = document.getElementById('sg-mob-radial-fab');
+        const teaser = document.getElementById('sg-mob-fab-teaser');
+        if (!root) return;
+        root.classList.add('is-open');
+        if (fab) fab.setAttribute('aria-expanded', 'true');
+        if (teaser) teaser.classList.add('is-hidden');
+        try { sessionStorage.setItem('sg_radial_teaser_seen', '1'); } catch (e) {}
+    }
+
+    function closeSgMobileRadial() {
+        const root = document.getElementById('sg-mobile-radial-root');
+        const fab = document.getElementById('sg-mob-radial-fab');
+        if (!root) return;
+        root.classList.remove('is-open');
+        if (fab) fab.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleSgMobileRadial() {
+        const root = document.getElementById('sg-mobile-radial-root');
+        if (!root) return;
+        if (root.classList.contains('is-open')) {
+            closeSgMobileRadial();
+        } else {
+            openSgMobileRadial();
+        }
+    }
+
+    function handleSgRadialAction(tabName) {
+        closeSgMobileRadial();
+        toggleSgDrawer(tabName);
+    }
+
     // Toggle drawer open or close
     function toggleSgDrawer(tabName) {
+        closeSgMobileRadial();
         const drawer = $('#sg-floating-drawer');
         const dock = $('#sg-floating-dock');
         
@@ -2024,6 +2472,47 @@
             $('#sg-floating-dock').removeClass('sg-dock-hidden');
             $('#sg-restore-handle').addClass('sg-restore-hidden');
         });
+
+        // Mobile Radial SG Hub handlers
+        $('#sg-mob-radial-fab').on('click', function(e) {
+            e.stopPropagation();
+            toggleSgMobileRadial();
+        });
+        $('#sg-mob-fab-teaser').on('click', function(e) {
+            e.stopPropagation();
+            openSgMobileRadial();
+        });
+        $('#sg-mob-radial-backdrop').on('click', function() {
+            closeSgMobileRadial();
+        });
+        $(document).on('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeSgMobileRadial();
+            }
+        });
+        $(document).on('show.bs.modal', '.modal', function() {
+            closeSgMobileRadial();
+        });
+
+        // Show inviting teaser pill on initial arrival
+        (function initSgRadialTeaser() {
+            const teaserEl = document.getElementById('sg-mob-fab-teaser');
+            if (!teaserEl) return;
+            let seen = false;
+            try { seen = sessionStorage.getItem('sg_radial_teaser_seen') === '1'; } catch (e) {}
+            if (!seen) {
+                setTimeout(function() {
+                    const root = document.getElementById('sg-mobile-radial-root');
+                    if (root && !root.classList.contains('is-open')) {
+                        teaserEl.classList.remove('is-hidden');
+                    }
+                }, 700);
+                setTimeout(function() {
+                    teaserEl.classList.add('is-hidden');
+                    try { sessionStorage.setItem('sg_radial_teaser_seen', '1'); } catch (e) {}
+                }, 9700);
+            }
+        })();
 
         // Submit Expert Booking Form
         $('#expert-booking-form').on('submit', function(e) {

@@ -326,6 +326,22 @@
             </li>
             <li> <a href="{{ route('publish.review') }}"><i class="bx bx-right-arrow-alt"></i>Publish Review</a>
             </li>
+            @php
+               $pendingTestimonialCount = 0;
+               try {
+                  if (\Illuminate\Support\Facades\Schema::hasTable('order_testimonials')) {
+                     $pendingTestimonialCount = \App\Models\OrderTestimonial::where('status', 'pending')->count();
+                  }
+               } catch (\Throwable $e) {}
+            @endphp
+            <li>
+               <a href="{{ route('admin.testimonials.index') }}" class="d-flex justify-content-between align-items-center" style="width: 100%;">
+                  <span><i class="bx bx-right-arrow-alt"></i>Student Testimonials</span>
+                  @if($pendingTestimonialCount > 0)
+                     <span class="badge bg-warning text-dark" style="font-size: 9px; padding: 2px 6px; border-radius: 10px; margin-right: 15px;">{{ $pendingTestimonialCount }}</span>
+                  @endif
+               </a>
+            </li>
          </ul>
       </li>
       <li>
@@ -416,6 +432,24 @@
                      <span class="badge bg-success text-white" style="font-size: 9px; padding: 2px 6px; border-radius: 10px; margin-right: 15px;">ON</span>
                   @else
                      <span class="badge bg-secondary text-white" style="font-size: 9px; padding: 2px 6px; border-radius: 10px; margin-right: 15px;">OFF</span>
+                  @endif
+               </a>
+            </li>
+            @php
+               $recentFailedLoginCount = 0;
+               try {
+                  if (\Illuminate\Support\Facades\Schema::hasTable('admin_security_logs')) {
+                     $recentFailedLoginCount = \App\Models\AdminSecurityLog::whereIn('event_type', ['login_failed', 'rate_limited', 'ip_blocked', 'two_factor_failed', 'two_factor_locked'])
+                        ->where('created_at', '>=', now()->subHours(24))
+                        ->count();
+                  }
+               } catch (\Throwable $e) {}
+            @endphp
+            <li>
+               <a href="{{ route('admin.security.logs.index') }}" class="d-flex justify-content-between align-items-center" style="width: 100%;">
+                  <span><i class="bx bx-right-arrow-alt"></i>Security Logs</span>
+                  @if($recentFailedLoginCount > 0)
+                     <span class="badge bg-danger text-white" style="font-size: 9px; padding: 2px 6px; border-radius: 10px; margin-right: 15px;">{{ $recentFailedLoginCount }}</span>
                   @endif
                </a>
             </li>

@@ -12,10 +12,15 @@
                 </ol>
             </nav>
         </div>
+        <div class="ms-auto">
+            <a href="{{ route('admin.security.logs.index') }}" class="btn btn-outline-primary btn-sm px-3">
+                <i class="bx bx-list-check me-1"></i> View All Security Logs
+            </a>
+        </div>
     </div>
 
     <div class="row">
-        <div class="col-lg-8 mx-auto">
+        <div class="col-lg-10 mx-auto">
             {{-- Live Status Card --}}
             <div class="card border-top border-0 border-4 {{ $twoFactor['enabled'] ? 'border-success' : 'border-secondary' }} mb-4">
                 <div class="card-body p-4">
@@ -70,7 +75,7 @@
             </div>
 
             {{-- Companion Security Info Card --}}
-            <div class="card border-top border-0 border-4 border-info">
+            <div class="card border-top border-0 border-4 border-info mb-4">
                 <div class="card-header py-3">
                     <h6 class="mb-0 d-flex align-items-center justify-content-between">
                         <span><i class="bx bx-bell me-1"></i> Admin Sign-In Alert Notifications</span>
@@ -82,9 +87,94 @@
                         Regardless of whether Two-Factor Authentication (2FA) is enabled or disabled, Smart Groceries continues to monitor and report admin account logins:
                     </p>
                     <ul class="mb-0 text-muted small">
-                        <li class="mb-1"><strong>Sign-In Alert Email:</strong> Every admin receives an email notification (<code>Security Alert: New Admin Dashboard Sign-In</code>) with the account name, IP address, device/browser, and sign-in time when accessing their account from an unrecognized IP.</li>
-                        <li><strong>Audit Logging:</strong> All successful and failed admin login attempts continue to be recorded in the security logs.</li>
+                        <li class="mb-1"><strong>Sign-In Alert Email:</strong> Every admin receives an email notification (<code>Security Alert: New Admin Dashboard Sign-In</code>) on every successful sign-in (marking New vs. Recognized IP) with the account name, IP address, device/browser, and sign-in time.</li>
+                        <li class="mb-1"><strong>Failed &amp; Rate-Limited Alerts:</strong> Failed password attempts, rate-limit lockouts, and 2FA lockouts trigger <code>Security Alert: Failed Admin Sign-In Attempt</code> emails to the targeted admin or Super Admin / Developer accounts.</li>
+                        <li><strong>Audit Logging:</strong> All successful, failed, rate-limited, and 2FA events are recorded in the <strong>Admin Security Logs</strong> below as well as <code>storage/logs/laravel.log</code>.</li>
                     </ul>
+                </div>
+            </div>
+
+            {{-- Recent Admin Security Logs Card --}}
+            <div class="card border-top border-0 border-4 border-primary">
+                <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        <h6 class="mb-0"><i class="bx bx-history me-1"></i> Recent Security Activity</h6>
+                        <small class="text-muted">
+                            {{ number_format($logStats['total'] ?? 0) }} total events &bull;
+                            <span class="text-success">{{ number_format($logStats['success'] ?? 0) }} successful</span> &bull;
+                            <span class="text-danger">{{ number_format($logStats['failed'] ?? 0) }} failed / blocked</span>
+                        </small>
+                    </div>
+                    <a href="{{ route('admin.security.logs.index') }}" class="btn btn-sm btn-primary px-3">
+                        View All Security Logs &rarr;
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    @if(!($logsTableReady ?? false))
+                        <div class="p-4 text-center text-muted small">
+                            The <code>admin_security_logs</code> database table has not been migrated yet. Run <code>php artisan migrate</code> to enable dashboard security log history.
+                        </div>
+                    @elseif(($recentLogs ?? collect())->isEmpty())
+                        <div class="p-4 text-center text-muted small">
+                            No admin security events recorded yet. Future successful and failed login attempts will appear here automatically.
+                        </div>
+                    @else
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Event</th>
+                                        <th>Account / Email</th>
+                                        <th>IP Address</th>
+                                        <th>Device / Browser</th>
+                                        <th>Reason / Details</th>
+                                        <th>Email Alert</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($recentLogs as $log)
+                                        @php
+                                            $badgeClass = match($log->status) {
+                                                'success' => 'bg-success',
+                                                'failed' => 'bg-danger',
+                                                'warning' => 'bg-warning text-dark',
+                                                default => 'bg-info text-dark',
+                                            };
+                                        @endphp
+                                        <tr>
+                                            <td class="small text-nowrap">
+                                                {{ $log->created_at ? $log->created_at->format('d M Y, h:i A') : '—' }}
+                                            </td>
+                                            <td>
+                                                <span class="badge {{ $badgeClass }}">{{ $log->event_label }}</span>
+                                            </td>
+                                            <td class="small">
+                                                @if($log->user)
+                                                    <strong>{{ $log->user->name }}</strong><br>
+                                                    <span class="text-muted">{{ $log->email_input ?: $log->user->email }}</span>
+                                                @else
+                                                    <span class="text-dark">{{ $log->email_input ?: '—' }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="small font-monospace">{{ $log->ip_address ?: '—' }}</td>
+                                            <td class="small" title="{{ $log->user_agent }}">
+                                                {{ $log->device_summary }}
+                                            </td>
+                                            <td class="small text-muted">{{ $log->reason_label }}</td>
+                                            <td class="small">
+                                                @if($log->alert_sent)
+                                                    <span class="badge bg-light text-success border border-success">Sent</span>
+                                                @else
+                                                    <span class="text-muted">—</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>

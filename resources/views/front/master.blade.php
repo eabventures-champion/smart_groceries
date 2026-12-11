@@ -13,10 +13,25 @@
 
       {{-- <meta name="viewport" content="width=device-width, initial-scale=1" /> --}}
       <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-      <meta property="og:title" content="" />
-      <meta property="og:type" content="" />
-      <meta property="og:url" content="" />
-      <meta property="og:image" content="" />
+      @php
+         $rawPageTitle = trim(strip_tags($__env->yieldContent('title')));
+         $decodedPageTitle = $rawPageTitle !== '' ? html_entity_decode($rawPageTitle, ENT_QUOTES, 'UTF-8') : '';
+         $ogTitle = $decodedPageTitle !== ''
+            ? $decodedPageTitle
+            : (optional($seo)->meta_title ?: 'Smart Groceries & Delivery — Trusted Campus Groceries');
+         $ogDescription = optional($seo)->meta_description ?: 'Order fresh, affordable groceries online with scheduled doorstep delivery to your campus hall or hostel. Payments secured by Paystack.';
+         $ogImage = asset('front/assets/imgs/theme/smart_5.png');
+      @endphp
+      <meta property="og:site_name" content="Smart Groceries & Delivery" />
+      <meta property="og:title" content="{{ $ogTitle }}" />
+      <meta property="og:description" content="{{ $ogDescription }}" />
+      <meta property="og:type" content="website" />
+      <meta property="og:url" content="{{ url()->current() }}" />
+      <meta property="og:image" content="{{ $ogImage }}" />
+      <meta name="twitter:card" content="summary" />
+      <meta name="twitter:title" content="{{ $ogTitle }}" />
+      <meta name="twitter:description" content="{{ $ogDescription }}" />
+      <meta name="twitter:image" content="{{ $ogImage }}" />
 
       <!-- DNS Prefetch & Preconnect for faster CDN loading -->
       <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />

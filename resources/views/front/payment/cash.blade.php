@@ -263,9 +263,53 @@
                      </a>
                   </form>
 
-                  <div class="sg-pay-guarantee">
-                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-                     <span>Payments are encrypted &amp; verified for safe campus doorstep delivery.</span>
+                  @php
+                     $paySupportRaw = (string) ($setting->support_phone ?? '');
+                     $paySupportFirst = trim(explode('/', $paySupportRaw)[0] ?? '');
+                     $paySupportTel = preg_replace('/[^0-9+]/', '', $paySupportFirst);
+                     $payWhatsappUrl = !empty($setting->twitter ?? null) ? trim((string) $setting->twitter) : '';
+                  @endphp
+
+                  <div class="sg-pay-protection">
+                     <div class="sg-pay-prot-head">
+                        <span class="sg-pay-prot-brand">
+                           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                           <span>Secured by <strong>Paystack</strong></span>
+                        </span>
+                        <span class="sg-pay-prot-enc">256-bit Encrypted</span>
+                     </div>
+
+                     <div class="sg-pay-methods" aria-label="Accepted payment methods">
+                        <span class="sg-pay-method-pill">MTN MoMo</span>
+                        <span class="sg-pay-method-pill">Telecel Cash</span>
+                        <span class="sg-pay-method-pill">AT Money</span>
+                        <span class="sg-pay-method-pill">Visa / Mastercard</span>
+                     </div>
+
+                     <ul class="sg-pay-prot-list">
+                        <li>
+                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                           <span><strong>Instant Official Receipt</strong> — Automatic email &amp; downloadable PDF invoice upon payment.</span>
+                        </li>
+                        <li>
+                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                           <span><strong>Live Tracking &amp; Delivery Confirmation</strong> — Follow every order step and confirm receipt in your dashboard.</span>
+                        </li>
+                        <li>
+                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                           <span><strong>Delivery &amp; Refund Guarantee</strong> — Missing, damaged, or undelivered item? Fast replacement or MoMo refund.</span>
+                        </li>
+                     </ul>
+
+                     <div class="sg-pay-prot-foot">
+                        <a href="{{ route('terms_conditions') }}#refund-policy" class="sg-pay-prot-link">Refund Policy</a>
+                        @if($paySupportTel)
+                           <a href="tel:{{ $paySupportTel }}" class="sg-pay-prot-link">Call {{ $paySupportFirst }}</a>
+                        @endif
+                        @if($payWhatsappUrl !== '')
+                           <a href="{{ $payWhatsappUrl }}" target="_blank" rel="noopener noreferrer" class="sg-pay-prot-link">WhatsApp Support</a>
+                        @endif
+                     </div>
                   </div>
                </div>
             </div>
@@ -647,21 +691,97 @@
       color: #dc2626 !important;
       background: #fef2f2;
    }
-   .sg-pay-guarantee {
+   .sg-pay-protection {
+      margin-top: 16px;
+      padding: 14px 15px;
+      border-radius: 14px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+   }
+   .sg-pay-prot-head {
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-top: 14px;
-      padding: 11px 13px;
-      border-radius: 12px;
-      background: #f0fdf4;
-      border: 1px solid #dcfce7;
-      font-size: 12px;
-      font-weight: 600;
-      color: #166534;
-      line-height: 1.45;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
    }
-   .sg-pay-guarantee svg { flex-shrink: 0; }
+   .sg-pay-prot-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #166534;
+   }
+   .sg-pay-prot-enc {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #15803d;
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      padding: 2px 8px;
+      border-radius: 999px;
+   }
+   .sg-pay-methods {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+   }
+   .sg-pay-method-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: #253d4e;
+      background: #ffffff;
+      border: 1px solid #dcfce7;
+      padding: 3px 9px;
+      border-radius: 999px;
+   }
+   .sg-pay-prot-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+   }
+   .sg-pay-prot-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #166534;
+   }
+   .sg-pay-prot-list li svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+   }
+   .sg-pay-prot-list li strong {
+      color: #14532d;
+   }
+   .sg-pay-prot-foot {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed #bbf7d0;
+   }
+   .sg-pay-prot-link {
+      font-size: 12px;
+      font-weight: 700;
+      color: #15803d !important;
+      text-decoration: underline !important;
+      text-underline-offset: 2px;
+   }
+   .sg-pay-prot-link:hover {
+      color: #14532d !important;
+   }
 
    @media (max-width: 991px) {
       .sg-pay-sidebar { position: static; }
@@ -675,6 +795,70 @@
       }
    }
    @media (max-width: 767px) {
+      .sg-delivery-banner {
+         align-items: flex-start;
+         gap: 12px;
+         padding: 14px;
+         border-radius: 14px;
+      }
+      .sg-delivery-icon {
+         width: 36px;
+         height: 36px;
+         border-radius: 10px;
+         margin-top: 2px;
+      }
+      .sg-delivery-body {
+         flex: 1 1 calc(100% - 52px);
+         min-width: 0;
+      }
+      .sg-delivery-heading {
+         justify-content: space-between;
+         gap: 6px;
+         font-size: 14px;
+         line-height: 1.3;
+         margin-bottom: 5px;
+      }
+      .sg-delivery-text {
+         font-size: 12.5px;
+         line-height: 1.5;
+      }
+      .sg-delivery-date-pill {
+         width: 100%;
+         display: grid;
+         grid-template-columns: 1fr auto;
+         align-items: center;
+         gap: 4px 10px;
+         padding: 10px 12px;
+         text-align: left;
+      }
+      .sg-dd-label {
+         grid-column: 1;
+         grid-row: 1;
+         line-height: 1.2;
+      }
+      .sg-dd-sub {
+         grid-column: 2;
+         grid-row: 1;
+         font-size: 11px;
+         font-weight: 700;
+         padding: 2px 8px;
+         border-radius: 999px;
+         background: #ffffff;
+         border: 1px solid #bbf7d0;
+         color: #15803d;
+         white-space: nowrap;
+         line-height: 1.3;
+      }
+      .sg-delivery-date-pill.is-queued .sg-dd-sub {
+         border-color: #fde68a;
+         color: #b45309;
+      }
+      .sg-dd-value {
+         grid-column: 1 / -1;
+         grid-row: 2;
+         font-size: 14.5px;
+         line-height: 1.3;
+      }
       .sg-pay-page { padding: 16px 0 48px; }
       .sg-pay-header { padding: 16px 18px; border-radius: 16px; }
       .sg-pay-title { font-size: 22px; }

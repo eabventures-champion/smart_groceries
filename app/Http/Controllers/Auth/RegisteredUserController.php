@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AdminNewUserMail;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\Registered;
@@ -10,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Notification;
@@ -127,6 +129,24 @@ class RegisteredUserController extends Controller
         // Auth::login($user);
         
         Notification::send($new_user, new RegisterUserNotification($request, $user));
+
+        $adminRecipients = User::where('role', 'admin')
+            ->where('status', 'active')
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
+            ->get()
+            ->unique(fn (User $admin) => strtolower(trim((string) $admin->email)));
+
+        foreach ($adminRecipients as $adminRecipient) {
+            try {
+                Mail::to($adminRecipient->email)->send(new AdminNewUserMail($user, $referrer));
+            } catch (\Throwable $e) {
+                Log::error('Failed to send admin new user registration email: ' . $e->getMessage(), [
+                    'registered_user_id' => $user->id,
+                    'admin_email' => $adminRecipient->email,
+                ]);
+            }
+        }
 
         return redirect()->route('register')->with('show_activation_modal', true);
 

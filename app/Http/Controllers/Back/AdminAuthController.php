@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Back;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminSecurityLog;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -26,6 +27,18 @@ class AdminAuthController extends Controller
                     'ip' => $request->ip(),
                     'user_agent' => $request->userAgent(),
                 ]);
+
+                AdminSecurityLog::record([
+                    'user_id' => null,
+                    'email_input' => null,
+                    'event_type' => 'ip_blocked',
+                    'status' => 'failed',
+                    'reason' => 'ip_allowlist_blocked',
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'alert_sent' => false,
+                ]);
+
                 abort(403, 'Access denied from this IP address.');
             }
         }
@@ -58,6 +71,20 @@ class AdminAuthController extends Controller
                 'user_agent' => $request->userAgent(),
             ]);
 
+            $targetUser = User::where('email', $loginInput)->orWhere('username', $loginInput)->first();
+            $alertSent = $this->sendFailedLoginAlert($request, $targetUser, $loginInput, 'rate_limit_exceeded', true);
+
+            AdminSecurityLog::record([
+                'user_id' => ($targetUser && $targetUser->role === 'admin') ? $targetUser->id : null,
+                'email_input' => $loginInput,
+                'event_type' => 'rate_limited',
+                'status' => 'warning',
+                'reason' => 'rate_limit_exceeded',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'alert_sent' => $alertSent,
+            ]);
+
             return back()
                 ->withInput($request->only('email'))
                 ->with('error', 'Too many failed login attempts. Please try again in ' . ceil($seconds / 60) . ' minute(s).');
@@ -76,11 +103,26 @@ class AdminAuthController extends Controller
             RateLimiter::hit($accountKey, 900); // 15-minute lockout window
             RateLimiter::hit($ipKey, 900);
 
+            $reason = !$user ? 'not_found' : ($user->role !== 'admin' ? 'non_admin' : ($user->status !== 'active' ? 'inactive_status' : 'bad_password'));
+
             Log::warning('Failed admin login attempt', [
                 'input' => $loginInput,
                 'ip' => $request->ip(),
                 'user_agent' => $request->userAgent(),
-                'reason' => !$user ? 'not_found' : ($user->role !== 'admin' ? 'non_admin' : ($user->status !== 'active' ? 'inactive_status' : 'bad_password')),
+                'reason' => $reason,
+            ]);
+
+            $alertSent = $this->sendFailedLoginAlert($request, $user, $loginInput, $reason);
+
+            AdminSecurityLog::record([
+                'user_id' => ($user && $user->role === 'admin') ? $user->id : null,
+                'email_input' => $loginInput,
+                'event_type' => 'login_failed',
+                'status' => 'failed',
+                'reason' => $reason,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'alert_sent' => $alertSent,
             ]);
 
             return back()
@@ -173,6 +215,19 @@ class AdminAuthController extends Controller
                 'ip' => $request->ip(),
             ]);
 
+            $alertSent = $this->sendFailedLoginAlert($request, $user, (string) $user->email, 'max_otp_attempts', true);
+
+            AdminSecurityLog::record([
+                'user_id' => $user->id,
+                'email_input' => $user->email,
+                'event_type' => 'two_factor_locked',
+                'status' => 'warning',
+                'reason' => 'max_otp_attempts',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'alert_sent' => $alertSent,
+            ]);
+
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -186,6 +241,17 @@ class AdminAuthController extends Controller
                 'user_id' => $user->id,
                 'ip' => $request->ip(),
                 'attempt' => $attempts + 1,
+            ]);
+
+            AdminSecurityLog::record([
+                'user_id' => $user->id,
+                'email_input' => $user->email,
+                'event_type' => 'two_factor_failed',
+                'status' => 'failed',
+                'reason' => 'invalid_otp',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'alert_sent' => false,
             ]);
 
             return back()->with('error', 'Invalid verification code. Please check your email and try again.');
@@ -276,20 +342,26 @@ class AdminAuthController extends Controller
             'time' => now()->toDateTimeString(),
         ]);
 
-        // Send alert email when signing in from a new IP
+        // Track whether this IP is new or recognized for this admin
         $cacheKey = 'admin_known_ips_' . $user->id;
         $knownIps = Cache::get($cacheKey, []);
+        $isNewIp = !in_array($ip, $knownIps, true);
 
-        if (!in_array($ip, $knownIps, true)) {
+        if ($isNewIp) {
             $knownIps[] = $ip;
             Cache::put($cacheKey, array_slice($knownIps, -10), now()->addDays(90));
+        }
 
+        // Always send sign-in alert email on every admin login
+        $alertSent = false;
+        if (!empty($user->email)) {
             try {
                 $alertData = [
                     'name' => $user->name,
                     'email' => $user->email,
                     'ip' => $ip,
                     'ua' => $ua,
+                    'is_new_ip' => $isNewIp,
                     'time' => now()->toDayDateTimeString(),
                 ];
 
@@ -297,9 +369,92 @@ class AdminAuthController extends Controller
                     $message->to($user->email)
                         ->subject('Security Alert: New Admin Dashboard Sign-In');
                 });
+                $alertSent = true;
             } catch (\Throwable $e) {
                 Log::error('Failed to send admin login alert email: ' . $e->getMessage());
             }
         }
+
+        AdminSecurityLog::record([
+            'user_id' => $user->id,
+            'email_input' => $user->email,
+            'event_type' => 'login_success',
+            'status' => 'success',
+            'reason' => $isNewIp ? 'new_ip' : 'recognized_ip',
+            'ip_address' => $ip,
+            'user_agent' => $ua,
+            'alert_sent' => $alertSent,
+        ]);
+    }
+
+    /**
+     * Notify target admin (or Super Admin / Developer recipients) on failed or locked-out login attempts.
+     */
+    protected function sendFailedLoginAlert(
+        Request $request,
+        ?User $targetUser,
+        string $loginInput,
+        string $reason,
+        bool $bypassCooldown = false
+    ): bool {
+        $ip = (string) $request->ip();
+        $ua = (string) $request->userAgent();
+
+        $cooldownKey = 'admin_failed_alert_cd:' . md5(Str::lower($loginInput) . '|' . $ip);
+        if (!$bypassCooldown && Cache::has($cooldownKey)) {
+            return false;
+        }
+
+        $recipients = collect();
+        if ($targetUser && $targetUser->role === 'admin' && !empty($targetUser->email)) {
+            $recipients = collect([$targetUser]);
+        } else {
+            $recipients = User::orderAlertAdmins();
+            if ($recipients->isEmpty()) {
+                $recipients = User::query()
+                    ->where('role', 'admin')
+                    ->where('status', 'active')
+                    ->whereNotNull('email')
+                    ->where('email', '!=', '')
+                    ->limit(5)
+                    ->get();
+            }
+        }
+
+        if ($recipients->isEmpty()) {
+            return false;
+        }
+
+        $anySent = false;
+        $reasonLabel = AdminSecurityLog::formatReason($reason);
+
+        foreach ($recipients as $recipient) {
+            try {
+                $alertData = [
+                    'recipient_name' => $recipient->name ?: 'Admin',
+                    'input' => $loginInput,
+                    'reason_label' => $reasonLabel,
+                    'ip' => $ip,
+                    'ua' => $ua,
+                    'time' => now()->toDayDateTimeString(),
+                ];
+
+                Mail::send('emails.admin_failed_login_alert', $alertData, function ($message) use ($recipient) {
+                    $message->to($recipient->email)
+                        ->subject('Security Alert: Failed Admin Sign-In Attempt');
+                });
+                $anySent = true;
+            } catch (\Throwable $e) {
+                Log::error('Failed to send failed admin login alert email: ' . $e->getMessage(), [
+                    'recipient_email' => $recipient->email ?? null,
+                ]);
+            }
+        }
+
+        if ($anySent && !$bypassCooldown) {
+            Cache::put($cooldownKey, 1, now()->addSeconds(60));
+        }
+
+        return $anySent;
     }
 }

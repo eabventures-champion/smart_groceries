@@ -298,8 +298,8 @@
                      <label class="sg-pay-option is-selected" for="exampleRadios4">
                         <input class="form-check-input sg-pay-radio" required type="radio" name="payment_option" value="cash" id="exampleRadios4" checked>
                         <div class="sg-pay-text">
-                           <strong>Mobile Money (MoMo) / Cash on Delivery</strong>
-                           <span>Pay easily via MTN MoMo, Telecel Cash, or cash upon delivery</span>
+                           <strong>Paystack Secure Payment (MoMo &amp; Cards)</strong>
+                           <span>Pay safely via MTN MoMo, Telecel Cash, AT Money, or Visa/Mastercard on the next step</span>
                         </div>
                         <span class="sg-pay-check" aria-hidden="true">
                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -319,12 +319,16 @@
 
                      <div class="sg-co-trust">
                         <div class="sg-co-trust-item">
-                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                           <span>Secure Order</span>
+                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                           <span>Secured by Paystack</span>
                         </div>
                         <div class="sg-co-trust-item">
-                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                           <span>Fast Campus Drop</span>
+                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                           <span>Instant PDF Receipt</span>
+                        </div>
+                        <div class="sg-co-trust-item">
+                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3bb77e" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                           <span>Refund Guarantee</span>
                         </div>
                      </div>
                   </div>
@@ -893,7 +897,7 @@
 
    .sg-co-trust {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
       margin-top: 14px;
       padding-top: 14px;
@@ -903,13 +907,20 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      font-size: 12px;
+      gap: 5px;
+      font-size: 11.5px;
       font-weight: 600;
-      color: #64748b;
+      color: #475569;
       background: #f8fafc;
-      padding: 7px 8px;
+      padding: 7px 6px;
       border-radius: 10px;
+      text-align: center;
+      line-height: 1.25;
+   }
+   @media (max-width: 575px) {
+      .sg-co-trust {
+         grid-template-columns: 1fr;
+      }
    }
 
    @media (max-width: 991px) {
@@ -924,6 +935,70 @@
       }
    }
    @media (max-width: 767px) {
+      .sg-delivery-banner {
+         align-items: flex-start;
+         gap: 12px;
+         padding: 14px;
+         border-radius: 14px;
+      }
+      .sg-delivery-icon {
+         width: 36px;
+         height: 36px;
+         border-radius: 10px;
+         margin-top: 2px;
+      }
+      .sg-delivery-body {
+         flex: 1 1 calc(100% - 52px);
+         min-width: 0;
+      }
+      .sg-delivery-heading {
+         justify-content: space-between;
+         gap: 6px;
+         font-size: 14px;
+         line-height: 1.3;
+         margin-bottom: 5px;
+      }
+      .sg-delivery-text {
+         font-size: 12.5px;
+         line-height: 1.5;
+      }
+      .sg-delivery-date-pill {
+         width: 100%;
+         display: grid;
+         grid-template-columns: 1fr auto;
+         align-items: center;
+         gap: 4px 10px;
+         padding: 10px 12px;
+         text-align: left;
+      }
+      .sg-dd-label {
+         grid-column: 1;
+         grid-row: 1;
+         line-height: 1.2;
+      }
+      .sg-dd-sub {
+         grid-column: 2;
+         grid-row: 1;
+         font-size: 11px;
+         font-weight: 700;
+         padding: 2px 8px;
+         border-radius: 999px;
+         background: #ffffff;
+         border: 1px solid #bbf7d0;
+         color: #15803d;
+         white-space: nowrap;
+         line-height: 1.3;
+      }
+      .sg-delivery-date-pill.is-queued .sg-dd-sub {
+         border-color: #fde68a;
+         color: #b45309;
+      }
+      .sg-dd-value {
+         grid-column: 1 / -1;
+         grid-row: 2;
+         font-size: 14.5px;
+         line-height: 1.3;
+      }
       .sg-co-page { padding: 16px 0 48px; }
       .sg-co-header { padding: 16px 18px; border-radius: 16px; }
       .sg-co-title { font-size: 22px; }

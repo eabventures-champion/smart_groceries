@@ -159,6 +159,7 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
             Route::get('user/invoice_download/{order_id}' , 'user_order_invoice');
             Route::post('return/order/{order_id}' , 'return_order')->name('return.order');
             Route::post('user/order/confirm-delivery/{order_id}', 'confirm_order_delivery')->name('user.confirm.delivery');
+            Route::post('user/order/testimonial/{order_id}', 'store_order_testimonial')->middleware('throttle:10,1')->name('user.order.testimonial.store');
             Route::post('user/mark-notification-as-read/{id}', 'markNotificationAsRead')->name('user.mark.notification.read');
 
             Route::post('order/tracking' , 'order_tracking')->middleware('throttle:10,1')->name('order.tracking');
@@ -414,6 +415,11 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::get('review/approve/{id}' , 'review_approve')->name('review.approve');
             Route::get('publish/review' , 'publish_review')->name('publish.review');
             Route::post('review/delete/{id}' , 'review_delete')->name('review.delete');
+
+            Route::get('student-testimonials', 'student_testimonials')->name('admin.testimonials.index');
+            Route::post('student-testimonials/approve/{id}', 'approve_testimonial')->name('admin.testimonials.approve');
+            Route::post('student-testimonials/reject/{id}', 'reject_testimonial')->name('admin.testimonials.reject');
+            Route::post('student-testimonials/delete/{id}', 'delete_testimonial')->name('admin.testimonials.delete');
         });
 
         Route::controller(SiteSettingController::class)->group(function(){
@@ -430,10 +436,11 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('system/maintenance/toggle', 'toggle')->name('admin.maintenance.toggle');
         });
 
-        // Developer-only Admin 2FA Security controls
+        // Developer-only Admin 2FA Security controls & Security Logs
         Route::middleware('developer')->controller(AdminTwoFactorSettingController::class)->group(function(){
             Route::get('system/two-factor', 'index')->name('admin.security.2fa.index');
             Route::post('system/two-factor/toggle', 'toggle')->name('admin.security.2fa.toggle');
+            Route::get('system/security-logs', 'securityLogs')->name('admin.security.logs.index');
         });
 
         Route::controller(RecognitionTierController::class)->group(function(){

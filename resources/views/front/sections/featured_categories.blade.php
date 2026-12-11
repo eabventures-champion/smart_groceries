@@ -11,6 +11,26 @@
             ->orderBy('category_name', 'ASC')
             ->get();
     });
+
+    $mobCampuses = \Illuminate\Support\Facades\Cache::remember('home_hero_campuses', 3600, function () {
+        try {
+            return \App\Models\DeliveryDistrict::where('district_name', '!=', '.select institution')
+                ->orderBy('district_name', 'ASC')
+                ->pluck('district_name')
+                ->filter()
+                ->values();
+        } catch (\Throwable $e) {
+            return collect();
+        }
+    });
+
+    try {
+        $mobDeliveryDays = \App\Models\SiteSetting::getDeliveryDaysFormatted();
+    } catch (\Throwable $e) {
+        $mobDeliveryDays = 'Scheduled Days';
+    }
+    $mobVisibleCampuses = $mobCampuses->take(3);
+    $mobExtraCampuses = max(0, $mobCampuses->count() - $mobVisibleCampuses->count());
 @endphp
 
 {{-- Mobile Hero Banner Slider --}}
@@ -64,6 +84,41 @@
    });
 </script>
 @endif
+
+{{-- Mobile Trust & Campus Delivery Strip --}}
+<section class="d-block d-lg-none sg-mob-trust-strip" aria-label="Delivery schedule and payment security">
+    <div class="container">
+        <div class="sg-mob-trust-card">
+            <div class="sg-mob-trust-pills">
+                <span class="sg-mob-trust-pill is-verified">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>Paystack Verified</span>
+                </span>
+                <span class="sg-mob-trust-pill">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span>Deliveries: {{ $mobDeliveryDays }}</span>
+                </span>
+                <a href="{{ route('user.track.order') }}" class="sg-mob-trust-pill is-link">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                    <span>Track Order</span>
+                </a>
+            </div>
+            @if($mobCampuses->isNotEmpty())
+                <div class="sg-mob-campus-row">
+                    <span class="sg-mob-campus-label">Delivering to:</span>
+                    <div class="sg-mob-campus-list">
+                        @foreach($mobVisibleCampuses as $campusName)
+                            <a href="{{ route('shop.page', ['campus' => $campusName]) }}" class="sg-mob-campus-chip">{{ $campusName }}</a>
+                        @endforeach
+                        @if($mobExtraCampuses > 0)
+                            <a href="{{ route('shop.page') }}" class="sg-mob-campus-chip is-more">+{{ $mobExtraCampuses }} more</a>
+                        @endif
+                    </div>
+                </div>
+            @endif
+        </div>
+    </div>
+</section>
 
 {{-- Mobile Swipeable Categories Strip --}}
 @if(!$categories->isEmpty())
@@ -327,5 +382,93 @@
 
     .sg-mob-cat-count.has-items {
         color: #3bb77e;
+    }
+
+    /* Mobile Trust & Campus Strip */
+    .sg-mob-trust-strip {
+        padding: 4px 0 8px;
+    }
+    .sg-mob-trust-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 10px 12px;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .sg-mob-trust-pills {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+    }
+    .sg-mob-trust-pills::-webkit-scrollbar {
+        display: none;
+    }
+    .sg-mob-trust-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex: 0 0 auto;
+        font-size: 11px;
+        font-weight: 700;
+        color: #253d4e;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 999px;
+        padding: 5px 10px;
+        text-decoration: none !important;
+        white-space: nowrap;
+    }
+    .sg-mob-trust-pill.is-verified {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+        color: #15803d;
+    }
+    .sg-mob-trust-pill.is-link {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #047857 !important;
+    }
+    .sg-mob-campus-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed #e2e8f0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .sg-mob-campus-row::-webkit-scrollbar {
+        display: none;
+    }
+    .sg-mob-campus-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #64748b;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .sg-mob-campus-list {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: nowrap;
+    }
+    .sg-mob-campus-chip {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #253d4e !important;
+        background: #f1f5f9;
+        border-radius: 999px;
+        padding: 3px 9px;
+        white-space: nowrap;
+        text-decoration: none !important;
+    }
+    .sg-mob-campus-chip.is-more {
+        background: #dcfce7;
+        color: #15803d !important;
     }
 </style>

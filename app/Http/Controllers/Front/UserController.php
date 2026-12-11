@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Front;
 use App\Models\User;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderTestimonial;
 use App\Models\Product;
 use App\Models\ExpertBooking;
 use Illuminate\Http\Request;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -268,9 +270,11 @@ class UserController extends Controller
     // Users Dashboard details
 
     public function user_order_page(){
-        $orders = Order::where('user_id', Auth::id())
-            ->orderBy('id','DESC')
-            ->get();
+        $query = Order::where('user_id', Auth::id())->orderBy('id', 'DESC');
+        if (Schema::hasTable('order_testimonials')) {
+            $query->with('testimonial');
+        }
+        $orders = $query->get();
 
         return view('front.user.user_order_page', compact('orders'));
     }
@@ -340,7 +344,11 @@ class UserController extends Controller
     }
 
     public function user_order_details($order_id){
-        $order = Order::with('region', 'district', 'city', 'user')
+        $with = ['region', 'district', 'city', 'user'];
+        if (Schema::hasTable('order_testimonials')) {
+            $with[] = 'testimonial';
+        }
+        $order = Order::with($with)
             ->where('id', $order_id)
             ->where('user_id', Auth::id())
             ->firstOrFail();
@@ -426,10 +434,86 @@ class UserController extends Controller
         }
 
         $notification = array(
-            'message' => 'Delivery Confirmed Successfully!',
+            'message' => 'Delivery Confirmed Successfully! Share a quick review below.',
             'alert-type' => 'success'
         );
-        return redirect()->route('user.order.page')->with($notification); 
+        return redirect()->route('user.order.page')
+            ->with($notification)
+            ->with('prompt_testimonial_order', [
+                'order_id' => $order->id,
+                'invoice_no' => $order->invoice_no,
+            ]);
+    }
+
+    public function store_order_testimonial(Request $request, $order_id){
+        if (!Schema::hasTable('order_testimonials')) {
+            return redirect()->back()->with([
+                'message' => 'Reviews are currently unavailable. Please try again shortly.',
+                'alert-type' => 'error',
+            ]);
+        }
+
+        $validated = $request->validate([
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['required', 'string'],
+        ]);
+
+        $order = Order::with(['district', 'city', 'user'])
+            ->where('id', $order_id)
+            ->where('user_id', Auth::id())
+            ->where('status', 'delivered')
+            ->firstOrFail();
+
+        if (OrderTestimonial::where('order_id', $order->id)->exists()) {
+            return redirect()->back()->with([
+                'message' => 'You have already submitted feedback for this order.',
+                'alert-type' => 'info',
+            ]);
+        }
+
+        $user = Auth::user();
+        $displayName = OrderTestimonial::formatPublicName($user?->name ?: $order->name);
+
+        $placeName = $order->delivery_place_name;
+        if ($placeName === 'N/A') {
+            $placeName = $user?->hall ?: ($user?->location ?: '');
+        }
+        $districtName = $order->district?->district_name ?: ($user?->institution ?: '');
+        if ($districtName === '.select institution') {
+            $districtName = '';
+        }
+        $campusParts = array_values(array_unique(array_filter([
+            trim((string) $placeName),
+            trim((string) $districtName),
+        ])));
+        $campusLabel = !empty($campusParts) ? implode(' · ', $campusParts) : 'Campus Delivery';
+
+        $testimonial = OrderTestimonial::create([
+            'order_id' => $order->id,
+            'user_id' => Auth::id(),
+            'rating' => (int) $validated['rating'],
+            'comment' => trim($validated['comment']),
+            'display_name' => $displayName,
+            'campus_label' => mb_substr($campusLabel, 0, 180),
+            'status' => 'pending',
+        ]);
+
+        try {
+            $admins = User::where('role', 'admin')->get();
+            foreach ($admins as $admin) {
+                $admin->notify(new \App\Notifications\AdminNewTestimonialNotification($testimonial, $order->invoice_no));
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Failed to notify admins of new student testimonial', [
+                'testimonial_id' => $testimonial->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return redirect()->back()->with([
+            'message' => 'Thank you for your feedback! Your testimonial has been submitted for approval.',
+            'alert-type' => 'success',
+        ]);
     }
 
     public function markNotificationAsRead($id) {
