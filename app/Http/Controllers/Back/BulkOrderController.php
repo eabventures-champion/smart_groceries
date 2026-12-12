@@ -94,8 +94,16 @@ class BulkOrderController extends Controller
 
         $sentQuotations = $query->paginate(20)->withQueryString();
 
+        $summary = [
+            'total' => BulkSentQuotation::count(),
+            'sent' => BulkSentQuotation::where('email_sent', true)->count(),
+            'failed' => BulkSentQuotation::where('email_sent', false)->count(),
+            'total_value' => (float) BulkSentQuotation::sum('quoted_total'),
+        ];
+
         return view('back.admin.bulk.sent_quotations', compact(
             'sentQuotations',
+            'summary',
             'search',
             'emailFilter'
         ));
@@ -290,6 +298,20 @@ class BulkOrderController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $bulkRequest = BulkRequest::findOrFail($id);
+        if ($bulkRequest->status === 'delivered') {
+            if ($bulkRequest->payment_status !== 'paid') {
+                $bulkRequest->update([
+                    'payment_status' => 'paid',
+                    'paid_at' => $bulkRequest->paid_at ?: now(),
+                ]);
+            }
+
+            return back()->with([
+                'message' => 'This order is Delivered (Customer Confirmed). Order Stage and Payment Status (Paid) are locked.',
+                'alert-type' => 'warning',
+            ]);
+        }
+
         $previousPaymentStatus = $bulkRequest->payment_status;
         $manualStatuses = array_values(array_diff(array_keys(BulkRequest::STATUSES), ['quotation_sent', 'delivered']));
 

@@ -577,6 +577,8 @@ class BulkOrderController extends Controller
 
         $bulkRequest->update([
             'status' => 'delivered',
+            'payment_status' => 'paid',
+            'paid_at' => $bulkRequest->paid_at ?: now(),
             'delivered_at' => now(),
             'delivery_rating' => (int) $validated['delivery_rating'],
             'delivery_feedback' => trim((string) $validated['delivery_feedback']),
