@@ -111,12 +111,14 @@ class BulkOrderController extends Controller
         ])->findOrFail($id);
         $statuses = BulkRequest::STATUSES;
         $optionLabels = BulkRequest::OPTION_LABELS;
+        $adminOptionLabels = BulkRequest::ADMIN_OPTION_LABELS;
         $units = BulkRequest::UNITS;
 
         return view('back.admin.bulk.show', compact(
             'bulkRequest',
             'statuses',
             'optionLabels',
+            'adminOptionLabels',
             'units'
         ));
     }

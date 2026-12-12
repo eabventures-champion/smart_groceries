@@ -84,8 +84,15 @@ class BulkRequest extends Model
     public const OPTION_LABELS = [
         'A' => 'Minimum available bulk quantity',
         'B' => 'Medium bulk quantity',
-        'C' => 'Your requested quantity',
+        'C' => "Customer's requested quantity",
         'D' => 'Higher quantity (better unit rate)',
+    ];
+
+    public const ADMIN_OPTION_LABELS = [
+        'A' => 'Minimum bulk quantity we can supply to customer',
+        'B' => 'Medium bulk quantity option to offer customer',
+        'C' => "Customer's requested quantity",
+        'D' => 'Higher quantity with a better unit rate for customer',
     ];
 
     public function user()

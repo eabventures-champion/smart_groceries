@@ -34,7 +34,7 @@
                     'bulk_request_item_id' => $it->id,
                     'item_label' => $it->product_name . ($it->brand_preference ? ' (' . $it->brand_preference . ')' : ''),
                     'option_code' => 'C',
-                    'option_title' => $optionLabels['C'] ?? 'Your requested quantity',
+                    'option_title' => $optionLabels['C'] ?? "Customer's requested quantity",
                     'quantity' => $it->quantity_needed,
                     'unit' => $it->unit,
                     'unit_price' => 0,
@@ -263,20 +263,20 @@
 
             <div class="alert alert-light border mb-3 py-2 px-3" style="border-style: dashed !important; background-color: #f8fafc;">
                 <div class="fw-bold text-dark mb-1" style="font-size: 12.5px;">
-                    Quantity vs. Price Options Guide (Visible Context for Options A / B / C / D):
+                    Quantity vs. Price Options Guide (Options A / B / C / D):
                 </div>
                 <div class="row g-2" style="font-size: 12px; color: #475569;">
                     <div class="col-sm-6 col-xl-3">
-                        <strong class="text-success">Option A:</strong> {{ $optionLabels['A'] ?? 'Minimum available bulk quantity' }}
+                        <strong class="text-success">Option A:</strong> {{ $adminOptionLabels['A'] ?? 'Minimum bulk quantity we can supply to customer' }}
                     </div>
                     <div class="col-sm-6 col-xl-3">
-                        <strong class="text-success">Option B:</strong> {{ $optionLabels['B'] ?? 'Medium bulk quantity' }}
+                        <strong class="text-success">Option B:</strong> {{ $adminOptionLabels['B'] ?? 'Medium bulk quantity option to offer customer' }}
                     </div>
                     <div class="col-sm-6 col-xl-3">
-                        <strong class="text-success">Option C:</strong> {{ $optionLabels['C'] ?? 'Your requested quantity' }}
+                        <strong class="text-success">Option C:</strong> {{ $adminOptionLabels['C'] ?? "Customer's requested quantity" }}
                     </div>
                     <div class="col-sm-6 col-xl-3">
-                        <strong class="text-success">Option D:</strong> Higher quantity with a better available unit rate
+                        <strong class="text-success">Option D:</strong> {{ $adminOptionLabels['D'] ?? 'Higher quantity with a better unit rate for customer' }}
                     </div>
                 </div>
             </div>
@@ -608,7 +608,7 @@ document.addEventListener('DOMContentLoaded', function () {
             var descInp = row ? row.querySelector('[name$="[option_title]"]') : null;
             if (descInp) {
                 var val = descInp.value.trim();
-                var standardTitles = Object.values(optionLabels).concat(['Recommended Event Package']);
+                var standardTitles = Object.values(optionLabels).concat(['Recommended Event Package', 'Your requested quantity']);
                 if (val === '' || standardTitles.indexOf(val) !== -1) {
                     descInp.value = optionLabels[optSel.value] || '';
                 }
