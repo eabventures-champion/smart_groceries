@@ -6,6 +6,22 @@
         }])->orderBy('category_name', 'ASC')->get();
     })->take(6);
 
+    $mobNavCartQty = 0;
+    try {
+        $mobNavCartQty = (int) \Gloudemans\Shoppingcart\Facades\Cart::count();
+    } catch (\Throwable $e) {
+        $mobNavCartQty = 0;
+    }
+
+    $mobNavWishQty = 0;
+    if (\Illuminate\Support\Facades\Auth::check()) {
+        try {
+            $mobNavWishQty = (int) \App\Models\WishList::where('user_id', \Illuminate\Support\Facades\Auth::id())->count();
+        } catch (\Throwable $e) {
+            $mobNavWishQty = 0;
+        }
+    }
+
     $isMobShopActive = request()->routeIs('shop.page') || request()->routeIs('shop.*');
     $isMobWishActive = request()->routeIs('wishlist');
     $isMobSearchActive = request()->routeIs('product.search');
@@ -57,7 +73,7 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="{{ $isMobWishActive ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
                 </svg>
-                <span class="sg-mbn-badge is-empty" id="wishQty-mobile">0</span>
+                <span class="sg-mbn-badge {{ $mobNavWishQty <= 0 ? 'is-empty' : '' }}" id="wishQty-mobile">{{ $mobNavWishQty }}</span>
             </span>
             <span class="sg-mbn-label">Wishlist</span>
         </a>
@@ -79,7 +95,7 @@
                     <line x1="3" y1="6" x2="21" y2="6"/>
                     <path d="M16 10a4 4 0 0 1-8 0"/>
                 </svg>
-                <span class="sg-mbn-badge is-empty" id="cartQty-mobile">0</span>
+                <span class="sg-mbn-badge {{ $mobNavCartQty <= 0 ? 'is-empty' : '' }}" id="cartQty-mobile">{{ $mobNavCartQty }}</span>
             </span>
             <span class="sg-mbn-label">Cart</span>
         </a>

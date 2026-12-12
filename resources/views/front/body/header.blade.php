@@ -121,6 +121,22 @@
                        </form>
                    </div>
 
+                   @php
+                       $sgHeaderCartQty = 0;
+                       try {
+                           $sgHeaderCartQty = (int) \Gloudemans\Shoppingcart\Facades\Cart::count();
+                       } catch (\Throwable $e) {
+                           $sgHeaderCartQty = 0;
+                       }
+                       $sgHeaderWishQty = 0;
+                       if (\Illuminate\Support\Facades\Auth::check()) {
+                           try {
+                               $sgHeaderWishQty = (int) \App\Models\WishList::where('user_id', \Illuminate\Support\Facades\Auth::id())->count();
+                           } catch (\Throwable $e) {
+                               $sgHeaderWishQty = 0;
+                           }
+                       }
+                   @endphp
                    {{-- Right Actions Cluster --}}
                    <div class="sg-nav-actions">
                        {{-- Wishlist --}}
@@ -130,7 +146,7 @@
                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                                    </svg>
-                                   <span class="sg-count-badge" id="wishQty">0</span>
+                                   <span class="sg-count-badge" id="wishQty">{{ $sgHeaderWishQty }}</span>
                                </span>
                                <span class="sg-action-label">Wishlist</span>
                            </a>
@@ -145,14 +161,14 @@
                                        <circle cx="20" cy="21" r="1"></circle>
                                        <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
                                    </svg>
-                                   <span class="sg-count-badge sg-count-badge--green" id="cartQty">0</span>
+                                   <span class="sg-count-badge sg-count-badge--green" id="cartQty">{{ $sgHeaderCartQty }}</span>
                                </span>
                                <span class="sg-action-label">Cart</span>
                            </a>
                            <div class="cart-dropdown-wrap cart-dropdown-hm2 sg-minicart-wrap" style="right: -10px !important;">
                                <div class="sg-mc-header">
                                    <span class="sg-mc-title">Shopping Cart</span>
-                                   <span class="sg-mc-badge"><span id="miniCartHeaderQty">0</span> items</span>
+                                   <span class="sg-mc-badge"><span id="miniCartHeaderQty">{{ $sgHeaderCartQty }}</span> items</span>
                                </div>
                                <div id="miniCart" class="sg-mc-body"></div>
                                <div class="sg-mc-footer">
