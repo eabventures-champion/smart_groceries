@@ -1842,24 +1842,58 @@ Shopping Cart — Smart Groceries & Delivery
          font-size: 11px;
          padding: 6px 6px;
       }
+      #sgQuickAddSection.sg-quickadd-card {
+         margin-top: 10px !important;
+         padding: 12px 13px !important;
+         border-radius: 14px;
+      }
+      #sgQuickAddSection .sg-quickadd-head {
+         gap: 10px;
+         margin-bottom: 12px;
+      }
       .sg-quickadd-head-top {
          width: 100%;
+         gap: 10px;
          cursor: pointer;
+      }
+      #sgQuickAddSection .sg-card-head {
+         gap: 9px;
+         min-width: 0;
+         flex: 1;
+      }
+      #sgQuickAddSection .sg-card-head > div:last-child {
+         min-width: 0;
+         flex: 1;
+      }
+      #sgQuickAddSection .sg-card-icon {
+         width: 34px;
+         height: 34px;
+         border-radius: 10px;
+      }
+      #sgQuickAddSection .sg-card-title {
+         font-size: 15px;
+         line-height: 1.2;
+      }
+      #sgQuickAddSection .sg-card-sub {
+         font-size: 11px;
+         white-space: nowrap;
+         overflow: hidden;
+         text-overflow: ellipsis;
       }
       .sg-qa-mob-toggle {
          display: inline-flex !important;
          align-items: center;
          justify-content: center;
          gap: 5px;
-         height: 32px !important;
+         height: 29px !important;
          min-height: 0 !important;
-         padding: 0 12px !important;
+         padding: 0 10px !important;
          margin: 0 !important;
          border-radius: 999px !important;
          border: 1px solid #bbf7d0 !important;
          background: #ecfdf5 !important;
          color: #15803d !important;
-         font-size: 12px !important;
+         font-size: 11.5px !important;
          font-weight: 800 !important;
          line-height: 1 !important;
          flex-shrink: 0;
@@ -1882,17 +1916,71 @@ Shopping Cart — Smart Groceries & Delivery
       }
       .sg-quickadd-tools {
          width: 100%;
+         display: flex;
+         flex-direction: column;
+         align-items: stretch;
+         gap: 8px;
       }
       .sg-quickadd-search {
-         flex: 1;
+         width: 100%;
          min-width: 0;
+         height: 38px;
+         padding: 0 12px;
+         border-radius: 10px;
+      }
+      .sg-quickadd-search input {
+         height: 34px !important;
+         padding: 0 !important;
+         font-size: 13px !important;
+      }
+      .sg-quickadd-tabs {
+         width: 100%;
+         display: grid;
+         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .sg-qa-tab {
+         text-align: center;
+         padding: 7px 8px;
+         font-size: 12px;
       }
       .sg-quickadd-grid {
          grid-template-columns: repeat(2, minmax(0, 1fr));
-         gap: 10px;
+         gap: 8px;
+      }
+      .sg-qa-item {
+         padding: 8px;
+         gap: 6px;
+         border-radius: 13px;
+         border-color: #cbd5e1;
       }
       .sg-qa-thumb {
-         height: 92px;
+         height: 82px;
+         padding: 6px;
+      }
+      .sg-qa-cat {
+         display: none;
+      }
+      .sg-qa-name {
+         text-align: center;
+         font-size: 12.5px;
+      }
+      .sg-qa-bottom {
+         padding-top: 4px;
+         gap: 4px;
+      }
+      .sg-qa-price {
+         font-size: 12.5px;
+      }
+      .sg-qa-add-btn {
+         padding: 4px 9px !important;
+         font-size: 11.5px !important;
+         height: auto !important;
+         min-height: 0 !important;
+      }
+      .sg-quickadd-footer {
+         margin-top: 10px;
+         padding-top: 10px;
+         text-align: center;
       }
       .sg-empty-cart-card {
          padding: 32px 20px;
