@@ -2,7 +2,7 @@
 <style>
    #quickViewModal .modal-dialog {
       max-width: 780px !important;
-      margin: 24px auto;
+      margin: 16px auto;
    }
 
    #quickViewModal .sg-qv-content {
@@ -523,28 +523,25 @@
       ===================================================== */
    @media (max-width: 767px) {
       #quickViewModal.custom-modal {
-         padding: 0 !important;
+         padding: 12px !important;
       }
 
       #quickViewModal.custom-modal .modal-dialog {
-         margin: 0 !important;
+         margin: 0 auto !important;
          padding: 0 !important;
          width: 100% !important;
-         max-width: 100% !important;
-         min-height: 100% !important;
+         max-width: 480px !important;
+         min-height: calc(100% - 24px) !important;
          display: flex !important;
-         align-items: flex-end !important;
+         align-items: center !important;
       }
 
       #quickViewModal.custom-modal .modal-content.sg-qv-content {
          width: 100% !important;
          max-width: 100% !important;
          margin: 0 !important;
-         border-radius: 24px 24px 0 0 !important;
-         border-left: none !important;
-         border-right: none !important;
-         border-bottom: none !important;
-         max-height: 88vh;
+         border-radius: 22px !important;
+         max-height: calc(100dvh - 28px);
          overflow-y: auto !important;
          -webkit-overflow-scrolling: touch;
       }

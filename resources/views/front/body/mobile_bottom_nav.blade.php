@@ -416,10 +416,13 @@
         inset: 0;
         z-index: 10050;
         display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 12px;
     }
 
     .sg-ms-overlay.is-open {
-        display: block;
+        display: flex;
     }
 
     .sg-ms-backdrop {
@@ -432,8 +435,11 @@
 
     .sg-ms-card {
         position: relative;
-        margin: 12px;
-        max-height: calc(100vh - 28px);
+        width: 100%;
+        max-width: 480px;
+        margin: 0;
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
         overflow-y: auto;
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -623,10 +629,13 @@
         inset: 0;
         z-index: 10040;
         display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 12px;
     }
 
     .sg-mp-overlay.is-open {
-        display: block;
+        display: flex;
     }
 
     .sg-mp-backdrop {
@@ -638,12 +647,13 @@
     }
 
     .sg-mp-sheet {
-        position: fixed;
-        left: 50%;
-        bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-        transform: translateX(-50%);
-        width: calc(100% - 24px);
+        position: relative;
+        width: 100%;
         max-width: 420px;
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        margin: 0;
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 22px;
@@ -653,8 +663,8 @@
     }
 
     @keyframes sgMobSheetUp {
-        from { opacity: 0; transform: translate(-50%, 10px); }
-        to { opacity: 1; transform: translate(-50%, 0); }
+        from { opacity: 0; transform: translateY(-8px) scale(0.97); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .sg-mp-head {
@@ -757,6 +767,10 @@
         position: fixed;
         inset: 0;
         z-index: 10010;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px 12px;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
@@ -779,20 +793,23 @@
 
     .sg-ml-card {
         position: relative;
-        margin: 12px;
-        max-height: calc(100vh - 36px);
+        width: 100%;
+        max-width: 460px;
+        margin: 0;
+        max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 32px);
         overflow-y: auto;
         background: rgba(255, 255, 255, 0.98);
         border: 1px solid #e2e8f0;
         border-radius: 20px;
         padding: 16px;
         box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
-        transform: translateY(-10px);
+        transform: translateY(-10px) scale(0.98);
         transition: transform 0.22s ease;
     }
 
     .sg-ml-overlay.is-open .sg-ml-card {
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
     }
 
     .sg-ml-header {

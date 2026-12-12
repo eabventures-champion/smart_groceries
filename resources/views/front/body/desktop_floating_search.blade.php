@@ -247,10 +247,13 @@
         inset: 0;
         z-index: 10055;
         display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
     }
 
     .sg-ds-overlay.is-open {
-        display: block;
+        display: flex;
     }
 
     .sg-ds-backdrop {
@@ -263,11 +266,12 @@
 
     .sg-ds-card {
         position: relative;
-        width: calc(100% - 32px);
+        width: 100%;
         max-width: 660px;
-        max-height: calc(100vh - 100px);
+        max-height: calc(100vh - 48px);
+        max-height: calc(100dvh - 48px);
         overflow-y: auto;
-        margin: 8vh auto 0;
+        margin: 0;
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 22px;

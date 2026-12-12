@@ -337,6 +337,7 @@
         width: 100%;
         max-width: 460px;
         max-height: 90vh;
+        max-height: 90dvh;
         overflow-y: auto;
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -733,11 +734,13 @@
 
     @media (max-width: 575.98px) {
         .sg-am-overlay {
-            align-items: flex-start;
-            padding: 12px 12px 24px;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 12px;
         }
         .sg-am-card {
-            max-height: 92vh;
+            max-height: 90vh;
+            max-height: 90dvh;
             border-radius: 20px;
         }
         .sg-am-grid-2 {

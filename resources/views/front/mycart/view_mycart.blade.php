@@ -1476,25 +1476,65 @@ Shopping Cart — Smart Groceries & Delivery
          line-height: 1.3;
       }
       .sg-cart-page {
-         padding: 16px 0 48px;
+         padding: 14px 0 48px;
       }
       .sg-cart-header {
-         padding: 16px 18px;
+         flex-direction: column;
+         align-items: stretch;
+         padding: 14px 14px;
          border-radius: 16px;
-         gap: 14px;
+         gap: 12px;
+         margin-bottom: 14px;
+      }
+      .sg-cart-header-left {
+         width: 100%;
+      }
+      .sg-cart-breadcrumb {
+         font-size: 11.5px;
+         gap: 6px;
+         margin-bottom: 5px;
+      }
+      .sg-cart-title-row {
+         justify-content: space-between;
+         gap: 8px;
+         width: 100%;
       }
       .sg-cart-title {
-         font-size: 22px;
+         font-size: 20px;
+      }
+      .sg-cart-count-pill {
+         padding: 3px 10px;
+         font-size: 11.5px;
+      }
+      .sg-cart-subtitle {
+         margin: 4px 0 0;
+         font-size: 12.5px;
+         line-height: 1.4;
       }
       .sg-cart-header-actions {
          width: 100%;
+         display: grid;
+         grid-template-columns: repeat(2, minmax(0, 1fr));
+         gap: 8px;
+      }
+      .sg-btn-addmore {
+         grid-column: 1 / -1;
+         width: 100%;
+         height: 40px;
+         justify-content: center;
+         padding: 0 14px;
+         font-size: 13px;
+         border-radius: 11px;
       }
       .sg-btn-continue,
       .sg-btn-clear {
-         flex: 1;
+         width: 100%;
+         height: 38px;
          justify-content: center;
-         padding: 9px 12px;
-         font-size: 13px;
+         padding: 0 10px;
+         font-size: 12.5px;
+         border-radius: 11px;
+         white-space: nowrap;
       }
       .sg-delivery-banner {
          padding: 14px 16px;

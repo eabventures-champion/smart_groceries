@@ -772,6 +772,7 @@
         #sgOrderTestimonialModal .modal-dialog {
             margin: 12px auto;
             max-width: calc(100% - 24px);
+            min-height: calc(100% - 24px);
         }
         #sgOrderTestimonialModal .sg-review-modal-content {
             border-radius: 18px;
