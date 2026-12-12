@@ -72,7 +72,22 @@ class ActiveUserController extends Controller
             ->orderBy('id', 'desc')
             ->get();
 
-        return view('back.admin.user.user_detail', compact('user', 'totalOrders', 'pendingOrders', 'completedOrders', 'orders'));
+        $sentBulkQuotations = collect();
+        if (\Illuminate\Support\Facades\Schema::hasTable('bulk_sent_quotations')) {
+            $userEmail = strtolower(trim((string) $user->email));
+            $sentBulkQuotations = \App\Models\BulkSentQuotation::with(['bulkRequest', 'sentByAdmin'])
+                ->where(function ($q) use ($id, $userEmail) {
+                    $q->where('user_id', $id);
+                    if ($userEmail !== '') {
+                        $q->orWhereRaw('LOWER(customer_email) = ?', [$userEmail]);
+                    }
+                })
+                ->orderByDesc('sent_at')
+                ->orderByDesc('id')
+                ->get();
+        }
+
+        return view('back.admin.user.user_detail', compact('user', 'totalOrders', 'pendingOrders', 'completedOrders', 'orders', 'sentBulkQuotations'));
     } // End Method
 
     public function all_affiliates(){

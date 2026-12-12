@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Providers\RouteServiceProvider;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,7 +26,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(LoginRequest $request): RedirectResponse|JsonResponse
     {
         $request->authenticate();
 
@@ -41,11 +42,19 @@ class AuthenticatedSessionController extends Controller
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'Invalid credentials.'], 422);
+            }
+
             return redirect()->back()->with('error', 'Invalid credentials.');
         }
 
         if(Auth::user()->status == "inactive"){
             Auth::logout();
+
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'Please check your email to activate your account.'], 422);
+            }
 
             $notification = array(
                 'message' => 'Please check your email to activate your account',
@@ -57,11 +66,19 @@ class AuthenticatedSessionController extends Controller
         if(Auth::user()->status == "suspended"){
             Auth::logout();
 
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'Your account has been suspended. Please contact support.', 'account_status' => 'suspended'], 422);
+            }
+
             return redirect()->back()->with('account_status', 'suspended');
         }
 
         if(Auth::user()->status == "disabled"){
             Auth::logout();
+
+            if ($request->expectsJson()) {
+                return response()->json(['error' => 'Your account has been disabled. Please contact support.', 'account_status' => 'disabled'], 422);
+            }
 
             return redirect()->back()->with('account_status', 'disabled');
         }
@@ -82,6 +99,15 @@ class AuthenticatedSessionController extends Controller
             $url = '/expert/dashboard';
         }elseif($request->user()->role === 'user'){
             $url = '/dashboard';
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Login successfully',
+                'role' => $request->user()->role,
+                'redirect' => session()->pull('url.intended', $url),
+            ]);
         }
 
         return redirect()->intended($url)->with($notification);

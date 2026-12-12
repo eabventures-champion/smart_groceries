@@ -114,6 +114,25 @@ $(document).ready(function(){
         });
    });
 
+   function applyModalAttrPrice(resp) {
+      if (resp['discount'] > 0) {
+         $('#pprice').text(parseFloat(resp['final_price'] || 0).toFixed(2)).attr('data-base-price', resp['final_price']);
+         $('#oldprice').text(parseFloat(resp['selling_price'] || 0).toFixed(2)).attr('data-base-price', resp['selling_price']);
+         $('#hide_curreny').text('Gh');
+         $('#qvOldPriceWrap').show();
+      } else {
+         $('#pprice').text(parseFloat(resp['selling_price'] || 0).toFixed(2)).attr('data-base-price', resp['selling_price']);
+         $('#oldprice').text('').attr('data-base-price', '');
+         $('#hide_curreny').text('');
+         $('#qvOldPriceWrap').hide();
+      }
+
+      $("#modal-qty-stock").html("<div class='d-inline-flex align-items-center' style='margin:0;'><button type='button' class='btn btn-primary position-relative' style='padding: 6px 12px; font-weight:600; font-size: 13px; line-height: 1.2; margin: 0;'>in stock<span class='position-absolute top-0 start-100 translate-middle badge rounded-pill bg-secondary' style='background-color: #351313 !important; font-size: .85em;'>" + "" + resp['product_stock'] + "</span></button></div>");
+
+      // Trigger price update after HTML replacement
+      updateTotalPrice($('#qty'));
+   }
+
    $("#getPrice_modal").change(function () {
       var size = $(this).val();
       var product_id = $("#product_id").val();
@@ -123,10 +142,6 @@ $(document).ready(function(){
       if (!$variantSelect.length) {
          $variantSelect = $('select[name="color"]');
       }
-      var sizeValidOptions = $sizeSelect.find('option:not(:disabled)').filter(function() {
-         var val = $(this).val();
-         return val !== null && val !== undefined && $.trim(val) !== '';
-      });
       var variantValidOptions = $variantSelect.find('option:not(:disabled)').filter(function() {
          var val = $(this).val();
          return val !== null && val !== undefined && $.trim(val) !== '';
@@ -134,6 +149,36 @@ $(document).ready(function(){
 
       if (variantValidOptions.length === 1) {
          $variantSelect.val(variantValidOptions.first().val());
+      }
+
+      // Compute price/stock locally from preloaded Quick View cache in 0ms when available
+      var cached = window.__sgQuickViewCache ? window.__sgQuickViewCache.get(String(product_id)) : null;
+      if (cached && cached.product && Array.isArray(cached.product_attribute) && cached.product_attribute.length > 0) {
+         var trimmedSize = $.trim(size || '');
+         var matchedAttr = null;
+         for (var i = 0; i < cached.product_attribute.length; i++) {
+            if ($.trim(cached.product_attribute[i].size || '') === trimmedSize) {
+               matchedAttr = cached.product_attribute[i];
+               break;
+            }
+         }
+         if (!matchedAttr) {
+            matchedAttr = cached.product_attribute[0];
+         }
+         if (matchedAttr) {
+            var attrPrice = parseFloat(matchedAttr.price || 0);
+            var discPct = parseFloat(cached.product.discount_price || 0);
+            var finalPrice = discPct > 0 ? ((100 - discPct) / 100) * attrPrice : attrPrice;
+            var discountAmt = discPct > 0 ? (attrPrice - finalPrice) : 0;
+            applyModalAttrPrice({
+               product_stock: parseInt(matchedAttr.stock || 0, 10),
+               selling_price: attrPrice,
+               final_price: finalPrice,
+               discount: discountAmt,
+               discount_percent: discPct
+            });
+            return;
+         }
       }
 
       $.ajax({
@@ -147,20 +192,7 @@ $(document).ready(function(){
             product_id: product_id
          },
          success: function (resp) {
-            if (resp['discount'] > 0) {
-               $('#pprice').text(parseFloat(resp['final_price'] || 0).toFixed(2)).attr('data-base-price', resp['final_price']);
-               $('#oldprice').text(parseFloat(resp['selling_price'] || 0).toFixed(2)).attr('data-base-price', resp['selling_price']);
-               $('#hide_curreny').text('Gh');
-            } else {
-               $('#pprice').text(parseFloat(resp['selling_price'] || 0).toFixed(2)).attr('data-base-price', resp['selling_price']);
-               $('#oldprice').text('').attr('data-base-price', '');
-               $('#hide_curreny').text('');
-            }
-
-            $("#modal-qty-stock").html("<div class='d-inline-flex align-items-center' style='margin:0;'><button type='button' class='btn btn-primary position-relative' style='padding: 6px 12px; font-weight:600; font-size: 13px; line-height: 1.2; margin: 0;'>in stock<span class='position-absolute top-0 start-100 translate-middle badge rounded-pill bg-secondary' style='background-color: #351313 !important; font-size: .85em;'>" + "" + resp['product_stock'] + "</span></button></div>");
-
-            // Trigger price update after HTML replacement
-            updateTotalPrice($('#qty'));
+            applyModalAttrPrice(resp);
          },
          error: function () {
             alert('Error');

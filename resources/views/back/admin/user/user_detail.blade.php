@@ -471,6 +471,93 @@
                   </div>
                </div>
 
+               <!-- 4. Bulk Quotations Sent -->
+               <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px;">
+                  <div class="card-header bg-transparent border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                     <h5 class="mb-0 font-weight-bold" style="color: #333;"><i class="bx bx-package me-2 text-success"></i> Bulk Quotations Sent ({{ isset($sentBulkQuotations) ? $sentBulkQuotations->count() : 0 }})</h5>
+                  </div>
+                  <div class="card-body">
+                     @if(isset($sentBulkQuotations) && $sentBulkQuotations->isNotEmpty())
+                        <div class="table-responsive">
+                           <table class="table table-sm table-bordered align-middle mb-0">
+                              <thead class="table-light">
+                                 <tr>
+                                    <th>Quote No.</th>
+                                    <th>Sent Date</th>
+                                    <th>Sent By</th>
+                                    <th>Quoted Total</th>
+                                    <th>Email &amp; Stage</th>
+                                    <th>Actions</th>
+                                 </tr>
+                              </thead>
+                              <tbody>
+                                 @foreach($sentBulkQuotations as $sq)
+                                    @php $opts = is_array($sq->options_snapshot) ? $sq->options_snapshot : []; @endphp
+                                    <tr>
+                                       <td>
+                                          <strong>{{ $sq->quote_no }}</strong>
+                                          <span class="badge bg-dark ms-1">v{{ $sq->version }}</span>
+                                       </td>
+                                       <td>{{ $sq->sent_at?->format('d M Y, h:i A') }}</td>
+                                       <td>{{ $sq->sentByAdmin?->name ?? 'Admin' }}</td>
+                                       <td><strong class="text-success">Gh {{ number_format((float)$sq->quoted_total, 2) }}</strong></td>
+                                       <td>
+                                          <span class="badge bg-{{ $sq->email_sent ? 'success' : 'danger' }}">{{ $sq->email_sent ? 'Email Sent' : 'Failed' }}</span>
+                                          @if($sq->bulkRequest)
+                                             <span class="badge bg-primary ms-1">{{ $sq->bulkRequest->statusLabel() }}</span>
+                                          @endif
+                                       </td>
+                                       <td>
+                                          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#sgClientQuote{{ $sq->id }}">
+                                             Snapshot ({{ count($opts) }})
+                                          </button>
+                                          <a href="{{ route('admin.bulk.orders.show', $sq->bulk_request_id) }}" class="btn btn-sm btn-outline-success">
+                                             Open
+                                          </a>
+                                       </td>
+                                    </tr>
+                                    <tr class="collapse" id="sgClientQuote{{ $sq->id }}">
+                                       <td colspan="6" class="bg-light p-2">
+                                          <div class="small text-muted mb-1">Subtotal: Gh {{ number_format((float)$sq->quoted_subtotal, 2) }} &bull; Delivery: Gh {{ number_format((float)$sq->delivery_fee, 2) }}</div>
+                                          @if(!empty($opts))
+                                             <table class="table table-sm table-bordered bg-white mb-0">
+                                                <thead>
+                                                   <tr>
+                                                      <th>Item</th>
+                                                      <th>Option</th>
+                                                      <th>Qty</th>
+                                                      <th>Unit Price</th>
+                                                      <th>Line Total</th>
+                                                   </tr>
+                                                </thead>
+                                                <tbody>
+                                                   @foreach($opts as $opt)
+                                                      <tr>
+                                                         <td>{{ $opt['item_label'] ?? '' }}</td>
+                                                         <td>Option {{ $opt['option_code'] ?? 'A' }}</td>
+                                                         <td>{{ $opt['quantity'] ?? 1 }} {{ $opt['unit'] ?? '' }}</td>
+                                                         <td>Gh {{ number_format((float)($opt['unit_price'] ?? 0), 2) }}</td>
+                                                         <td class="fw-bold">Gh {{ number_format((float)($opt['line_total'] ?? 0), 2) }}</td>
+                                                      </tr>
+                                                   @endforeach
+                                                </tbody>
+                                             </table>
+                                          @endif
+                                          @if($sq->quote_notes_customer)
+                                             <div class="small mt-1"><strong>Customer Note:</strong> {{ $sq->quote_notes_customer }}</div>
+                                          @endif
+                                       </td>
+                                    </tr>
+                                 @endforeach
+                              </tbody>
+                           </table>
+                        </div>
+                     @else
+                        <div class="text-muted small">No bulk quotations have been sent to this customer yet.</div>
+                     @endif
+                  </div>
+               </div>
+
             </div>
          </div>
       </div>

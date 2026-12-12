@@ -209,14 +209,14 @@
                            </div>
                        @else
                            <div class="sg-auth-group">
-                               <a href="{{ route('login') }}" class="sg-btn-login">
+                               <a href="{{ route('login') }}" class="sg-btn-login" data-sg-auth-modal="login">
                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                                        <circle cx="12" cy="7" r="4"></circle>
                                    </svg>
                                    <span>Log In</span>
                                </a>
-                               <a href="{{ route('register') }}" class="sg-btn-register">
+                               <a href="{{ route('register') }}" class="sg-btn-register" data-sg-auth-modal="register">
                                    <span>Register</span>
                                </a>
                            </div>
@@ -540,6 +540,19 @@
                    </div>
                    {{-- End of Not showing on mobile --}}
 
+                   {{-- Desktop Opposite-End Bulk Order CTA --}}
+                   <a href="{{ route('bulk.order.index') }}"
+                      class="sg-desk-bulk-btn d-none d-lg-inline-flex {{ request()->routeIs('bulk.order.*') ? 'is-active' : '' }}"
+                      title="Order in bulk for Halls, Hostels, Associations, Events & Institutions">
+                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                           <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                           <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                           <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                       </svg>
+                       <span>Bulk Order</span>
+                       <span class="sg-desk-bulk-tag">Save</span>
+                   </a>
+
 
                    {{-- For mobile --}}
                    {{-- 3 lines --}}
@@ -550,87 +563,31 @@
                            <span class="burger-icon-bottom"></span>
                        </div>
                    </div>
-                   <div class="header-action-right d-block d-lg-none">
-                       <div class="header-action-2">
 
-                           {{-- Wishlist --}}
-                           <div class="header-action-icon-2" style="margin-right: 25px !important;">
-                               <a href="{{ route('wishlist') }}">
-                                   <img class="svgInject" alt="SmartGroceries&Deliveries"
-                                       src="{{ asset('front/assets/imgs/theme/icons/icon-heart.svg') }}" />
-                                   <span class="pro-count blue" style="background-color: #7B2828 !important"
-                                       id="wishQty-mobile">0</span>
-                                   {{-- <span class="pro-count white" id="wishQty">0</span> --}}
-                               </a>
-                           </div>
-
-                           {{-- Add to cart --}}
-                           <div class="header-action-icon-2 sg-mob-cart-slot">
-                               <a>
-                                   <img alt="SmartGroceries&Deliveries"
-                                       src="{{ asset('front/assets/imgs/theme/icons/icon-cart.svg') }}" />
-                                   <span class="pro-count blue" style="background-color: #7B2828 !important"
-                                       id="cartQty-mobile">0</span>
-                               </a>
-                               <div class="cart-dropdown-wrap cart-dropdown-hm2 sg-mob-cart-dropdown">
-                                   <div id="miniCart-mobile"
-                                       style="max-height: 300px; overflow-y: auto; scrollbar-width: thin;">
-                                   </div>
-                                   <div class="shopping-cart-footer">
-                                       <div class="shopping-cart-total">
-                                           <h4>Total (Gh) <span id="cartSubTotal"></span></h4>
-                                       </div>
-                                       <div class="shopping-cart-button">
-                                           <a href="{{ route('mycart') }}">View cart</a>
-                                           <a href="{{ route('checkout') }}">Checkout</a>
-                                       </div>
-                                   </div>
-                               </div>
-                           </div>
-                           {{-- End of Add to cart --}}
-
-                           {{-- Account --}}
-                           <div class="header-action-icon-2 pl-20">
-                               @auth
-                                   <span style="color:#000; font-weight:300" class="mr-5">Account</span>
-                                   <a>
-                                       <img class="svgInject" alt="SmartGroceries&Deliveries"
-                                           src="{{ asset('front/assets/imgs/theme/icons/user-icon-1.png') }}" />
-                                   </a>
-                                   <div class="cart-dropdown-wrap cart-dropdown-hm2 account-dropdown">
-                                       <ul>
-                                           <li>
-                                               <a href="{{ route('dashboard') }}"><i
-                                                       class="fi fi-ss-home mr-10"></i>Dashboard</a>
-                                           </li>
-                                           <li>
-                                               <a href="{{ route('user.order.page') }}"><i
-                                                       class="fi fi-rs-order-history mr-10"></i>My Orders</a>
-                                           </li>
-                                           <li>
-                                               <a href="{{ route('user.track.order') }}"><i
-                                                       class="fi fi-rs-map-location-track mr-10"></i>Track Order</a>
-                                           </li>
-                                           <li>
-                                               <a href="{{ route('return.order.page') }}"><i
-                                                       class="fi fi-rr-truck-arrow-left mr-10"></i>Return Orders</a>
-                                           </li>
-                                           <li>
-                                               <a href="{{ route('user.logout') }}"><i
-                                                       class="fi fi-rs-sign-out mr-10"></i>Sign out</a>
-                                           </li>
-                                       </ul>
-                                   </div>
-                               @else
-                                   <span style="color:#000; font-weight:300" class="mr-5">Login</span>
-                                   <a href="{{ route('login') }}">
-                                       <img class="svgInject" alt="SmartGroceries&Deliveries"
-                                           src="{{ asset('front/assets/imgs/theme/icons/user-icon-1.png') }}" />
-                                   </a>
-                               @endauth
-                           </div>
-
-                       </div>
+                   {{-- Mobile Right Actions (Bulk CTA + Location Pin, opposite side of logo) --}}
+                   <div class="sg-mob-right-actions d-inline-flex d-lg-none">
+                       <a href="{{ route('bulk.order.index') }}"
+                          class="sg-mob-bulk-btn {{ request()->routeIs('bulk.order.*') ? 'is-active' : '' }}"
+                          aria-label="Bulk Order">
+                           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                               <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                               <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                           </svg>
+                           <span>Bulk Order</span>
+                       </a>
+                       <button type="button"
+                               id="sgMobLocationTrigger"
+                               class="sg-mob-loc-btn"
+                               aria-label="Delivery schedule and campuses"
+                               aria-expanded="false"
+                               aria-controls="sgMobLocationOverlay">
+                           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                               <circle cx="12" cy="10" r="3"></circle>
+                           </svg>
+                           <span class="sg-mob-loc-dot" aria-hidden="true"></span>
+                       </button>
                    </div>
                    {{-- End for mobile --}}
 
@@ -734,16 +691,6 @@
             </style>
         @endif
     @endauth
-
-   {{-- For mobile search bar --}}
-   <div class="container">
-       <div id="" class="mobile-search search-style-3 mobile-header-border d-block d-lg-none">
-           <form action="{{ route('product.search') }}" method="get">
-               <input type="text" onfocus="search_result_show()" onblur="search_result_hide()" name="search" id="search-mobile" value="{{ request('search') }}" autocomplete="off" placeholder="Search for items..." />
-               <div id="searchProducts-mobile"></div>
-           </form>
-       </div>
-   </div>
 
    <style>
        /* Redesigned Top Utility Bar */
@@ -1334,26 +1281,106 @@
        }
 
        @media (max-width: 991.98px) {
-           .sg-subnav-wrap .header-action-right,
-           .sg-subnav-wrap .header-action-right .header-action-2,
-           .sg-subnav-wrap .header-action-right .sg-mob-cart-slot {
-               position: static !important;
+           .header-area.header-height-2 {
+               min-height: 0 !important;
            }
-           .sg-subnav-wrap .header-action-right .sg-mob-cart-dropdown {
-               position: absolute !important;
-               left: 50% !important;
-               right: auto !important;
-               transform: translateX(-50%) !important;
-               width: min(340px, calc(100vw - 24px)) !important;
-               max-width: calc(100vw - 24px) !important;
-               top: calc(100% + 8px) !important;
-               border-radius: 16px !important;
-               box-shadow: 0 18px 42px rgba(15, 23, 42, 0.16) !important;
-               z-index: 1060 !important;
+           .sg-subnav.header-bottom,
+           .sg-subnav.header-bottom.sticky-bar.stick {
+               padding: 6px 0 !important;
+               margin: 0 !important;
            }
-           .sg-subnav-wrap .header-action-right .sg-mob-cart-slot:hover .sg-mob-cart-dropdown,
-           .sg-subnav-wrap .header-action-right .sg-mob-cart-slot:focus-within .sg-mob-cart-dropdown {
-               top: calc(100% + 8px) !important;
+           .sg-subnav-wrap {
+               min-height: 44px;
+               position: relative;
+               align-items: center;
+           }
+           .sg-subnav-wrap .logo.d-block.d-lg-none {
+               position: absolute;
+               left: 50%;
+               transform: translateX(-50%);
+               margin: 0 !important;
+               pointer-events: none;
+           }
+           .sg-subnav-wrap .logo.d-block.d-lg-none a img {
+               width: 48px !important;
+               min-width: 48px !important;
+               height: auto;
+               display: block;
+               pointer-events: auto;
+           }
+           .sg-mob-right-actions {
+               position: relative;
+               z-index: 6;
+               margin-left: auto;
+               align-items: center;
+               gap: 7px;
+               flex-shrink: 0;
+           }
+           .sg-mob-bulk-btn {
+               display: inline-flex !important;
+               align-items: center;
+               justify-content: center;
+               gap: 4px;
+               height: 34px;
+               padding: 0 10px !important;
+               border-radius: 999px;
+               background: linear-gradient(135deg, #15803d 0%, #3bb77e 100%);
+               color: #ffffff !important;
+               font-size: 11.5px;
+               font-weight: 800;
+               letter-spacing: 0.01em;
+               text-decoration: none !important;
+               box-shadow: 0 4px 12px rgba(21, 128, 61, 0.24);
+               white-space: nowrap;
+               -webkit-tap-highlight-color: transparent;
+               transition: transform 0.14s ease, filter 0.16s ease;
+           }
+           .sg-mob-bulk-btn:active {
+               transform: scale(0.95);
+           }
+           .sg-mob-bulk-btn.is-active {
+               background: linear-gradient(135deg, #351313 0%, #6d2121 100%);
+           }
+           .sg-mob-loc-btn {
+               position: relative;
+               z-index: 6;
+               display: inline-flex;
+               width: 36px;
+               height: 36px;
+               padding: 0 !important;
+               border-radius: 50%;
+               align-items: center;
+               justify-content: center;
+               background: #ecfdf5;
+               border: 1px solid #a7f3d0;
+               color: #15803d;
+               box-shadow: 0 3px 10px rgba(21, 128, 61, 0.12);
+               cursor: pointer;
+               flex-shrink: 0;
+               -webkit-tap-highlight-color: transparent;
+               transition: transform 0.14s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+           }
+           .sg-mob-loc-btn:active {
+               transform: scale(0.93);
+           }
+           .sg-mob-loc-btn[aria-expanded="true"] {
+               background: #3bb77e;
+               border-color: #3bb77e;
+               color: #ffffff;
+           }
+           .sg-mob-loc-dot {
+               position: absolute;
+               top: 5px;
+               right: 5px;
+               width: 7px;
+               height: 7px;
+               border-radius: 50%;
+               background: #22c55e;
+               border: 1.5px solid #ffffff;
+           }
+           .sg-mob-loc-btn[aria-expanded="true"] .sg-mob-loc-dot {
+               background: #ffffff;
+               border-color: #3bb77e;
            }
        }
 
@@ -1673,6 +1700,51 @@
            align-items: center;
            gap: 18px;
            padding: 8px 0;
+       }
+
+       /* Desktop Opposite-End Bulk Order CTA */
+       .sg-desk-bulk-btn {
+           margin-left: auto;
+           align-items: center;
+           gap: 8px;
+           height: 40px;
+           padding: 0 14px 0 15px !important;
+           border-radius: 999px;
+           background: linear-gradient(135deg, #15803d 0%, #3bb77e 100%);
+           color: #ffffff !important;
+           font-size: 13px;
+           font-weight: 800;
+           letter-spacing: 0.01em;
+           text-decoration: none !important;
+           white-space: nowrap;
+           flex-shrink: 0;
+           box-shadow: 0 6px 16px rgba(21, 128, 61, 0.24);
+           transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+       }
+
+       .sg-desk-bulk-btn:hover {
+           transform: translateY(-1px);
+           box-shadow: 0 10px 22px rgba(21, 128, 61, 0.34);
+           filter: brightness(1.04);
+           color: #ffffff !important;
+       }
+
+       .sg-desk-bulk-btn.is-active {
+           background: linear-gradient(135deg, #351313 0%, #6d2121 100%);
+           box-shadow: 0 8px 20px rgba(53, 19, 19, 0.28);
+       }
+
+       .sg-desk-bulk-tag {
+           display: inline-flex;
+           align-items: center;
+           padding: 2px 7px;
+           border-radius: 999px;
+           background: rgba(255, 255, 255, 0.22);
+           border: 1px solid rgba(255, 255, 255, 0.32);
+           color: #ffffff;
+           font-size: 10.5px;
+           font-weight: 800;
+           line-height: 1.2;
        }
 
        /* Categories Trigger Button */
@@ -2222,8 +2294,7 @@
            }
        }
 
-       #searchProducts,
-       #searchProducts-mobile {
+       #searchProducts {
            position: absolute;
            top: calc(100% + 8px);
            left: 0;
@@ -2698,8 +2769,8 @@
                    </div>
                @else
                    <div class="sg-md-auth-row">
-                       <a href="{{ route('login') }}" class="sg-md-btn-login">Log In</a>
-                       <a href="{{ route('register') }}" class="sg-md-btn-register">Register Free</a>
+                       <a href="{{ route('login') }}" class="sg-md-btn-login" data-sg-auth-modal="login">Log In</a>
+                       <a href="{{ route('register') }}" class="sg-md-btn-register" data-sg-auth-modal="register">Register Free</a>
                    </div>
                @endauth
 
@@ -2722,6 +2793,11 @@
                            <li>
                                <a class="{{ request()->routeIs('shop.page') ? 'sg-md-active' : '' }}" href="{{ route('shop.page') }}">
                                    <span class="sg-md-nav-icon">🛍️</span> Shop All Items
+                               </a>
+                           </li>
+                           <li>
+                               <a class="{{ request()->routeIs('bulk.order.*') ? 'sg-md-active' : '' }}" href="{{ route('bulk.order.index') }}">
+                                   <span class="sg-md-nav-icon">📦</span> Bulk Order
                                </a>
                            </li>
                            <li class="menu-item-has-children">
@@ -2898,15 +2974,27 @@
        }
 
        .sg-md-close-btn.close-style {
-           background: rgba(255, 255, 255, 0.14) !important;
-           border: 1px solid rgba(255, 255, 255, 0.2) !important;
-           width: 32px !important;
-           height: 32px !important;
+           background: rgba(255, 255, 255, 0.2) !important;
+           border: 1.5px solid rgba(255, 255, 255, 0.38) !important;
+           width: 34px !important;
+           height: 34px !important;
            border-radius: 50% !important;
+           display: inline-flex !important;
+           align-items: center;
+           justify-content: center;
        }
 
-       .sg-md-close-btn.close-style i {
+       .sg-md-close-btn.close-style > i {
+           width: 14px !important;
+           height: 2px !important;
+           border-radius: 2px;
            background-color: #ffffff !important;
+       }
+
+       .sg-md-close-btn.close-style > i::before,
+       .sg-md-close-btn.close-style > i::after {
+           background-color: #ffffff !important;
+           border-radius: 2px;
        }
 
        .sg-md-content.mobile-header-content-area {

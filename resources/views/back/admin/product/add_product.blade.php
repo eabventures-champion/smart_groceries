@@ -140,9 +140,24 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="form-check">
-                                    <input class="form-check-input" name="special_deals" type="checkbox" value="1" id="flexCheckDefault">
-                                    <label class="form-check-label" for="flexCheckDefault">Special Deals</label>
+                                    <input class="form-check-input" name="special_deals" type="checkbox" value="1" id="flexCheckSpecialDeals">
+                                    <label class="form-check-label" for="flexCheckSpecialDeals">Special Deals</label>
                                 </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check">
+                                    <input class="form-check-input" name="is_bulk_eligible" type="checkbox" value="1" id="flexCheckBulkEligible">
+                                    <label class="form-check-label fw-bold text-success" for="flexCheckBulkEligible">Bulk Order Eligible</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label mb-1" style="font-size: 12px;">Default Bulk Unit</label>
+                                <select name="bulk_default_unit" class="form-select form-select-sm">
+                                    <option value="">Auto (Pack)</option>
+                                    @foreach(\App\Models\BulkRequest::UNITS as $bUnit)
+                                        <option value="{{ $bUnit }}">{{ $bUnit }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                             </div>
                             <hr>

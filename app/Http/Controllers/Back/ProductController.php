@@ -80,7 +80,9 @@ class ProductController extends Controller
             'hot_deals' => $request->hot_deals,
             'featured' => $request->featured,
             'special_offer' => $request->special_offer,
-            'special_deals' => $request->special_deals, 
+            'special_deals' => $request->special_deals,
+            'is_bulk_eligible' => $request->boolean('is_bulk_eligible'),
+            'bulk_default_unit' => $request->filled('bulk_default_unit') ? trim((string) $request->bulk_default_unit) : null, 
 
             'product_thumbnail' => $save_url,
             'vendor_id' => $request->vendor_id,
@@ -155,7 +157,9 @@ class ProductController extends Controller
        'hot_deals' => $request->hot_deals,
        'featured' => $request->featured,
        'special_offer' => $request->special_offer,
-       'special_deals' => $request->special_deals, 
+       'special_deals' => $request->special_deals,
+       'is_bulk_eligible' => $request->boolean('is_bulk_eligible'),
+       'bulk_default_unit' => $request->filled('bulk_default_unit') ? trim((string) $request->bulk_default_unit) : null, 
 
        'vendor_id' => $request->vendor_id,
        'status' => 1,

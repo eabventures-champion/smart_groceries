@@ -7,6 +7,7 @@ use App\Mail\AdminNewUserMail;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,7 +40,7 @@ class RegisteredUserController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $new_user = User::where('role','admin')->get();
 
@@ -146,6 +147,14 @@ class RegisteredUserController extends Controller
                     'admin_email' => $adminRecipient->email,
                 ]);
             }
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'show_activation' => true,
+                'message' => 'Account created! Please check your email to activate your account.',
+            ]);
         }
 
         return redirect()->route('register')->with('show_activation_modal', true);

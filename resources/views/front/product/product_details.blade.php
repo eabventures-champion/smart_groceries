@@ -288,7 +288,7 @@
                 <a href="{{ route('shop.page') }}" class="sg-pd-related-all">View All Shop &rarr;</a>
             </div>
 
-            <div class="row g-3">
+            <div class="row g-3 sg-rel-grid">
                 @foreach($relatedProduct as $rel)
                     @php
                         $relSell = (float) $rel->selling_price;
@@ -296,6 +296,7 @@
                         $relHasDisc = $relDisc > 0;
                         $relFinal = $relHasDisc ? ((100 - $relDisc) / 100) * $relSell : $relSell;
                         $relUrl = url('product/details/' . $rel->id . '/' . $rel->product_slug);
+                        $relCatName = optional($rel->category)->category_name;
                     @endphp
                     <div class="col-lg-3 col-md-4 col-6">
                         <div class="sg-rel-card">
@@ -303,11 +304,14 @@
                                 @if($relHasDisc)
                                     <span class="sg-rel-badge">-{{ round($relDisc) }}%</span>
                                 @endif
+                                @if($relCatName)
+                                    <span class="sg-rel-cat">{{ $relCatName }}</span>
+                                @endif
                                 <div class="sg-rel-actions">
-                                    <button type="button" class="sg-rel-icon-btn" title="Add to Wishlist" onclick="addToWishList('{{ $rel->id }}')">
+                                    <button type="button" class="sg-rel-icon-btn" title="Add to Wishlist" aria-label="Add to Wishlist" onclick="addToWishList('{{ $rel->id }}')">
                                         <i class="fi-rs-heart"></i>
                                     </button>
-                                    <button type="button" class="sg-rel-icon-btn" title="Quick View" data-bs-toggle="modal" data-bs-target="#quickViewModal" onclick="productView('{{ $rel->id }}')">
+                                    <button type="button" class="sg-rel-icon-btn" title="Quick View" aria-label="Quick View" data-bs-toggle="modal" data-bs-target="#quickViewModal" onclick="productView('{{ $rel->id }}')">
                                         <i class="fi-rs-eye"></i>
                                     </button>
                                 </div>
@@ -324,7 +328,7 @@
                                             <span class="sg-rel-old">Gh {{ number_format($relSell, 2) }}</span>
                                         @endif
                                     </div>
-                                    <a href="{{ $relUrl }}" class="sg-rel-add"><i class="fi-rs-shopping-cart"></i> Add</a>
+                                    <a href="{{ $relUrl }}" class="sg-rel-add"><i class="fi-rs-shopping-cart"></i><span>Add</span></a>
                                 </div>
                             </div>
                         </div>
@@ -332,6 +336,14 @@
                 @endforeach
             </div>
         </section>
+        @php
+            $qvRelPayloads = \App\Models\Product::quickViewPayloadsForIds($relatedProduct->pluck('id')->all());
+        @endphp
+        @if(!empty($qvRelPayloads))
+        <script>
+        (function(d){window.__sgQuickViewCache=window.__sgQuickViewCache||new Map();for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))window.__sgQuickViewCache.set(String(k),d[k]);}})(@json($qvRelPayloads));
+        </script>
+        @endif
     @endif
 </div>
 
@@ -903,30 +915,55 @@
         white-space: nowrap;
     }
 
+    .sg-rel-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+        margin: 0 !important;
+    }
+    .sg-rel-grid > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    @media (max-width: 991px) {
+        .sg-rel-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+    }
+    @media (max-width: 767px) {
+        .sg-rel-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 10px !important;
+        }
+    }
+
     .sg-rel-card {
         background: #ffffff;
-        border: 1px solid #eef2f6;
-        border-radius: 18px;
-        padding: 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 11px;
         height: 100%;
         display: flex;
         flex-direction: column;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
         transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     .sg-rel-card:hover {
         transform: translateY(-4px);
-        border-color: #bbf7d0;
-        box-shadow: 0 14px 30px -12px rgba(15, 23, 42, 0.14);
+        border-color: #86efac;
+        box-shadow: 0 16px 34px -12px rgba(15, 23, 42, 0.14);
     }
 
     .sg-rel-media {
         position: relative;
-        height: 165px;
-        border-radius: 14px;
+        height: 155px;
+        border-radius: 13px;
         background: #f8fafc;
         overflow: hidden;
-        margin-bottom: 11px;
+        margin-bottom: 10px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -938,18 +975,18 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 14px;
+        padding: 20px 14px 16px;
     }
 
     .sg-rel-img-link img {
         max-width: 100%;
         max-height: 100%;
         object-fit: contain;
-        transition: transform 0.25s ease;
+        transition: transform 0.28s ease;
     }
 
     .sg-rel-card:hover .sg-rel-img-link img {
-        transform: scale(1.06);
+        transform: scale(1.07);
     }
 
     .sg-rel-badge {
@@ -957,33 +994,36 @@
         top: 10px;
         left: 10px;
         z-index: 2;
-        padding: 3px 8px;
+        padding: 4px 9px;
         border-radius: 999px;
         background: #ef4444;
         color: #ffffff;
         font-size: 11px;
         font-weight: 800;
+        line-height: 1;
+        box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
     }
 
     .sg-rel-actions {
         position: absolute;
-        top: 10px;
-        right: 10px;
+        top: auto;
+        bottom: 8px;
+        left: 8px;
+        right: 8px;
         z-index: 2;
         display: flex;
-        flex-direction: column;
-        gap: 6px;
-        opacity: 0;
-        transition: opacity 0.18s ease;
-    }
-
-    .sg-rel-card:hover .sg-rel-actions {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0;
         opacity: 1;
+        transform: none;
+        pointer-events: none;
     }
 
     .sg-rel-icon-btn {
-        width: 30px !important;
-        height: 30px !important;
+        width: 32px !important;
+        height: 32px !important;
         padding: 0 !important;
         border-radius: 50% !important;
         border: 1px solid #e2e8f0 !important;
@@ -992,8 +1032,11 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 12px;
+        font-size: 13px;
         cursor: pointer;
+        pointer-events: auto;
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+        transition: all 0.15s ease;
     }
 
     .sg-rel-icon-btn:hover {
@@ -1008,11 +1051,34 @@
         flex: 1;
     }
 
+    .sg-rel-cat {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 2;
+        max-width: calc(100% - 68px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #334155;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(4px);
+        border: 1px solid #e2e8f0;
+        padding: 3px 8px;
+        border-radius: 999px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        pointer-events: none;
+    }
+
     .sg-rel-title {
-        font-size: 14px !important;
+        font-size: 14.5px !important;
         font-weight: 700 !important;
-        margin: 0 0 10px 0 !important;
         line-height: 1.35 !important;
+        text-align: center;
+        margin: 0 0 12px 0 !important;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
@@ -1024,51 +1090,72 @@
         text-decoration: none;
     }
 
+    .sg-rel-title a:hover {
+        color: #3bb77e !important;
+    }
+
     .sg-rel-footer {
         margin-top: auto;
         display: flex;
-        align-items: flex-end;
+        align-items: center;
+        flex-wrap: nowrap;
         justify-content: space-between;
         gap: 8px;
         padding-top: 8px;
-        border-top: 1px dashed #eef2f6;
+        border-top: 1px dashed #e2e8f0;
     }
 
     .sg-rel-prices {
         display: flex;
         flex-direction: column;
-        line-height: 1.2;
+        justify-content: center;
+        min-width: 0;
+        line-height: 1.15;
     }
 
     .sg-rel-price {
-        font-size: 15px;
+        font-size: 15.5px;
         font-weight: 800;
         color: #3bb77e;
+        line-height: 1.15;
+        white-space: nowrap;
     }
 
     .sg-rel-old {
-        font-size: 11px;
+        font-size: 11.5px;
+        font-weight: 600;
         color: #94a3b8;
         text-decoration: line-through;
+        white-space: nowrap;
     }
 
     .sg-rel-add {
         display: inline-flex !important;
         align-items: center;
         gap: 5px;
-        padding: 6px 12px;
-        border-radius: 9px;
+        padding: 7px 13px;
+        border-radius: 10px;
         background: #ecfdf5;
         color: #15803d !important;
-        font-size: 12px;
+        font-size: 12.5px;
         font-weight: 700;
+        line-height: 1;
+        flex-shrink: 0;
+        white-space: nowrap;
         text-decoration: none !important;
         transition: all 0.16s ease;
+    }
+
+    .sg-rel-add i {
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
     }
 
     .sg-rel-add:hover {
         background: #3bb77e;
         color: #ffffff !important;
+        transform: translateY(-1px);
     }
 
     /* Prevent stacked gallery slides flashing before Slick initializes */
@@ -1283,27 +1370,42 @@
             border-radius: 14px;
         }
         .sg-rel-media {
-            height: 120px;
+            height: 125px;
             border-radius: 11px;
             margin-bottom: 8px;
         }
         .sg-rel-img-link {
-            padding: 8px;
+            padding: 14px;
+        }
+        .sg-rel-cat {
+            display: none !important;
         }
         .sg-rel-title {
             font-size: 13px !important;
-            margin-bottom: 6px !important;
+            margin-bottom: 8px !important;
+            text-align: center;
+        }
+        .sg-rel-footer {
+            gap: 4px;
+            padding-top: 7px;
         }
         .sg-rel-price {
-            font-size: 13.5px;
+            font-size: 13px;
+        }
+        .sg-rel-old {
+            font-size: 10.5px;
+            line-height: 1.1;
         }
         .sg-rel-add {
-            padding: 5px 9px;
+            padding: 6px 8px;
             font-size: 11.5px;
+            gap: 4px;
+            border-radius: 8px;
+            line-height: 1;
         }
         .sg-rel-actions {
-            opacity: 1;
-            top: 6px;
+            bottom: 6px;
+            left: 6px;
             right: 6px;
         }
         .sg-rel-icon-btn {
@@ -1318,6 +1420,10 @@
             pointer-events: none !important;
             visibility: hidden !important;
         }
+    }
+    @media (max-width: 360px) {
+        .sg-rel-price { font-size: 12px; }
+        .sg-rel-add { padding: 5px 7px; font-size: 11px; }
     }
 </style>
 @endsection

@@ -4,6 +4,9 @@ $userId = Auth::id();
 $user = Auth::user();
 $ordersCount = \App\Models\Order::where('user_id', $userId)->count();
 $returnOrdersCount = \App\Models\Order::where('user_id', $userId)->where('return_order', '>', 0)->count();
+$bulkOrdersCount = \App\Models\BulkRequest::where(function ($q) use ($userId, $user) {
+    $q->where('user_id', $userId)->orWhere('customer_email', $user->email);
+})->count();
 @endphp
 
 {{-- Mobile Horizontal Dashboard Navigation --}}
@@ -18,6 +21,13 @@ $returnOrdersCount = \App\Models\Order::where('user_id', $userId)->where('return
          <span>Orders</span>
          @if($ordersCount > 0)
             <span class="sg-mob-dash-badge">{{ $ordersCount }}</span>
+         @endif
+      </a>
+      <a class="sg-mob-dash-pill {{ ($route == 'user.bulk.orders') ? 'is-active' : '' }}" href="{{ route('user.bulk.orders') }}" data-sg-dash-tab="1">
+         <i class="fi fi-rs-box-alt"></i>
+         <span>Bulk Orders</span>
+         @if($bulkOrdersCount > 0)
+            <span class="sg-mob-dash-badge">{{ $bulkOrdersCount }}</span>
          @endif
       </a>
       <a class="sg-mob-dash-pill {{ ($route == 'user.bookings') ? 'is-active' : '' }}" href="{{ route('user.bookings') }}" data-sg-dash-tab="1">
@@ -88,6 +98,13 @@ $returnOrdersCount = \App\Models\Order::where('user_id', $userId)->where('return
             <span class="sidebar-nav-icon"><i class="fi fi-rs-order-history"></i></span>
             <span class="sidebar-nav-text">Orders</span>
             <span class="sidebar-badge bg-success-subtle text-success">{{ $ordersCount }}</span>
+         </a>
+         <a class="sidebar-nav-item {{ ($route == 'user.bulk.orders') ? 'active' : '' }}" href="{{ route('user.bulk.orders') }}" data-sg-dash-tab="1">
+            <span class="sidebar-nav-icon"><i class="fi fi-rs-box-alt"></i></span>
+            <span class="sidebar-nav-text">Bulk Orders</span>
+            @if($bulkOrdersCount > 0)
+               <span class="sidebar-badge bg-success-subtle text-success">{{ $bulkOrdersCount }}</span>
+            @endif
          </a>
          <a class="sidebar-nav-item {{ ($route == 'user.bookings') ? 'active' : '' }}" href="{{ route('user.bookings') }}" data-sg-dash-tab="1">
             <span class="sidebar-nav-icon"><i class="fi fi-rs-calendar"></i></span>

@@ -133,9 +133,24 @@
                                  </div>
                                  <div class="col-md-6">
                                     <div class="form-check">
-                                       <input class="form-check-input" name="special_deals" type="checkbox" value="1" id="flexCheckDefault" {{ $products->special_deals == 1 ? 'checked' : '' }}>
-                                       <label class="form-check-label" for="flexCheckDefault">Special Deals</label>
+                                       <input class="form-check-input" name="special_deals" type="checkbox" value="1" id="flexCheckSpecialDealsEdit" {{ $products->special_deals == 1 ? 'checked' : '' }}>
+                                       <label class="form-check-label" for="flexCheckSpecialDealsEdit">Special Deals</label>
                                     </div>
+                                 </div>
+                                 <div class="col-md-6">
+                                    <div class="form-check">
+                                       <input class="form-check-input" name="is_bulk_eligible" type="checkbox" value="1" id="flexCheckBulkEligibleEdit" {{ $products->is_bulk_eligible ? 'checked' : '' }}>
+                                       <label class="form-check-label fw-bold text-success" for="flexCheckBulkEligibleEdit">Bulk Order Eligible</label>
+                                    </div>
+                                 </div>
+                                 <div class="col-md-6">
+                                    <label class="form-label mb-1" style="font-size: 12px;">Default Bulk Unit</label>
+                                    <select name="bulk_default_unit" class="form-select form-select-sm">
+                                       <option value="">Auto (Pack)</option>
+                                       @foreach(\App\Models\BulkRequest::UNITS as $bUnit)
+                                          <option value="{{ $bUnit }}" {{ $products->bulk_default_unit === $bUnit ? 'selected' : '' }}>{{ $bUnit }}</option>
+                                       @endforeach
+                                    </select>
                                  </div>
                               </div>
                               <!-- // end row  -->

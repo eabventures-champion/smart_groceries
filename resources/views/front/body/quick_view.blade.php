@@ -63,7 +63,7 @@
    .sg-qv-media { grid-area: media; }
    .sg-qv-meta { grid-area: meta; }
    .sg-qv-header { grid-area: header; padding-right: 28px; }
-   .sg-qv-controls { grid-area: controls; display: flex; flex-direction: column; }
+   .sg-qv-controls { grid-area: controls; display: flex; flex-direction: column; align-self: stretch; height: 100%; }
 
    /* Left Image Stage */
    .sg-qv-stage {
@@ -104,20 +104,28 @@
       transform: scale(1.04);
    }
 
-   /* Meta Strip */
+   /* Meta Strip (Single Unified Segmented Card) */
    .sg-qv-meta-strip {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      gap: 0;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 13px;
+      overflow: hidden;
    }
 
    .sg-qv-meta-box {
-      background: #f8fafc;
-      border: 1px solid #eef2f6;
-      border-radius: 11px;
-      padding: 8px 8px;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 10px 8px;
       text-align: center;
       min-width: 0;
+   }
+
+   .sg-qv-meta-box + .sg-qv-meta-box {
+      border-left: 1px solid #e2e8f0;
    }
 
    .sg-qv-meta-label {
@@ -241,13 +249,13 @@
 
    /* Selectors */
    .sg-qv-selectors {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      display: flex;
       gap: 10px;
       margin-bottom: 16px;
    }
 
    .sg-qv-select-slot {
+      flex: 1 1 0;
       position: relative;
       min-width: 0;
    }
@@ -403,6 +411,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      margin-top: auto;
    }
 
    .sg-qv-qty.detail-qty {
@@ -513,8 +522,13 @@
       Fits comfortably in 375x667 without cutting off CTA!
       ===================================================== */
    @media (max-width: 767px) {
-      #quickViewModal .modal-dialog {
+      #quickViewModal.custom-modal {
+         padding: 0 !important;
+      }
+
+      #quickViewModal.custom-modal .modal-dialog {
          margin: 0 !important;
+         padding: 0 !important;
          width: 100% !important;
          max-width: 100% !important;
          min-height: 100% !important;
@@ -522,11 +536,15 @@
          align-items: flex-end !important;
       }
 
-      #quickViewModal .sg-qv-content {
+      #quickViewModal.custom-modal .modal-content.sg-qv-content {
          width: 100% !important;
-         border-radius: 22px 22px 0 0 !important;
+         max-width: 100% !important;
+         margin: 0 !important;
+         border-radius: 24px 24px 0 0 !important;
+         border-left: none !important;
+         border-right: none !important;
          border-bottom: none !important;
-         max-height: 90vh;
+         max-height: 88vh;
          overflow-y: auto !important;
          -webkit-overflow-scrolling: touch;
       }
@@ -537,48 +555,87 @@
 
       .sg-qv-drag-handle {
          display: block;
-         width: 40px;
+         width: 38px;
          height: 4px;
          border-radius: 999px;
          background: #cbd5e1;
-         margin: 10px auto 2px;
+         margin: 10px auto 4px;
       }
 
       .sg-qv-close {
          top: 12px;
-         right: 12px;
-         width: 30px;
-         height: 30px;
+         right: 14px;
+         width: 32px;
+         height: 32px;
       }
 
       .sg-qv-body {
-         padding: 12px 16px 18px !important;
+         padding: 8px 16px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
       }
 
-      /* Compact horizontal top band: 92px image left + title/price right */
+      /* Balanced product hero band: 96px image left + clean hierarchy right */
       .sg-qv-grid {
-         grid-template-columns: 92px minmax(0, 1fr);
+         grid-template-columns: 96px minmax(0, 1fr);
          grid-template-areas:
             "media    header"
             "meta     meta"
             "controls controls";
-         gap: 12px 12px;
+         gap: 14px 14px;
+         align-items: center;
       }
 
       .sg-qv-stage {
-         height: 92px;
-         width: 92px;
-         padding: 8px;
-         border-radius: 14px;
+         height: 96px;
+         width: 96px;
+         padding: 10px;
+         border-radius: 16px;
+         border: 1px solid #e2e8f0;
       }
 
       .sg-qv-header {
-         padding-right: 26px;
+         display: flex;
+         flex-direction: column;
+         padding-right: 36px;
+      }
+
+      .sg-qv-title-row {
+         order: 1;
+         gap: 6px;
+         margin-bottom: 4px;
+      }
+
+      .sg-qv-title {
+         font-size: 18px !important;
+         line-height: 1.25 !important;
+      }
+
+      .sg-qv-price-banner {
+         order: 2;
+         padding: 0;
+         background: transparent;
+         border: none;
+         border-radius: 0;
+         gap: 8px;
+         margin-bottom: 6px;
+      }
+
+      .sg-qv-current-price {
+         font-size: 21px !important;
+      }
+
+      .sg-qv-old-price {
+         font-size: 13px !important;
       }
 
       .sg-qv-status-row {
+         order: 3;
          gap: 6px;
-         margin-bottom: 4px;
+         margin-bottom: 0;
+      }
+
+      #call_us {
+         order: 4;
+         margin-top: 4px !important;
       }
 
       .sg-qv-badge {
@@ -590,64 +647,64 @@
          font-size: 10.5px;
       }
 
-      .sg-qv-title-row {
-         gap: 6px;
+      /* Sleek segmented spec bar */
+      .sg-qv-meta {
          margin-bottom: 6px;
       }
 
-      .sg-qv-title {
-         font-size: 17px !important;
-      }
-
-      .sg-qv-price-banner {
-         padding: 6px 10px;
-         border-radius: 10px;
-         gap: 6px;
-      }
-
-      .sg-qv-current-price {
-         font-size: 19px !important;
-      }
-
-      .sg-qv-old-price {
-         font-size: 12.5px !important;
-      }
-
-      /* Compact 1-row meta strip */
       .sg-qv-meta-strip {
-         gap: 6px;
+         display: grid;
+         grid-template-columns: repeat(3, minmax(0, 1fr));
+         gap: 0;
+         background: #f8fafc;
+         border: 1px solid #e2e8f0;
+         border-radius: 12px;
+         overflow: hidden;
       }
 
       .sg-qv-meta-box {
-         padding: 6px 6px;
-         border-radius: 9px;
+         background: transparent;
+         border: none;
+         border-radius: 0;
+         padding: 8px 6px;
+      }
+
+      .sg-qv-meta-box + .sg-qv-meta-box {
+         border-left: 1px solid #e2e8f0;
       }
 
       .sg-qv-meta-label {
-         font-size: 9px;
+         font-size: 9.5px;
+         margin-bottom: 2px;
       }
 
       .sg-qv-meta-val {
-         font-size: 11px;
+         font-size: 12px;
       }
 
-      /* Keep selectors side-by-side 2 columns on mobile! */
+      /* Touch-friendly selectors */
+      .sg-qv-controls {
+         height: auto;
+      }
+
       .sg-qv-selectors {
-         grid-template-columns: repeat(2, minmax(0, 1fr));
-         gap: 8px;
-         margin-bottom: 12px;
+         display: flex;
+         gap: 10px;
+         margin-bottom: 14px;
       }
 
       .sg-qv-field-label {
-         font-size: 10px;
-         margin-bottom: 4px;
+         font-size: 10.5px;
+         margin-bottom: 5px;
       }
 
       .sg-csel-trigger {
-         height: 38px;
-         padding: 0 10px;
-         font-size: 12.5px !important;
-         border-radius: 10px !important;
+         height: 42px;
+         padding: 0 12px;
+         font-size: 13px !important;
+         border-radius: 11px !important;
+         border-color: #cbd5e1 !important;
+         background: #ffffff !important;
       }
 
       .sg-csel-menu {
@@ -657,23 +714,26 @@
       }
 
       .sg-qv-actions {
-         gap: 8px;
+         gap: 10px;
+         margin-top: 0;
       }
 
       .sg-qv-qty.detail-qty {
-         width: 104px !important;
-         max-width: 104px !important;
-         height: 42px !important;
+         width: 112px !important;
+         max-width: 112px !important;
+         height: 46px !important;
+         border-color: #bbf7d0 !important;
       }
 
       .sg-qv-add-btn {
-         height: 42px !important;
-         font-size: 14px !important;
+         height: 46px !important;
+         font-size: 14.5px !important;
       }
 
       .sg-qv-footer-row {
-         margin-top: 10px;
-         padding-top: 8px;
+         margin-top: 14px;
+         padding-top: 12px;
+         border-top: 1px solid #f1f5f9;
       }
 
       .sg-qv-delivery-chip {
@@ -736,7 +796,7 @@
 
                   <div class="sg-qv-price-banner">
                      <span class="current-price sg-qv-current-price">Gh&nbsp;<span id="pprice"></span></span>
-                     <span class="old-price sg-qv-old-price"><span id="hide_curreny">Gh</span>&nbsp;<span id="oldprice"></span></span>
+                     <span class="old-price sg-qv-old-price" id="qvOldPriceWrap" style="display: none;"><span id="hide_curreny">Gh</span> <span id="oldprice"></span></span>
                   </div>
                </div>
 

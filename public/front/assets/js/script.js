@@ -162,4 +162,5 @@ const site_url = window.location.origin + "/";
 
 	bindLiveSearch("#search", "#searchProducts");
 	bindLiveSearch("#search-mobile", "#searchProducts-mobile");
+	bindLiveSearch("#search-floating-desktop", "#searchProducts-floating-desktop");
 })(jQuery);

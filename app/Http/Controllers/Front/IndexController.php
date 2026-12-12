@@ -184,38 +184,7 @@ class IndexController extends Controller
     }
 
     public function product_view_ajax($id){
-        $cacheKey = 'quick_view_v' . Product::searchCacheVersion() . '_' . (int) $id;
-
-        $payload = \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($id) {
-            $product = Product::select('id', 'product_name', 'product_slug', 'product_code', 'product_thumbnail', 'product_color', 'selling_price', 'discount_price', 'category_id', 'brand_id', 'vendor_id')
-                ->with([
-                    'category:id,category_name',
-                    'brand:id,brand_name',
-                    'attributes' => function($query){
-                        $query->select('id', 'product_id', 'size', 'price', 'stock', 'status', 'sort_order')
-                            ->where('stock', '>', 0)
-                            ->where('status', 1);
-                    }
-                ])
-                ->findOrFail($id);
-
-            $total_stock = ProductAttribute::where('product_id', $id)->sum('stock');
-
-            $amount = (100 - (float) ($product->discount_price ?? 0)) / 100;
-            $new_price = $amount * (float) $product->selling_price;
-
-            $product_color = explode(',', (string) $product->product_color);
-
-            return [
-                'new_price' => $new_price,
-                'total_stock' => $total_stock,
-                'product' => $product,
-                'color' => $product_color,
-                'product_attribute' => $product->attributes,
-            ];
-        });
-
-        return response()->json($payload);
+        return response()->json(Product::quickViewPayloadForId((int) $id));
     }
 
     public function product_search(Request $request){
@@ -226,6 +195,8 @@ class IndexController extends Controller
             return redirect()->back();
         }
 
+        Product::recordSearchTerm($item);
+
         $categories = \Illuminate\Support\Facades\Cache::remember('search_sidebar_categories', 3600, function () {
             return Category::select('id', 'category_name', 'category_slug', 'category_photo')
                 ->withCount(['products' => function ($query) {
@@ -235,7 +206,15 @@ class IndexController extends Controller
                 ->get();
         });
 
-        $products = Product::searchItemsPaginated($item, 20);
+        $allowedSorts = ['relevance', 'latest', 'price_asc', 'price_desc', 'discount'];
+        $sort = (string) $request->input('sort', 'relevance');
+        if (!in_array($sort, $allowedSorts, true)) {
+            $sort = 'relevance';
+        }
+        $selectedCategory = trim((string) $request->input('category', ''));
+
+        $products = Product::searchItemsPaginated($item, 20, $sort, $selectedCategory !== '' ? $selectedCategory : null);
+        $matchingCategoryCounts = Product::searchMatchingCategoryCounts($item);
 
         $newProduct = \Illuminate\Support\Facades\Cache::remember('search_sidebar_new_products', 3600, function () {
             return Product::where('status', 1)
@@ -245,7 +224,15 @@ class IndexController extends Controller
                 ->get();
         });
 
-        return view('front.product.search', compact('products', 'item', 'categories', 'newProduct'));
+        return view('front.product.search', compact(
+            'products',
+            'item',
+            'categories',
+            'newProduct',
+            'sort',
+            'selectedCategory',
+            'matchingCategoryCounts'
+        ));
     }
 
     public function search_product(Request $request){

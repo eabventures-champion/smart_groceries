@@ -80,6 +80,9 @@
                                 @if($hasDiscount)
                                     <span class="sg-mf-badge">-{{ round($discountPct) }}%</span>
                                 @endif
+                                @if($catName)
+                                    <span class="sg-mf-cat">{{ $catName }}</span>
+                                @endif
                                 <div class="sg-mf-quick">
                                     <button type="button" class="sg-mf-mini-icon" title="Wishlist" onclick="addToWishList('{{ $product->id }}')">
                                         <i class="fi-rs-heart"></i>
@@ -93,9 +96,6 @@
                                 </a>
                             </div>
                             <div class="sg-mf-body">
-                                @if($catName)
-                                    <span class="sg-mf-cat">{{ $catName }}</span>
-                                @endif
                                 <h4 class="sg-mf-card-title">
                                     <a href="{{ $productUrl }}">{{ $product->product_name }}</a>
                                 </h4>
@@ -164,7 +164,7 @@
             align-items: center;
             gap: 14px;
             background: #ffffff;
-            border: 1px solid #eef2f6;
+            border: 1px solid #cbd5e1;
             border-radius: 18px;
             padding: 12px;
             box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
@@ -274,12 +274,12 @@
             flex: 0 0 164px;
             scroll-snap-align: start;
             background: #ffffff;
-            border: 1px solid #eef2f6;
+            border: 1px solid #cbd5e1;
             border-radius: 16px;
             padding: 9px;
             display: flex;
             flex-direction: column;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
         }
 
         .sg-mf-media {
@@ -297,7 +297,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 10px;
+            padding: 12px;
         }
 
         .sg-mf-img-link img {
@@ -345,7 +345,16 @@
             align-items: center;
             justify-content: center;
             font-size: 11px;
+            cursor: pointer;
             pointer-events: auto;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+            transition: all 0.15s ease;
+        }
+
+        .sg-mf-mini-icon:hover {
+            background: #3bb77e !important;
+            border-color: #3bb77e !important;
+            color: #ffffff !important;
         }
 
         .sg-mf-cat {
@@ -360,6 +369,29 @@
             margin-bottom: 5px;
         }
 
+        .sg-mf-media .sg-mf-cat {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 2;
+            max-width: calc(100% - 68px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 10.5px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #334155;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(4px);
+            border: 1px solid #e2e8f0;
+            padding: 3px 8px;
+            border-radius: 999px;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+            margin-bottom: 0;
+            pointer-events: none;
+        }
+
         .sg-mf-body {
             display: flex;
             flex-direction: column;
@@ -369,6 +401,7 @@
         .sg-mf-card-title {
             font-size: 13px !important;
             font-weight: 700 !important;
+            text-align: center;
             margin: 0 0 8px 0 !important;
             line-height: 1.3 !important;
             display: -webkit-box;
@@ -385,23 +418,27 @@
         .sg-mf-footer {
             margin-top: auto;
             display: flex;
-            align-items: flex-end;
+            align-items: center;
+            flex-wrap: nowrap;
             justify-content: space-between;
-            gap: 6px;
+            gap: 4px;
             padding-top: 6px;
-            border-top: 1px dashed #eef2f6;
+            border-top: 1px dashed #e2e8f0;
         }
 
         .sg-mf-prices {
             display: flex;
             flex-direction: column;
-            line-height: 1.2;
+            justify-content: center;
+            min-width: 0;
+            line-height: 1.15;
         }
 
         .sg-mf-price {
             font-size: 14px;
             font-weight: 800;
             color: #3bb77e;
+            line-height: 1.15;
             white-space: nowrap;
         }
 
@@ -416,14 +453,46 @@
             display: inline-flex !important;
             align-items: center;
             gap: 4px;
-            padding: 5px 9px;
+            padding: 6px 8px;
             border-radius: 8px;
             background: #ecfdf5;
             color: #15803d !important;
             font-size: 11.5px;
             font-weight: 700;
+            line-height: 1;
+            flex-shrink: 0;
             text-decoration: none !important;
             white-space: nowrap;
         }
+
+        .sg-mf-add-sm i {
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        @media (max-width: 767px) {
+            .sg-mf-cat {
+                display: none !important;
+            }
+            .sg-mf-card-title {
+                text-align: center;
+            }
+            .sg-mf-price {
+                font-size: 13px;
+            }
+            .sg-mf-old-price {
+                font-size: 10.5px;
+                line-height: 1.1;
+            }
+        }
     </style>
+    @php
+        $qvFeaturedPayloads = \App\Models\Product::quickViewPayloadsForIds($featured->pluck('id')->all());
+    @endphp
+    @if(!empty($qvFeaturedPayloads))
+    <script>
+    (function(d){window.__sgQuickViewCache=window.__sgQuickViewCache||new Map();for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))window.__sgQuickViewCache.set(String(k),d[k]);}})(@json($qvFeaturedPayloads));
+    </script>
+    @endif
 @endif

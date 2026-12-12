@@ -112,6 +112,22 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
         Route::get('payment/callback', [App\Http\Controllers\Front\StripeController::class, 'handleGatewayCallback'])->name('payment.callback');
         Route::post('payment/webhook', [App\Http\Controllers\Front\StripeController::class, 'handlePaystackWebhook'])->name('payment.webhook');
 
+    // SG Bulk Purchase (Public Hub, Guest Request & Quote Tracking + Auth Checkout Gate)
+    Route::controller(\App\Http\Controllers\Front\BulkOrderController::class)->group(function () {
+        Route::get('bulk-order', 'index')->name('bulk.order.index');
+        Route::post('bulk-order/request', 'store')->middleware('throttle:15,1')->name('bulk.order.store');
+        Route::get('bulk-order/track', 'trackForm')->name('bulk.order.track');
+        Route::post('bulk-order/track', 'trackLookup')->middleware('throttle:20,1')->name('bulk.order.track.lookup');
+        Route::get('bulk-order/quote/{quote_no}', 'showQuote')->name('bulk.order.quote.show');
+        Route::post('bulk-order/quote/{quote_no}/request-changes', 'requestChanges')->middleware('throttle:15,1')->name('bulk.order.quote.changes');
+        Route::get('bulk-order/payment/callback', 'handlePaymentCallback')->name('bulk.order.payment.callback');
+
+        Route::middleware(['auth'])->group(function () {
+            Route::post('bulk-order/quote/{quote_no}/accept', 'acceptQuote')->name('bulk.order.quote.accept');
+            Route::post('bulk-order/quote/{quote_no}/confirm-delivery', 'confirmDelivery')->name('bulk.order.quote.confirm_delivery');
+        });
+    });
+
     // User All Route
     Route::middleware(['auth','role:user'])->group(function() {
 
@@ -175,6 +191,8 @@ Route::namespace('App\Http\Controllers\Front')->group(function(){
             Route::get('user/complaints', 'user_complaints')->name('user.complaints');
             Route::post('user/complaint/store', 'store_complaint')->name('user.complaint.store');
         });
+
+        Route::get('user/bulk-orders', [\App\Http\Controllers\Front\BulkOrderController::class, 'userBulkOrders'])->name('user.bulk.orders');
 
     }); // end group middleware
 
@@ -541,6 +559,17 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::get('complaints', 'admin_complaints')->name('admin.complaints');
             Route::post('complaints/respond', 'respond_complaint')->name('admin.complaints.respond');
             Route::get('complaints/delete/{id}', 'delete_complaint')->name('admin.complaints.delete');
+        });
+
+        Route::controller(\App\Http\Controllers\Back\BulkOrderController::class)->group(function(){
+            Route::get('bulk-orders', 'index')->name('admin.bulk.orders.index');
+            Route::get('bulk-orders/sent-quotations', 'sentQuotations')->name('admin.bulk.sent.quotations');
+            Route::get('bulk-orders/eligible-products', 'eligibleProducts')->name('admin.bulk.eligible.products');
+            Route::post('bulk-orders/eligible-products/toggle/{id}', 'toggleEligible')->name('admin.bulk.eligible.toggle');
+            Route::get('bulk-orders/{id}', 'show')->name('admin.bulk.orders.show');
+            Route::post('bulk-orders/{id}/quote', 'saveQuote')->name('admin.bulk.orders.quote.save');
+            Route::post('bulk-orders/{id}/status', 'updateStatus')->name('admin.bulk.orders.status');
+            Route::post('bulk-orders/{id}/delete', 'destroy')->name('admin.bulk.orders.delete');
         });
 
     });

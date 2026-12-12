@@ -171,6 +171,33 @@
          </ul>
       </li>
       {{-- @endif --}}
+      @php
+         $bulkNewCount = \App\Models\BulkRequest::whereIn('status', ['request_submitted', 'under_review'])->count();
+      @endphp
+      <li>
+         <a href="javascript:;" class="has-arrow">
+            <div class="parent-icon"><i class='bx bx-package'></i>
+            </div>
+            <div class="menu-title d-flex justify-content-between align-items-center" style="width: 100%;">
+               <span>Bulk Orders</span>
+               @if($bulkNewCount > 0)
+                  <span class="badge bg-success text-white" style="font-size: 9px; padding: 2px 6px; border-radius: 10px; margin-right: 12px;">{{ $bulkNewCount }}</span>
+               @endif
+            </div>
+         </a>
+         <ul>
+            <li>
+               <a href="{{ route('admin.bulk.orders.index') }}"><i class="bx bx-right-arrow-alt"></i>All Bulk Requests</a>
+            </li>
+            <li>
+               <a href="{{ route('admin.bulk.sent.quotations') }}"><i class="bx bx-right-arrow-alt"></i>Sent Quotations</a>
+            </li>
+            <li>
+               <a href="{{ route('admin.bulk.eligible.products') }}"><i class="bx bx-right-arrow-alt"></i>Bulk Eligible Products</a>
+            </li>
+         </ul>
+      </li>
+
       {{-- @if(Auth::user()->can('report_manage.menu')) --}}
       <li>
          <a href="javascript:;" class="has-arrow">

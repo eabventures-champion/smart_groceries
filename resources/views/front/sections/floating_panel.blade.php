@@ -647,8 +647,8 @@
     /* Spacing & arrangement for complaint button and scrollUp on mobile screens */
     @media (max-width: 991.98px) {
         #scrollUp {
-            bottom: 22px !important;
-            right: 31px !important;
+            bottom: calc(218px + env(safe-area-inset-bottom, 0px)) !important;
+            right: 20px !important;
         }
         #complaint-floating-btn {
             bottom: 120px !important;
@@ -822,6 +822,19 @@
         }
         #sg-mob-radial-fab:active {
             transform: scale(0.93) !important;
+        }
+        @media (max-width: 991.98px) {
+            .sg-mob-radial-items,
+            #sg-mob-radial-fab {
+                bottom: calc(156px + env(safe-area-inset-bottom, 0px)) !important;
+                right: 14px !important;
+                width: 52px !important;
+                height: 52px !important;
+            }
+            #sg-mob-fab-teaser {
+                bottom: calc(162px + env(safe-area-inset-bottom, 0px)) !important;
+                right: 74px !important;
+            }
         }
         #sg-mobile-radial-root.is-open #sg-mob-radial-fab {
             background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;

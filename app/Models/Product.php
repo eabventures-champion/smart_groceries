@@ -13,6 +13,8 @@ class Product extends Model
     protected $casts = [
         'selling_price' => 'float',
         'discount_price' => 'float',
+        'is_bulk_eligible' => 'boolean',
+        'bulk_units' => 'array',
     ];
 
     public function getSellingPriceAttribute($value)
@@ -207,7 +209,7 @@ class Product extends Model
         );
     }
 
-    public static function buildSearchQuery(string $rawTerm, bool $forceFallback = false)
+    public static function buildSearchQuery(string $rawTerm, bool $forceFallback = false, bool $applyOrder = true)
     {
         $term = trim(preg_replace('/\s+/', ' ', $rawTerm));
         $query = static::query()->where('status', 1)->select(static::searchSelectColumns());
@@ -241,7 +243,7 @@ class Product extends Model
             });
         }
 
-        return static::applyRelevanceOrder($query, $term);
+        return $applyOrder ? static::applyRelevanceOrder($query, $term) : $query;
     }
 
     public static function searchItems(string $rawTerm, int $limit = 6)
@@ -268,24 +270,374 @@ class Product extends Model
         return $results;
     }
 
-    public static function searchItemsPaginated(string $rawTerm, int $perPage = 20)
+    public static function searchItemsPaginated(string $rawTerm, int $perPage = 20, ?string $sort = 'relevance', ?string $categorySlug = null)
     {
+        $useRelevanceOrder = in_array($sort, [null, '', 'relevance'], true);
+        $categoryId = !empty($categorySlug)
+            ? Category::where('category_slug', $categorySlug)->value('id')
+            : null;
+
+        $appends = array_filter([
+            'search' => $rawTerm,
+            'sort' => !$useRelevanceOrder ? $sort : null,
+            'category' => $categorySlug ?: null,
+        ], fn ($value) => $value !== null && $value !== '');
+
+        $runQuery = function (bool $forceFallback) use ($rawTerm, $perPage, $useRelevanceOrder, $sort, $categorySlug, $categoryId, $appends) {
+            $query = static::buildSearchQuery($rawTerm, $forceFallback, $useRelevanceOrder)
+                ->with('category:id,category_name,category_slug');
+
+            if (!empty($categorySlug)) {
+                if ($categoryId) {
+                    $query->where('category_id', $categoryId);
+                } else {
+                    $query->whereRaw('1 = 0');
+                }
+            }
+
+            if (!$useRelevanceOrder) {
+                $query->applyCatalogSort($sort);
+            }
+
+            return $query->paginate($perPage)->appends($appends);
+        };
+
         try {
-            $results = static::buildSearchQuery($rawTerm, false)->paginate($perPage)->withQueryString();
+            $results = $runQuery(false);
         } catch (\Illuminate\Database\QueryException $e) {
-            return static::buildSearchQuery($rawTerm, true)->paginate($perPage)->withQueryString();
+            return $runQuery(true);
         }
 
-        if ($results->total() === 0 && trim($rawTerm) !== '') {
-            $results = static::buildSearchQuery($rawTerm, true)->paginate($perPage)->withQueryString();
+        if ($results->total() === 0 && trim($rawTerm) !== '' && empty($categorySlug)) {
+            $results = $runQuery(true);
+        } elseif ($results->total() === 0 && trim($rawTerm) !== '' && !empty($categorySlug) && $categoryId) {
+            // Also check fallback in case fulltext missed a token within the selected category
+            $results = $runQuery(true);
         }
 
         return $results;
     }
 
+    /**
+     * Count matching active products per category for the given search query.
+     */
+    public static function searchMatchingCategoryCounts(string $rawTerm): array
+    {
+        $runCounts = function (bool $forceFallback) use ($rawTerm) {
+            return static::buildSearchQuery($rawTerm, $forceFallback, false)
+                ->reorder()
+                ->select(['category_id'])
+                ->selectRaw('COUNT(*) as match_count')
+                ->whereNotNull('category_id')
+                ->groupBy('category_id')
+                ->pluck('match_count', 'category_id')
+                ->map(fn ($count) => (int) $count)
+                ->all();
+        };
+
+        try {
+            $counts = $runCounts(false);
+        } catch (\Illuminate\Database\QueryException $e) {
+            return $runCounts(true);
+        }
+
+        if (empty($counts) && trim($rawTerm) !== '') {
+            $counts = $runCounts(true);
+        }
+
+        return $counts;
+    }
+
     public static function searchCacheVersion(): int
     {
         return (int) \Illuminate\Support\Facades\Cache::rememberForever('product_search_cache_version', fn () => 1);
+    }
+
+    public static function formatQuickViewPayload(self $product): array
+    {
+        $sellingPrice = (float) $product->selling_price;
+        $discountPct = $product->discount_price !== null ? (float) $product->discount_price : 0.0;
+        $newPrice = $discountPct > 0 ? ((100 - $discountPct) / 100) * $sellingPrice : $sellingPrice;
+        $totalStock = (int) ($product->attributes_sum_stock ?? 0);
+
+        $attributeCollection = $product->relationLoaded('attributes')
+            ? $product->getRelation('attributes')
+            : $product->attributes()->where('stock', '>', 0)->where('status', 1)->get();
+
+        $attributes = $attributeCollection->map(function ($attr) {
+            return [
+                'id' => $attr->id,
+                'product_id' => $attr->product_id,
+                'size' => $attr->size,
+                'price' => $attr->price,
+                'stock' => $attr->stock,
+                'status' => $attr->status,
+                'sort_order' => $attr->sort_order,
+            ];
+        })->values()->all();
+
+        return [
+            'new_price' => $newPrice,
+            'total_stock' => $totalStock,
+            'product' => [
+                'id' => $product->id,
+                'product_name' => $product->product_name,
+                'product_slug' => $product->product_slug,
+                'product_code' => $product->product_code,
+                'product_thumbnail' => $product->product_thumbnail,
+                'product_color' => $product->product_color,
+                'selling_price' => $sellingPrice,
+                'discount_price' => $product->discount_price,
+                'category_id' => $product->category_id,
+                'brand_id' => $product->brand_id,
+                'vendor_id' => $product->vendor_id,
+                'category' => $product->category ? [
+                    'id' => $product->category->id,
+                    'category_name' => $product->category->category_name,
+                ] : null,
+                'brand' => $product->brand ? [
+                    'id' => $product->brand->id,
+                    'brand_name' => $product->brand->brand_name,
+                ] : null,
+            ],
+            'color' => explode(',', (string) $product->product_color),
+            'product_attribute' => $attributes,
+        ];
+    }
+
+    public static function quickViewPayloadForId(int $id): array
+    {
+        $cacheKey = 'quick_view_v' . static::searchCacheVersion() . '_' . $id;
+
+        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($id) {
+            $product = static::select('id', 'product_name', 'product_slug', 'product_code', 'product_thumbnail', 'product_color', 'selling_price', 'discount_price', 'category_id', 'brand_id', 'vendor_id')
+                ->with([
+                    'category:id,category_name',
+                    'brand:id,brand_name',
+                    'attributes' => function ($query) {
+                        $query->select('id', 'product_id', 'size', 'price', 'stock', 'status', 'sort_order')
+                            ->where('stock', '>', 0)
+                            ->where('status', 1);
+                    },
+                ])
+                ->withSum('attributes', 'stock')
+                ->findOrFail($id);
+
+            return static::formatQuickViewPayload($product);
+        });
+    }
+
+    public static function quickViewPayloadsForIds(array $ids): array
+    {
+        $cleanIds = array_values(array_unique(array_filter(array_map('intval', $ids), fn ($id) => $id > 0)));
+        if (empty($cleanIds)) {
+            return [];
+        }
+        sort($cleanIds);
+
+        $cacheKey = 'qv_batch_v' . static::searchCacheVersion() . '_' . md5(implode(',', $cleanIds));
+
+        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($cleanIds) {
+            $products = static::select('id', 'product_name', 'product_slug', 'product_code', 'product_thumbnail', 'product_color', 'selling_price', 'discount_price', 'category_id', 'brand_id', 'vendor_id')
+                ->whereIn('id', $cleanIds)
+                ->with([
+                    'category:id,category_name',
+                    'brand:id,brand_name',
+                    'attributes' => function ($query) {
+                        $query->select('id', 'product_id', 'size', 'price', 'stock', 'status', 'sort_order')
+                            ->where('stock', '>', 0)
+                            ->where('status', 1);
+                    },
+                ])
+                ->withSum('attributes', 'stock')
+                ->get();
+
+            $map = [];
+            foreach ($products as $product) {
+                $map[$product->id] = static::formatQuickViewPayload($product);
+            }
+            return $map;
+        });
+    }
+
+    public static function recordSearchTerm(string $rawTerm): void
+    {
+        $term = trim(preg_replace('/\s+/', ' ', $rawTerm));
+        $length = mb_strlen($term);
+        if ($length < 2 || $length > 40) {
+            return;
+        }
+
+        try {
+            $terms = \Illuminate\Support\Facades\Cache::get('sg_frequent_search_terms', []);
+            if (!is_array($terms)) {
+                $terms = [];
+            }
+
+            $key = mb_strtolower($term);
+            $prevCount = isset($terms[$key]['count']) ? (int) $terms[$key]['count'] : 0;
+            $terms[$key] = [
+                'label' => $term,
+                'count' => $prevCount + 1,
+            ];
+
+            uasort($terms, function ($a, $b) {
+                return ((int) ($b['count'] ?? 0)) <=> ((int) ($a['count'] ?? 0));
+            });
+
+            if (count($terms) > 60) {
+                $terms = array_slice($terms, 0, 60, true);
+            }
+
+            \Illuminate\Support\Facades\Cache::put('sg_frequent_search_terms', $terms, now()->addDays(30));
+        } catch (\Throwable $e) {
+            // Never fail search responses due to cache writes
+        }
+    }
+
+    public static function frequentSearchTerms(int $limit = 6): array
+    {
+        $result = [];
+        $seen = [];
+
+        try {
+            $terms = \Illuminate\Support\Facades\Cache::get('sg_frequent_search_terms', []);
+            if (is_array($terms) && !empty($terms)) {
+                uasort($terms, function ($a, $b) {
+                    return ((int) ($b['count'] ?? 0)) <=> ((int) ($a['count'] ?? 0));
+                });
+
+                foreach ($terms as $entry) {
+                    $label = trim((string) ($entry['label'] ?? ''));
+                    if ($label === '') {
+                        continue;
+                    }
+                    $lower = mb_strtolower($label);
+                    if (isset($seen[$lower])) {
+                        continue;
+                    }
+                    $seen[$lower] = true;
+                    $result[] = $label;
+                    if (count($result) >= $limit) {
+                        return $result;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fall through to fallback product names
+        }
+
+        try {
+            $fallbacks = \Illuminate\Support\Facades\Cache::remember('sg_search_modal_fallback_terms', 3600, function () {
+                return static::where('status', 1)
+                    ->orderByDesc('featured')
+                    ->orderByDesc('id')
+                    ->limit(10)
+                    ->pluck('product_name')
+                    ->filter()
+                    ->values()
+                    ->all();
+            });
+
+            foreach ($fallbacks as $name) {
+                $label = trim((string) $name);
+                if ($label === '') {
+                    continue;
+                }
+                $lower = mb_strtolower($label);
+                if (isset($seen[$lower])) {
+                    continue;
+                }
+                $seen[$lower] = true;
+                $result[] = $label;
+                if (count($result) >= $limit) {
+                    break;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Return whatever we gathered so far
+        }
+
+        return $result;
+    }
+
+    public static function searchModalDiscountProducts(int $limit = 8)
+    {
+        return \Illuminate\Support\Facades\Cache::remember('sg_search_modal_discount_products', 3600, function () use ($limit) {
+            return static::where('status', 1)
+                ->whereNotNull('discount_price')
+                ->where('discount_price', '>', 0)
+                ->with('category:id,category_name')
+                ->select(static::searchSelectColumns())
+                ->orderByDesc('discount_price')
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get();
+        });
+    }
+
+    public static function searchModalFeaturedProducts(int $limit = 8)
+    {
+        return \Illuminate\Support\Facades\Cache::remember('home_featured_products', 3600, function () use ($limit) {
+            return static::where(['featured' => 1, 'status' => 1])
+                ->with('category:id,category_name')
+                ->select(static::searchSelectColumns())
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get();
+        });
+    }
+
+    public function bulkUnitsList(): array
+    {
+        $raw = $this->bulk_units;
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+
+        $clean = [];
+        if (is_array($raw)) {
+            foreach ($raw as $unit) {
+                $trimmed = trim((string) $unit);
+                if ($trimmed !== '' && !in_array($trimmed, $clean, true)) {
+                    $clean[] = $trimmed;
+                }
+            }
+        }
+
+        if (empty($clean)) {
+            $fallback = trim((string) ($this->bulk_default_unit ?: 'Carton'));
+            $clean[] = $fallback !== '' ? $fallback : 'Carton';
+        }
+
+        return $clean;
+    }
+
+    public static function bulkEligibleProducts(int $limit = 40)
+    {
+        return \Illuminate\Support\Facades\Cache::remember('sg_bulk_eligible_products', 3600, function () use ($limit) {
+            $cols = array_merge(static::searchSelectColumns(), ['is_bulk_eligible', 'bulk_default_unit', 'bulk_units']);
+            $marked = static::where(['status' => 1, 'is_bulk_eligible' => true])
+                ->with('category:id,category_name')
+                ->select($cols)
+                ->orderByDesc('featured')
+                ->orderBy('product_name', 'ASC')
+                ->limit($limit)
+                ->get();
+
+            if ($marked->isNotEmpty()) {
+                return $marked;
+            }
+
+            return static::where('status', 1)
+                ->with('category:id,category_name')
+                ->select($cols)
+                ->orderByDesc('featured')
+                ->orderByDesc('id')
+                ->limit(min($limit, 24))
+                ->get();
+        });
     }
 
     public static function bumpSearchCache(): void
@@ -296,6 +648,9 @@ class Product extends Model
         \Illuminate\Support\Facades\Cache::forget('home_featured_products');
         \Illuminate\Support\Facades\Cache::forget('home_featured_categories');
         \Illuminate\Support\Facades\Cache::forget('footer_popular_products');
+        \Illuminate\Support\Facades\Cache::forget('sg_search_modal_discount_products');
+        \Illuminate\Support\Facades\Cache::forget('sg_search_modal_fallback_terms');
+        \Illuminate\Support\Facades\Cache::forget('sg_bulk_eligible_products');
     }
 
     public static function boot()

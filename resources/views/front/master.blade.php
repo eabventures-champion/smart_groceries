@@ -598,6 +598,11 @@
          @yield('content')
       </main>
       @include('front.body.footer')
+      @include('front.body.mobile_bottom_nav')
+      @include('front.body.desktop_floating_search')
+      @guest
+         @include('front.body.auth_modal')
+      @endguest
       <!-- Core JS (must load first - not deferred) -->
       <script src="{{ asset('front/assets/js/vendor/jquery-3.6.0.min.js') }}"></script>
       <script src="{{ asset('front/assets/js/vendor/bootstrap.bundle.min.js') }}"></script>
@@ -668,8 +673,49 @@
                  'X-CSRF-TOKEN':$('meta[name="csrf-token"]').attr('content')
              }
          })
-         /// Start product view with Modal (instant image preview + client-side cache)
+         /// Start product view with Modal (instant image preview + client-side cache + hover prefetch)
          window.__sgQuickViewCache = window.__sgQuickViewCache || new Map();
+         window.__sgQuickViewInFlight = window.__sgQuickViewInFlight || new Map();
+         window.__sgQuickViewActiveId = null;
+
+         function fetchQuickViewData(id) {
+            var cacheKey = String(id);
+            if (window.__sgQuickViewCache.has(cacheKey)) {
+               return $.Deferred().resolve(window.__sgQuickViewCache.get(cacheKey)).promise();
+            }
+            if (window.__sgQuickViewInFlight.has(cacheKey)) {
+               return window.__sgQuickViewInFlight.get(cacheKey);
+            }
+
+            var req = $.ajax({
+               type: 'GET',
+               url: '/product/view/modal/' + id,
+               dataType: 'json'
+            }).done(function(data) {
+               window.__sgQuickViewCache.set(cacheKey, data);
+            }).always(function() {
+               window.__sgQuickViewInFlight.delete(cacheKey);
+            });
+
+            window.__sgQuickViewInFlight.set(cacheKey, req);
+            return req;
+         }
+
+         function prefetchQuickView(id) {
+            if (!id) return;
+            var cacheKey = String(id);
+            if (window.__sgQuickViewCache.has(cacheKey) || window.__sgQuickViewInFlight.has(cacheKey)) {
+               return;
+            }
+            fetchQuickViewData(id);
+         }
+
+         $(document).on('mouseenter touchstart focus', '[data-bs-target="#quickViewModal"][onclick*="productView"]', function() {
+            var match = ($(this).attr('onclick') || '').match(/productView\(\s*['"]?(\d+)['"]?\s*\)/);
+            if (match && match[1]) {
+               prefetchQuickView(match[1]);
+            }
+         });
 
          function renderQuickViewData(id, data) {
             $('#pname').text(data.product.product_name);
@@ -699,11 +745,13 @@
             if (data.product.discount_price == null || parseFloat(data.product.discount_price) <= 0) {
                $('#oldprice').text('').attr('data-base-price', '');
                $('#hide_curreny').text('');
+               $('#qvOldPriceWrap').hide();
                $('#pprice').text(formattedSellingPrice).attr('data-base-price', data.product.selling_price);
             } else {
                $('#pprice').text(parseFloat(data.new_price).toFixed(2)).attr('data-base-price', data.new_price);
                $('#oldprice').text(formattedSellingPrice).attr('data-base-price', data.product.selling_price);
                $('#hide_curreny').text('Gh');
+               $('#qvOldPriceWrap').show();
             }
 
             if (data.total_stock > 0) {
@@ -751,6 +799,10 @@
                });
             }
 
+            var hasSizes = !!(data.product_attribute && data.product_attribute.length > 0);
+            var hasColors = validColors.length > 0;
+            $('.sg-qv-selectors').toggle(hasSizes || hasColors);
+
             if (validColors.length === 1) {
                $('select[name="color"]').prop('selectedIndex', 1);
             }
@@ -769,30 +821,51 @@
 
          function productView(id) {
             var cacheKey = String(id);
+            window.__sgQuickViewActiveId = cacheKey;
+
             if (window.__sgQuickViewCache.has(cacheKey)) {
                renderQuickViewData(id, window.__sgQuickViewCache.get(cacheKey));
                return;
             }
 
-            // Instantly reuse the already-loaded card image & title from the DOM (0ms image load!)
+            // Instantly reuse the already-loaded card image, title, price, category & link from the DOM
             var previewImgSrc = '';
             var previewTitle = 'Loading...';
+            var previewPrice = '';
+            var previewOldPrice = '';
+            var previewCategory = '';
+            var previewHref = '';
             try {
                var triggerEl = (window.event && window.event.target) ? window.event.target : null;
-               var $card = triggerEl ? $(triggerEl).closest('.sg-home-card, .sg-product-card, .sg-rel-card, .product-cart-wrap') : $();
+               var $card = triggerEl ? $(triggerEl).closest('.sg-home-card, .sg-product-card, .sg-rel-card, .sg-mf-card, .product-cart-wrap') : $();
                if ($card.length) {
                   previewImgSrc = $card.find('img').first().attr('src') || '';
-                  var t = $card.find('h2, h3, h4').first().text().trim();
+                  var $titleLink = $card.find('h2 a, h3 a, h4 a').first();
+                  var t = ($titleLink.length ? $titleLink.text() : $card.find('h2, h3, h4').first().text()).trim();
                   if (t) previewTitle = t;
+                  previewHref = $titleLink.attr('href') || $card.find('a[href*="/product/details/"]').first().attr('href') || '';
+                  previewPrice = $card.find('.sg-hc-price, .sg-card-price, .sg-rel-price, .sg-mf-price, .product-price span:not(.old-price)').first().text().replace(/^Gh\s*/i, '').trim();
+                  previewOldPrice = $card.find('.sg-hc-old-price, .sg-card-old-price, .sg-rel-old, .sg-mf-old-price, .old-price').first().text().replace(/^Gh\s*/i, '').trim();
+                  previewCategory = $card.find('.sg-hc-cat, .sg-card-cat, .sg-rel-cat, .sg-mf-cat').first().text().trim();
                }
             } catch (e) {}
 
             $('#pname').text(previewTitle);
-            $('#pprice').text('...');
-            $('#oldprice').text('');
-            $('#hide_curreny').text('');
+            $('#pprice').text(previewPrice || '0.00');
+            if (previewOldPrice) {
+               $('#oldprice').text(previewOldPrice);
+               $('#hide_curreny').text('Gh');
+               $('#qvOldPriceWrap').show();
+            } else {
+               $('#oldprice').text('');
+               $('#hide_curreny').text('');
+               $('#qvOldPriceWrap').hide();
+            }
+            if (previewHref) {
+               $('#qvFullDetailsLink').attr('href', previewHref);
+            }
             $('#pbrand').text('—');
-            $('#pcategory').text('—');
+            $('#pcategory').text(previewCategory || '—');
             $('#pcode').text('—');
             $('#available').text('').hide();
             $('#stockout').text('').hide();
@@ -804,6 +877,7 @@
             $('#sizeArea').hide();
             $('select[name="color"]').empty();
             $('#colorArea').hide();
+            $('.sg-qv-selectors').hide();
 
             if (previewImgSrc) {
                $('#pimage').attr('src', previewImgSrc);
@@ -813,15 +887,12 @@
                $('#sgQvStage').addClass('is-loading');
             }
 
-            $.ajax({
-               type: 'GET',
-               url: '/product/view/modal/' + id,
-               dataType: 'json',
-               success: function(data) {
-                  window.__sgQuickViewCache.set(cacheKey, data);
+            fetchQuickViewData(id).done(function(data) {
+               if (window.__sgQuickViewActiveId === cacheKey) {
                   renderQuickViewData(id, data);
-               },
-               error: function() {
+               }
+            }).fail(function() {
+               if (window.__sgQuickViewActiveId === cacheKey) {
                   $('#sgQvStage').removeClass('is-loading');
                }
             });
@@ -911,7 +982,7 @@
          function renderMiniCart(response){
             $('span[id="cartSubTotal"]').text(response.cartTotal);
             $('#cartQty').text(response.cartQty);
-            $('#cartQty-mobile').text(response.cartQty);
+            $('#cartQty-mobile, #cartQty-desk-float').text(response.cartQty).toggleClass('is-empty', (parseInt(response.cartQty, 10) || 0) <= 0);
             $('#cartItems').text(response.cartItems);
             $('#miniCartHeaderQty').text(response.cartQty);
             if ($('#cartCountHeader').length && response.cartItems !== undefined) {
@@ -1178,7 +1249,7 @@
       <script type="text/javascript">          
           function renderWishlist(response){
              $('#wishQty').text(response.wishQty);
-             $('#wishQty-mobile').text(response.wishQty);
+             $('#wishQty-mobile, #wishQty-desk-float').text(response.wishQty).toggleClass('is-empty', (parseInt(response.wishQty, 10) || 0) <= 0);
              $('#wishCountHeader').text(response.wishQty);
 
              // Reset Select All checkbox and hide Bulk Delete button
@@ -1609,7 +1680,9 @@
                          
                          // Update coupon and minicart silently
                          if (typeof couponCalculation === 'function') {
-                             couponCalculation();
+                             if ($('#couponCalField').length) {
+            couponCalculation();
+         }
                          }
                          if (typeof miniCart === 'function') {
                              miniCart();
@@ -1681,7 +1754,8 @@
                  totalQty += qty;
              });
              var formattedTotal = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-             $('#cartQty, #cartQty-mobile').text(totalQty);
+             $('#cartQty, #cartQty-mobile, #cartQty-desk-float').text(totalQty);
+             $('#cartQty-mobile, #cartQty-desk-float').toggleClass('is-empty', totalQty <= 0);
              if ($('#couponCalField tr').length <= 2) {
                  renderCouponSummaryHtml({ cartTotal: formattedTotal });
              }
@@ -1895,7 +1969,9 @@
                      data: {coupon_name:coupon_name},
                      url: "/coupon-apply",
                      success:function(data){
-                        couponCalculation();
+                        if ($('#couponCalField').length) {
+            couponCalculation();
+         }
                         if (data.validity == true) {
                            $('#couponField').hide();
                         }
@@ -1997,7 +2073,9 @@
                }
             })
          }
-         couponCalculation();
+         if ($('#couponCalField').length) {
+            couponCalculation();
+         }
 
          // Start CouponCalculation Method
       </script>
@@ -2010,7 +2088,9 @@
                      dataType: 'json',
                      url: "/coupon-remove",
                      success:function(data){
-                        couponCalculation();
+                        if ($('#couponCalField').length) {
+            couponCalculation();
+         }
                         $('#couponField').show();
                         // Start Message
                const Toast = Swal.mixin({
@@ -2668,12 +2748,12 @@
                 desktop : {
                     position : 'bl',
                     xOffset : 15,
-                    yOffset : 75
+                    yOffset : 142
                 },
                 mobile : {
                     position : 'bl',
                     xOffset : 15,
-                    yOffset : 75
+                    yOffset : 92
                 }
             }
         };

@@ -41,6 +41,9 @@
                     @if($hasDiscount)
                         <span class="sg-card-badge">-{{ round($discountPct) }}%</span>
                     @endif
+                    @if($categoryName)
+                        <span class="sg-card-cat">{{ $categoryName }}</span>
+                    @endif
 
                     <div class="sg-card-quick-actions">
                         <button type="button"
@@ -70,10 +73,6 @@
                 </div>
 
                 <div class="sg-card-body">
-                    @if($categoryName)
-                        <span class="sg-card-cat">{{ $categoryName }}</span>
-                    @endif
-
                     <h3 class="sg-card-title">
                         <a href="{{ $productUrl }}">{{ $product->product_name }}</a>
                     </h3>
@@ -119,4 +118,12 @@
             {{ $products->links('vendor.pagination.custom') }}
         </nav>
     </div>
+@endif
+@php
+    $qvShopPayloads = \App\Models\Product::quickViewPayloadsForIds($products->pluck('id')->all());
+@endphp
+@if(!empty($qvShopPayloads))
+<script>
+(function(d){window.__sgQuickViewCache=window.__sgQuickViewCache||new Map();for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))window.__sgQuickViewCache.set(String(k),d[k]);}})(@json($qvShopPayloads));
+</script>
 @endif

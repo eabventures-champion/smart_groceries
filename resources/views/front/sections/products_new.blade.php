@@ -12,6 +12,7 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
         ->orderBy('category_name', 'ASC')
         ->get();
 });
+$qvProductIds = $products->pluck('id')->all();
 @endphp
 
 @if($categories)
@@ -63,6 +64,9 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
                            @if($hasDiscount)
                               <span class="sg-hc-badge">-{{ round($discountPct) }}%</span>
                            @endif
+                           @if($catName)
+                              <span class="sg-hc-cat">{{ $catName }}</span>
+                           @endif
 
                            <div class="sg-hc-actions">
                               <button type="button" class="sg-hc-icon-btn" title="Add to Wishlist" aria-label="Add to Wishlist" onclick="addToWishList('{{ $product->id }}')">
@@ -79,9 +83,6 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
                         </div>
 
                         <div class="sg-hc-body">
-                           @if($catName)
-                              <span class="sg-hc-cat">{{ $catName }}</span>
-                           @endif
                            <h4 class="sg-hc-title">
                               <a href="{{ $productUrl }}">{{ $product->product_name }}</a>
                            </h4>
@@ -117,6 +118,7 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
                        ->limit(15)
                        ->get();
                });
+               $qvProductIds = array_merge($qvProductIds, $catwiseProduct->pluck('id')->all());
                @endphp
 
                @forelse ($catwiseProduct as $product)
@@ -133,6 +135,7 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
                            @if($hasDiscount)
                               <span class="sg-hc-badge">-{{ round($discountPct) }}%</span>
                            @endif
+                           <span class="sg-hc-cat">{{ $category->category_name }}</span>
 
                            <div class="sg-hc-actions">
                               <button type="button" class="sg-hc-icon-btn" title="Add to Wishlist" aria-label="Add to Wishlist" onclick="addToWishList('{{ $product->id }}')">
@@ -149,7 +152,6 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
                         </div>
 
                         <div class="sg-hc-body">
-                           <span class="sg-hc-cat">{{ $category->category_name }}</span>
                            <h4 class="sg-hc-title">
                               <a href="{{ $productUrl }}">{{ $product->product_name }}</a>
                            </h4>
@@ -413,19 +415,19 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
           /* Elevated Home Product Cards */
           .sg-home-card {
               background: #ffffff;
-              border: 1px solid #eef2f6;
+              border: 1px solid #cbd5e1;
               border-radius: 16px;
               padding: 11px;
               height: 100%;
               display: flex;
               flex-direction: column;
-              box-shadow: 0 4px 14px rgba(15, 23, 42, 0.03);
+              box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
               transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
           }
 
           .sg-home-card:hover {
               transform: translateY(-4px);
-              border-color: #bbf7d0;
+              border-color: #86efac;
               box-shadow: 0 16px 34px -12px rgba(15, 23, 42, 0.14);
           }
 
@@ -447,7 +449,7 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
               display: flex;
               align-items: center;
               justify-content: center;
-              padding: 14px;
+              padding: 20px 14px 16px;
           }
 
           .sg-hc-img {
@@ -478,20 +480,19 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
 
           .sg-hc-actions {
               position: absolute;
-              top: 10px;
-              right: 10px;
+              top: auto;
+              bottom: 8px;
+              left: 8px;
+              right: 8px;
               z-index: 2;
               display: flex;
-              flex-direction: column;
-              gap: 6px;
-              opacity: 0;
-              transform: translateX(6px);
-              transition: opacity 0.18s ease, transform 0.18s ease;
-          }
-
-          .sg-home-card:hover .sg-hc-actions {
+              flex-direction: row;
+              justify-content: space-between;
+              align-items: center;
+              gap: 0;
               opacity: 1;
-              transform: translateX(0);
+              transform: none;
+              pointer-events: none;
           }
 
           .sg-hc-icon-btn {
@@ -507,6 +508,7 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
               justify-content: center;
               font-size: 13px;
               cursor: pointer;
+              pointer-events: auto;
               box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
               transition: all 0.15s ease;
           }
@@ -524,21 +526,32 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
           }
 
           .sg-hc-cat {
-              display: inline-block;
-              align-self: flex-start;
-              font-size: 11px;
-              font-weight: 600;
-              color: #64748b;
-              background: #f1f5f9;
-              padding: 2px 8px;
-              border-radius: 6px;
-              margin-bottom: 6px;
+              position: absolute;
+              top: 8px;
+              right: 8px;
+              z-index: 2;
+              max-width: calc(100% - 68px);
+              overflow: hidden;
+              text-overflow: ellipsis;
+              white-space: nowrap;
+              font-size: 10.5px;
+              font-weight: 700;
+              line-height: 1.2;
+              color: #334155;
+              background: rgba(255, 255, 255, 0.92);
+              backdrop-filter: blur(4px);
+              border: 1px solid #e2e8f0;
+              padding: 3px 8px;
+              border-radius: 999px;
+              box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+              pointer-events: none;
           }
 
           .sg-hc-title {
               font-size: 14.5px !important;
               font-weight: 700 !important;
               line-height: 1.35 !important;
+              text-align: center;
               margin: 0 0 12px 0 !important;
               display: -webkit-box;
               -webkit-line-clamp: 2;
@@ -558,23 +571,27 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
           .sg-hc-footer {
               margin-top: auto;
               display: flex;
-              align-items: flex-end;
+              align-items: center;
+              flex-wrap: nowrap;
               justify-content: space-between;
               gap: 8px;
               padding-top: 8px;
-              border-top: 1px dashed #eef2f6;
+              border-top: 1px dashed #e2e8f0;
           }
 
           .sg-hc-prices {
               display: flex;
               flex-direction: column;
-              line-height: 1.2;
+              justify-content: center;
+              min-width: 0;
+              line-height: 1.15;
           }
 
           .sg-hc-price {
               font-size: 15.5px;
               font-weight: 800;
               color: #3bb77e;
+              line-height: 1.15;
               white-space: nowrap;
           }
 
@@ -596,9 +613,17 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
               color: #15803d !important;
               font-size: 12.5px;
               font-weight: 700;
+              line-height: 1;
+              flex-shrink: 0;
               text-decoration: none !important;
               white-space: nowrap;
               transition: all 0.16s ease;
+          }
+
+          .sg-hc-add-btn i {
+              line-height: 1;
+              display: inline-flex;
+              align-items: center;
           }
 
           .sg-hc-add-btn:hover {
@@ -941,35 +966,47 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
                  border-radius: 11px;
                  margin-bottom: 8px;
              }
+             .sg-hc-img-link {
+                 padding: 14px;
+             }
+             .sg-hc-cat {
+                 display: none !important;
+             }
              .sg-hc-title {
                  font-size: 13px !important;
                  margin-bottom: 8px !important;
+                 text-align: center;
+             }
+             .sg-hc-footer {
+                 align-items: center;
+                 flex-wrap: nowrap;
+                 gap: 4px;
+                 padding-top: 7px;
              }
              .sg-hc-price {
-                 font-size: 13.5px;
+                 font-size: 13px;
+                 line-height: 1.15;
+             }
+             .sg-hc-old-price {
+                 font-size: 10.5px;
+                 line-height: 1.1;
              }
              .sg-hc-add-btn {
-                 padding: 5px 9px;
+                 padding: 6px 8px;
                  font-size: 11.5px;
+                 gap: 4px;
+                 border-radius: 8px;
+                 line-height: 1;
              }
              .sg-hc-actions {
-                 opacity: 1;
-                 transform: none;
-                 top: auto;
                  bottom: 6px;
                  left: 6px;
                  right: 6px;
-                 flex-direction: row;
-                 justify-content: space-between;
-                 align-items: center;
-                 gap: 0;
-                 pointer-events: none;
              }
              .sg-hc-icon-btn {
                  width: 26px !important;
                  height: 26px !important;
                  font-size: 11px;
-                 pointer-events: auto;
              }
              .sg-hub-container {
                  padding: 16px 14px;
@@ -1039,10 +1076,22 @@ $categories = \Illuminate\Support\Facades\Cache::remember('home_categories_all',
                  font-size: 10px;
              }
          }
+         @media (max-width: 360px) {
+             .sg-hc-price { font-size: 12px; }
+             .sg-hc-add-btn { padding: 5px 7px; font-size: 11px; }
+         }
          </style>
 
       </div>
       <!--End tab-content-->
    </div>
 </section>
+@php
+    $qvPayloads = \App\Models\Product::quickViewPayloadsForIds($qvProductIds ?? []);
+@endphp
+@if(!empty($qvPayloads))
+<script>
+(function(d){window.__sgQuickViewCache=window.__sgQuickViewCache||new Map();for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))window.__sgQuickViewCache.set(String(k),d[k]);}})(@json($qvPayloads));
+</script>
+@endif
 @endif
