@@ -294,7 +294,7 @@
 
         {{-- Order Stage & Payment Status Control --}}
         <div class="col-lg-4">
-            <div class="card sg-abq-card h-100 mb-0">
+            <div class="card sg-abq-card sg-abq-control-card h-100 mb-0">
                 <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                     <h6 class="mb-0 fw-bold text-dark">
                         <i class="bx bx-slider-alt text-success me-1"></i> Stage &amp; Payment Control
@@ -811,7 +811,16 @@
         border: 1px solid #e2e8f0;
         border-radius: 14px;
         box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
-        overflow: hidden;
+        overflow: visible;
+    }
+
+    .sg-abq-card > .card-header {
+        border-radius: 13px 13px 0 0;
+    }
+
+    .sg-abq-control-card {
+        position: relative;
+        z-index: 25;
     }
 
     .sg-abq-stepper {

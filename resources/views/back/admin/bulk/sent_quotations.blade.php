@@ -321,11 +321,22 @@
 
     .sg-absq-btn-ghost:hover { background: rgba(255, 255, 255, 0.28); }
 
-    .sg-absq-kpi, .sg-absq-card {
+    .sg-absq-kpi {
         border: 1px solid #e2e8f0;
         border-radius: 14px;
         box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
         overflow: hidden;
+    }
+
+    .sg-absq-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+        overflow: visible;
+    }
+
+    .sg-absq-card > .card-header {
+        border-radius: 13px 13px 0 0;
     }
 
     .sg-absq-kpi-icon {

@@ -140,16 +140,26 @@ Shopping Cart — Smart Groceries & Delivery
                   $quickShelfProducts = isset($quickAddProducts) ? $quickAddProducts : collect();
                @endphp
                @if($hasBuyAgain || $quickShelfProducts->isNotEmpty())
-                  <div class="sg-cart-card sg-quickadd-card mt-4" id="sgQuickAddSection">
+                  <div class="sg-cart-card sg-quickadd-card mt-4 is-mob-collapsed" id="sgQuickAddSection">
                      <div class="sg-quickadd-head">
-                        <div class="sg-card-head mb-0">
-                           <div class="sg-card-icon">
-                              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                        <div class="sg-quickadd-head-top" id="sgQuickAddHeadToggle">
+                           <div class="sg-card-head mb-0">
+                              <div class="sg-card-icon">
+                                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                              </div>
+                              <div>
+                                 <h4 class="sg-card-title">Add More Items</h4>
+                                 <span class="sg-card-sub">Buy an item again or quickly add another size &amp; essential</span>
+                              </div>
                            </div>
-                           <div>
-                              <h4 class="sg-card-title">Add More Items</h4>
-                              <span class="sg-card-sub">Buy an item again or quickly add another size &amp; essential</span>
-                           </div>
+                           <button type="button"
+                                   class="sg-qa-mob-toggle"
+                                   id="sgQuickAddToggleBtn"
+                                   aria-expanded="false"
+                                   aria-controls="sgQuickAddGrid">
+                              <span id="sgQuickAddToggleText">Show</span>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                           </button>
                         </div>
 
                         <div class="sg-quickadd-tools">
@@ -259,6 +269,25 @@ Shopping Cart — Smart Groceries & Delivery
                         </table>
                      </div>
 
+                     {{-- Fused Inline Promo Code --}}
+                     @if(!Session::has('coupon'))
+                        <div class="sg-inline-coupon" id="couponField">
+                           <div class="sg-inline-coupon-head">
+                              <span class="sg-inline-coupon-badge">
+                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                              </span>
+                              <div>
+                                 <strong>Promo Code</strong>
+                                 <span>Apply a student or promo coupon</span>
+                              </div>
+                           </div>
+                           <form action="#" onsubmit="event.preventDefault(); applyCoupon();" class="sg-coupon-form">
+                              <input type="text" class="sg-coupon-input" id="coupon_name" placeholder="Enter coupon code" autocomplete="off">
+                              <button type="button" onclick="applyCoupon()" class="sg-coupon-btn">Apply</button>
+                           </form>
+                        </div>
+                     @endif
+
                      <a href="{{ route('checkout') }}" class="sg-btn-checkout">
                         <span>Proceed to Checkout</span>
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -275,26 +304,6 @@ Shopping Cart — Smart Groceries & Delivery
                         </div>
                      </div>
                   </div>
-
-                  {{-- Promo / Coupon Card --}}
-                  @if(!Session::has('coupon'))
-                     <div class="sg-cart-card sg-coupon-card" id="couponField">
-                        <div class="sg-card-head mb-3">
-                           <div class="sg-card-icon is-amber">
-                              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                           </div>
-                           <div>
-                              <h4 class="sg-card-title">Promo Code</h4>
-                              <span class="sg-card-sub">Apply a student or promo coupon</span>
-                           </div>
-                        </div>
-
-                        <form action="#" onsubmit="event.preventDefault(); applyCoupon();" class="sg-coupon-form">
-                           <input type="text" class="sg-coupon-input" id="coupon_name" placeholder="Enter coupon code" autocomplete="off">
-                           <button type="button" onclick="applyCoupon()" class="sg-coupon-btn">Apply</button>
-                        </form>
-                     </div>
-                  @endif
 
                </div>
             </div>
@@ -383,6 +392,32 @@ Shopping Cart — Smart Groceries & Delivery
       if (qaSearch) {
          qaSearch.addEventListener('input', filterQuickAdd);
       }
+
+      var qaSection = document.getElementById('sgQuickAddSection');
+      var qaToggleBtn = document.getElementById('sgQuickAddToggleBtn');
+      var qaHeadToggle = document.getElementById('sgQuickAddHeadToggle');
+      var qaToggleText = document.getElementById('sgQuickAddToggleText');
+
+      function setQuickAddOpen(open) {
+         if (!qaSection) return;
+         qaSection.classList.toggle('is-mob-collapsed', !open);
+         if (qaToggleBtn) qaToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+         if (qaToggleText) qaToggleText.textContent = open ? 'Hide' : 'Show';
+      }
+
+      if (qaHeadToggle && qaSection) {
+         qaHeadToggle.addEventListener('click', function(e) {
+            if (window.innerWidth > 767) return;
+            var isOpen = !qaSection.classList.contains('is-mob-collapsed');
+            setQuickAddOpen(!isOpen);
+         });
+      }
+
+      document.querySelectorAll('a[href="#sgQuickAddSection"]').forEach(function(link) {
+         link.addEventListener('click', function() {
+            setQuickAddOpen(true);
+         });
+      });
 
       // Live-hide items from "Add More Items" as soon as they are added to cart
       window.syncQuickAddShelf = function(carts) {
@@ -994,19 +1029,35 @@ Shopping Cart — Smart Groceries & Delivery
       margin-bottom: 0;
       width: 100%;
    }
+   .cart-totals-card table tbody {
+      display: block;
+      width: 100%;
+   }
    .cart-totals-card table tr {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px;
+      width: 100%;
       border-bottom: 1px dashed #e2e8f0 !important;
    }
    .cart-totals-card table tr:last-child {
       border-bottom: none !important;
    }
    .cart-totals-card table td {
+      display: block !important;
+      width: auto !important;
       background: transparent !important;
-      padding: 12px 0 !important;
+      padding: 11px 0 !important;
       border: none !important;
+   }
+   .cart-totals-card table td::before {
+      display: none !important;
+      content: none !important;
    }
    .cart-totals-card table td.cart_total_amount {
       text-align: right !important;
+      flex-shrink: 0;
    }
    .cart-totals-card table td.cart_total_amount h4,
    .cart-totals-card table td.cart_total_amount h6 {
@@ -1096,49 +1147,94 @@ Shopping Cart — Smart Groceries & Delivery
       flex-shrink: 0;
    }
 
-   /* Coupon Form */
+   /* Fused Inline Coupon Form */
+   .sg-inline-coupon {
+      margin-bottom: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed #e2e8f0;
+   }
+   .sg-inline-coupon-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 8px;
+   }
+   .sg-inline-coupon-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #fffbeb;
+      color: #d97706;
+      border: 1px solid #fde68a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+   }
+   .sg-inline-coupon-head strong {
+      display: block;
+      font-family: 'Outfit', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      color: #253d4e;
+      line-height: 1.15;
+   }
+   .sg-inline-coupon-head span {
+      display: block;
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.2;
+   }
    .sg-coupon-form {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: stretch;
    }
    .sg-coupon-input {
       flex: 1;
       min-width: 0;
-      border-radius: 12px;
-      border: 1.5px solid #e2e8f0;
-      background: #f8fafc;
-      padding: 10px 14px;
-      font-size: 13.5px;
-      color: #253d4e;
-      font-weight: 600;
+      height: 42px !important;
+      border-radius: 11px !important;
+      border: 1.5px solid #e2e8f0 !important;
+      background: #f8fafc !important;
+      padding: 0 13px !important;
+      font-size: 13.5px !important;
+      color: #253d4e !important;
+      font-weight: 600 !important;
       outline: none;
       transition: all 0.2s ease;
    }
    .sg-coupon-input:focus {
-      border-color: #3bb77e;
-      background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(59, 183, 126, 0.12);
+      border-color: #3bb77e !important;
+      background: #ffffff !important;
+      box-shadow: 0 0 0 3px rgba(59, 183, 126, 0.12) !important;
    }
-   .sg-coupon-btn {
-      background: #270d0d;
-      color: #ffffff;
-      border: none;
-      border-radius: 12px;
-      padding: 10px 18px;
-      font-family: 'Outfit', sans-serif;
-      font-weight: 700;
-      font-size: 13.5px;
+   button.sg-coupon-btn {
+      background: #270d0d !important;
+      color: #ffffff !important;
+      border: none !important;
+      border-radius: 11px !important;
+      height: 42px !important;
+      min-height: 0 !important;
+      padding: 0 18px !important;
+      margin: 0 !important;
+      line-height: 1 !important;
+      font-family: 'Outfit', sans-serif !important;
+      font-weight: 700 !important;
+      font-size: 13px !important;
       cursor: pointer;
       white-space: nowrap;
       transition: all 0.2s ease;
    }
-   .sg-coupon-btn:hover {
-      background: #3bb77e;
+   button.sg-coupon-btn:hover {
+      background: #3bb77e !important;
       transform: translateY(-1px);
    }
 
    /* ----- Add More Items / Buy Again Card ----- */
+   .sg-qa-mob-toggle {
+      display: none !important;
+   }
    .sg-quickadd-head {
       display: flex;
       align-items: center;
@@ -1146,6 +1242,13 @@ Shopping Cart — Smart Groceries & Delivery
       gap: 14px;
       flex-wrap: wrap;
       margin-bottom: 18px;
+   }
+   .sg-quickadd-head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
    }
    .sg-quickadd-tools {
       display: flex;
@@ -1705,8 +1808,77 @@ Shopping Cart — Smart Groceries & Delivery
          white-space: nowrap;
       }
       .sg-cart-card {
-         padding: 18px;
+         padding: 16px;
          border-radius: 16px;
+      }
+      .cart-totals-card {
+         padding: 14px;
+      }
+      .cart-totals-card .sg-card-head {
+         margin-bottom: 10px;
+      }
+      .sg-summary-table-wrap {
+         padding: 2px 12px;
+         margin-bottom: 12px;
+         border-radius: 12px;
+      }
+      .cart-totals-card table td {
+         padding: 9px 0 !important;
+      }
+      .cart-totals-card table tr:last-child td h4.text-brand {
+         font-size: 20px !important;
+      }
+      .sg-btn-checkout {
+         padding: 12px 18px;
+         font-size: 14.5px;
+         border-radius: 12px;
+      }
+      .sg-trust-strip {
+         gap: 6px;
+         margin-top: 12px;
+         padding-top: 12px;
+      }
+      .sg-trust-item {
+         font-size: 11px;
+         padding: 6px 6px;
+      }
+      .sg-quickadd-head-top {
+         width: 100%;
+         cursor: pointer;
+      }
+      .sg-qa-mob-toggle {
+         display: inline-flex !important;
+         align-items: center;
+         justify-content: center;
+         gap: 5px;
+         height: 32px !important;
+         min-height: 0 !important;
+         padding: 0 12px !important;
+         margin: 0 !important;
+         border-radius: 999px !important;
+         border: 1px solid #bbf7d0 !important;
+         background: #ecfdf5 !important;
+         color: #15803d !important;
+         font-size: 12px !important;
+         font-weight: 800 !important;
+         line-height: 1 !important;
+         flex-shrink: 0;
+         cursor: pointer;
+      }
+      .sg-qa-mob-toggle svg {
+         transition: transform 0.2s ease;
+      }
+      #sgQuickAddSection:not(.is-mob-collapsed) .sg-qa-mob-toggle svg {
+         transform: rotate(180deg);
+      }
+      #sgQuickAddSection.is-mob-collapsed .sg-quickadd-head {
+         margin-bottom: 0;
+      }
+      #sgQuickAddSection.is-mob-collapsed .sg-quickadd-tools,
+      #sgQuickAddSection.is-mob-collapsed #sgQuickAddGrid,
+      #sgQuickAddSection.is-mob-collapsed #sgQuickAddEmpty,
+      #sgQuickAddSection.is-mob-collapsed .sg-quickadd-footer {
+         display: none !important;
       }
       .sg-quickadd-tools {
          width: 100%;
