@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 
 class SiteSetting extends Model
 {
@@ -295,16 +298,83 @@ class SiteSetting extends Model
         ];
     }
 
+    private static function testimonialSummaryPillFallbackPath(): string
+    {
+        return storage_path('framework/testimonial_summary_pill.json');
+    }
+
     /**
      * Determine whether the homepage testimonials rating & verified deliveries summary pill should be shown.
      */
     public static function showTestimonialSummaryPill(): bool
     {
-        $setting = self::cached();
-        if (!$setting || !isset($setting->show_testimonial_summary_pill)) {
-            return true;
+        try {
+            if (Schema::hasTable('site_settings') && Schema::hasColumn('site_settings', 'show_testimonial_summary_pill')) {
+                $setting = self::cached();
+                return (bool) ($setting?->show_testimonial_summary_pill ?? true);
+            }
+        } catch (\Throwable $e) {
+            // Fall back to file state below
         }
 
-        return (bool) $setting->show_testimonial_summary_pill;
+        $fallbackPath = self::testimonialSummaryPillFallbackPath();
+        if (is_file($fallbackPath)) {
+            $decoded = json_decode((string) @file_get_contents($fallbackPath), true);
+            if (is_array($decoded) && array_key_exists('show', $decoded)) {
+                return (bool) $decoded['show'];
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Persist whether the homepage testimonials rating & verified deliveries summary pill is shown.
+     */
+    public static function setTestimonialSummaryPill(bool $show): void
+    {
+        $fallbackPath = self::testimonialSummaryPillFallbackPath();
+        $savedToDb = false;
+
+        try {
+            if (Schema::hasTable('site_settings')) {
+                if (!Schema::hasColumn('site_settings', 'show_testimonial_summary_pill')) {
+                    try {
+                        Schema::table('site_settings', function (Blueprint $table) {
+                            $table->boolean('show_testimonial_summary_pill')->default(true);
+                        });
+                    } catch (\Throwable $e) {
+                        // Fall back to JSON file if ALTER TABLE is not permitted
+                    }
+                }
+
+                if (Schema::hasColumn('site_settings', 'show_testimonial_summary_pill')) {
+                    $setting = self::firstOrNew(['id' => 1]);
+                    $setting->show_testimonial_summary_pill = $show;
+                    $setting->save();
+                    $savedToDb = true;
+
+                    if (is_file($fallbackPath)) {
+                        @unlink($fallbackPath);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $savedToDb = false;
+        }
+
+        if (!$savedToDb) {
+            $dir = dirname($fallbackPath);
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0755, true);
+            }
+            @file_put_contents($fallbackPath, json_encode([
+                'show' => $show,
+                'updated_at' => now()->toIso8601String(),
+            ]));
+        }
+
+        Cache::forget('site_setting_1');
+        Cache::forget('home_student_testimonials');
     }
 }

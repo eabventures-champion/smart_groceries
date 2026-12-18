@@ -48,7 +48,6 @@
     {{-- Homepage Rating & Verified Deliveries Summary Pill Visibility --}}
     @php
         $isSummaryPillVisible = $showSummaryPill ?? true;
-        $isSummaryPillReady = $summaryPillReady ?? true;
         $approvedCount = (int) ($counts['approved'] ?? 0);
     @endphp
     <div class="card mb-4">
@@ -79,11 +78,11 @@
                     @csrf
                     <input type="hidden" name="action" value="{{ $isSummaryPillVisible ? 'hide' : 'show' }}">
                     @if($isSummaryPillVisible)
-                        <button type="submit" class="btn btn-sm btn-outline-danger" @if(!$isSummaryPillReady) disabled title="Run php artisan migrate first" @endif>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
                             <i class="bx bx-hide me-1"></i>Hide Badge on Homepage
                         </button>
                     @else
-                        <button type="submit" class="btn btn-sm btn-success" @if(!$isSummaryPillReady) disabled title="Run php artisan migrate first" @endif>
+                        <button type="submit" class="btn btn-sm btn-success">
                             <i class="bx bx-show me-1"></i>Show Badge on Homepage
                         </button>
                     @endif
