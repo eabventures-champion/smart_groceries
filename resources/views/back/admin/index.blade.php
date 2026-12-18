@@ -529,9 +529,9 @@
                <div class="progress my-3 bg-light-transparent" style="height:3px;">
                   <div class="progress-bar bg-white" role="progressbar" style="width: 55%" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
                </div>
-               <div class="d-flex align-items-center text-white">
-                  <p class="mb-0">Total Delivered</p>
-                  <span class="click-badge ms-auto"><i class='bx bx-package me-1'></i>View Details</span>
+               <div class="d-flex align-items-center text-white gap-1">
+                  <p class="mb-0 text-nowrap">Total Delivered</p>
+                  <span class="click-badge ms-auto text-nowrap"><i class='bx bx-show me-1'></i>View</span>
                </div>
             </div>
          </div>
