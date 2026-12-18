@@ -1827,6 +1827,7 @@
                 ord.customer_phone,
                 ord.institution,
                 ord.delivery_place_name,
+                ord.payment_method,
                 ord.address,
                 itemNames
             ].join(' ').toLowerCase();
@@ -1911,6 +1912,7 @@
                                 <span class="text-muted font-12"><i class="bx bx-phone me-1"></i>${escapeHtml(ord.customer_phone)}</span>
                                 <span class="badge bg-info text-dark font-11"><i class="bx bx-buildings me-1"></i>${escapeHtml(ord.institution)}</span>
                                 <span class="badge bg-light text-dark border font-11">${escapeHtml(ord.delivery_place_type)}: ${escapeHtml(ord.delivery_place_name)}</span>
+                                <span class="badge bg-light text-dark border font-11"><i class="bx bx-credit-card me-1 text-primary"></i>Payment: ${escapeHtml(ord.payment_method)}</span>
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <span class="badge bg-light-success text-success fw-bold font-12">Gh ${escapeHtml(ord.amount)}</span>
