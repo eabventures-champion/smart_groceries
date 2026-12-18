@@ -1879,23 +1879,8 @@
                 });
             }
 
-            const customerDisplay = ord.profile_url
-                ? `<a href="${escapeHtml(ord.profile_url)}" class="text-primary fw-bold text-decoration-none">${escapeHtml(ord.customer_name)}</a>`
-                : `<span class="fw-bold text-dark">${escapeHtml(ord.customer_name)}</span>`;
-
             const durationBadge = ord.duration
                 ? `<span class="badge bg-light-info text-info border border-info font-11"><i class="bx bx-timer me-1"></i>Turnaround: ${escapeHtml(ord.duration)}</span>`
-                : '';
-
-            const shippedRow = ord.shipped_at
-                ? `<div class="d-flex justify-content-between py-1 border-bottom border-light">
-                        <span class="text-muted">Out for Delivery</span>
-                        <span class="fw-semibold text-dark">${escapeHtml(ord.shipped_at)}</span>
-                   </div>`
-                : '';
-
-            const deliveredFallbackNote = ord.delivered_time_source === 'fallback'
-                ? ` <span class="text-muted font-11">(status updated)</span>`
                 : '';
 
             html += `
@@ -1928,64 +1913,6 @@
                     </div>
                     <div id="${collapseId}" class="collapse delivered-order-collapse ${isFirst ? 'show' : ''}">
                         <div class="card-body p-3">
-                            <div class="row g-3 mb-3">
-                                <div class="col-12 col-lg-7">
-                                    <div class="p-3 rounded-3 bg-light border h-100 font-13">
-                                        <h6 class="fw-bold text-dark mb-2 font-13"><i class="bx bx-user-pin me-1 text-success"></i>Recipient &amp; Delivery Info</h6>
-                                        <div class="row g-2">
-                                            <div class="col-sm-6">
-                                                <div class="text-muted font-11">Customer</div>
-                                                <div>${customerDisplay} <span class="badge bg-white text-secondary border font-10 ms-1">${escapeHtml(ord.account_type)}</span></div>
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <div class="text-muted font-11">Phone / Email</div>
-                                                <div class="text-dark fw-semibold">${escapeHtml(ord.customer_phone)}</div>
-                                                <div class="text-muted font-11">${escapeHtml(ord.customer_email)}</div>
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <div class="text-muted font-11">Institution / Campus</div>
-                                                <div class="fw-semibold text-dark">${escapeHtml(ord.institution)}</div>
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <div class="text-muted font-11">${escapeHtml(ord.delivery_place_type)}</div>
-                                                <div class="fw-semibold text-dark">${escapeHtml(ord.delivery_place_name)}</div>
-                                            </div>
-                                            ${ord.address ? `<div class="col-12"><div class="text-muted font-11">Address</div><div class="text-dark">${escapeHtml(ord.address)}</div></div>` : ''}
-                                            ${ord.notes ? `<div class="col-12"><div class="text-muted font-11">Delivery Notes</div><div class="text-dark fst-italic">${escapeHtml(ord.notes)}</div></div>` : ''}
-                                            <div class="col-12">
-                                                <div class="text-muted font-11">Payment Method</div>
-                                                <div class="text-dark fw-semibold">${escapeHtml(ord.payment_method)}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-12 col-lg-5">
-                                    <div class="p-3 rounded-3 bg-light border h-100 font-13">
-                                        <h6 class="fw-bold text-dark mb-2 font-13"><i class="bx bx-time me-1 text-primary"></i>Order &amp; Delivery Timeline</h6>
-                                        <div class="d-flex justify-content-between py-1 border-bottom border-light">
-                                            <span class="text-muted">Time Ordered</span>
-                                            <span class="fw-semibold text-dark text-end">
-                                                ${escapeHtml(ord.ordered_at)}
-                                                ${ord.ordered_relative ? `<div class="text-muted font-11 fw-normal">${escapeHtml(ord.ordered_relative)}</div>` : ''}
-                                            </span>
-                                        </div>
-                                        ${shippedRow}
-                                        <div class="d-flex justify-content-between py-1 border-bottom border-light">
-                                            <span class="text-muted">Time Delivered</span>
-                                            <span class="fw-semibold text-success text-end">
-                                                ${escapeHtml(ord.delivered_at)}${deliveredFallbackNote}
-                                                ${ord.delivered_relative ? `<div class="text-muted font-11 fw-normal">${escapeHtml(ord.delivered_relative)}</div>` : ''}
-                                            </span>
-                                        </div>
-                                        ${ord.duration ? `
-                                        <div class="d-flex justify-content-between py-1">
-                                            <span class="text-muted">Delivery Duration</span>
-                                            <span class="fw-bold text-info">${escapeHtml(ord.duration)}</span>
-                                        </div>` : ''}
-                                    </div>
-                                </div>
-                            </div>
-
                             <h6 class="fw-bold text-dark mb-2 font-13"><i class="bx bx-cart-alt me-1 text-success"></i>Items Ordered (${escapeHtml(ord.items_count)})</h6>
                             <div class="table-responsive border rounded-3 mb-3">
                                 <table class="table table-sm align-middle mb-0 font-13">
