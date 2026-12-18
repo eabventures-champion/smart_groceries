@@ -518,7 +518,7 @@
          </div>
       </div>
       <div class="col">
-         <div class="card radius-10 bg-gradient-lush">
+         <div class="card radius-10 bg-gradient-lush clickable-sales-card" id="totalDeliveredCard" data-bs-toggle="modal" data-bs-target="#deliveredOrdersModal" role="button" tabindex="0" title="Click to view all delivered orders and delivery details">
             <div class="card-body">
                <div class="d-flex align-items-center">
                   <h5 class="mb-0 text-white">{{ $total_delivered_count }}</h5>
@@ -531,6 +531,7 @@
                </div>
                <div class="d-flex align-items-center text-white">
                   <p class="mb-0">Total Delivered</p>
+                  <span class="click-badge ms-auto"><i class='bx bx-package me-1'></i>View Details</span>
                </div>
             </div>
          </div>
@@ -1157,6 +1158,121 @@
  </div>
 
  <!-- ============================================================== -->
+ <!-- MODAL 3: DELIVERED ORDERS & DELIVERY DETAILS                   -->
+ <!-- ============================================================== -->
+ <div class="modal fade" id="deliveredOrdersModal" tabindex="-1" aria-labelledby="deliveredOrdersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+       <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 15px 40px rgba(0,0,0,0.15);">
+          <div class="modal-header" style="border-bottom: 1px solid #f1f5f9; background: #ffffff; border-radius: 16px 16px 0 0; padding: 18px 24px;">
+             <div class="d-flex align-items-center">
+                <div class="p-2 rounded-circle me-3" style="background: rgba(16, 185, 129, 0.14); color: #059669;">
+                   <i class="bx bx-check-circle fs-3"></i>
+                </div>
+                <div>
+                   <h5 class="modal-title fw-bold text-dark mb-0" id="deliveredOrdersModalLabel">Delivered Orders &amp; Delivery Details</h5>
+                   <p class="text-muted mb-0 font-13">Recipient details, delivery location, ordered items, and order-to-delivery timeline</p>
+                </div>
+             </div>
+             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+
+          <div class="modal-body" style="padding: 24px; background: #fafafa;">
+             <!-- Summary Stats Row -->
+             <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-success text-success me-3 font-22">
+                            <i class="bx bx-check-double"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">Total Delivered</div>
+                            <h5 class="fw-bold text-dark mb-0" id="delStatCount">{{ $total_delivered_count }}</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-primary text-primary me-3 font-22">
+                            <i class="bx bx-wallet"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">Delivered Revenue</div>
+                            <h5 class="fw-bold text-dark mb-0" id="delStatRevenue">Gh 0.00</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-info text-info me-3 font-22">
+                            <i class="bx bx-package"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">Total Items Delivered</div>
+                            <h5 class="fw-bold text-dark mb-0" id="delStatItems">0</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+             </div>
+
+             <!-- Toolbar -->
+             <div class="card border shadow-none rounded-3 bg-white mb-3">
+                <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                   <div class="flex-grow-1" style="min-width: 240px; max-width: 440px;">
+                      <div class="input-group input-group-sm">
+                         <span class="input-group-text bg-light border-end-0"><i class="bx bx-search text-muted"></i></span>
+                         <input type="text" id="deliveredOrdersSearch" class="form-control border-start-0" placeholder="Search customer, phone, invoice, institution, hall, or item...">
+                      </div>
+                   </div>
+                   <div class="d-flex flex-wrap align-items-center gap-2">
+                      <button type="button" id="btnToggleAllDelivered" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-expanded="false">
+                         <i class="bx bx-expand-vertical me-1"></i>Expand All
+                      </button>
+                      <button type="button" id="btnRefreshDelivered" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                         <i class="bx bx-refresh me-1"></i>Refresh
+                      </button>
+                      <a href="{{ route('admin.delivered.order') }}" class="btn btn-sm btn-success rounded-pill px-3">
+                         <i class="bx bx-list-check me-1"></i>Full Delivered Page
+                      </a>
+                   </div>
+                </div>
+             </div>
+
+             <!-- Loading Spinner -->
+             <div id="deliveredLoadingSpinner" class="text-center py-5" style="display: none;">
+                <div class="spinner-border text-success" style="width: 3rem; height: 3rem;" role="status">
+                   <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3 text-muted fw-semibold font-14">Loading delivered orders and delivery details...</p>
+             </div>
+
+             <!-- Error Box -->
+             <div id="deliveredErrorBox" class="alert alert-danger" style="display: none;"></div>
+
+             <!-- Empty State -->
+             <div id="deliveredEmptyState" class="text-center py-5 bg-white rounded-4 border" style="display: none;">
+                <i class="bx bx-package fs-1 text-muted"></i>
+                <h6 class="mt-2 text-muted fw-bold">No matching delivered orders found</h6>
+                <p class="font-13 text-muted mb-0">Try adjusting your search or check back once orders are delivered.</p>
+             </div>
+
+             <!-- Orders Container -->
+             <div id="deliveredOrdersContainer"></div>
+          </div>
+
+          <div class="modal-footer bg-white" style="border-top: 1px solid #f1f5f9; border-radius: 0 0 16px 16px;">
+             <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+          </div>
+       </div>
+    </div>
+ </div>
+
+ <!-- ============================================================== -->
  <!-- MODAL 2: YEARLY SALES OVERVIEW & MONTHLY RECORDS DRILLDOWN     -->
  <!-- ============================================================== -->
  <div class="modal fade" id="yearlySalesModal" tabindex="-1" aria-labelledby="yearlySalesModalLabel" aria-hidden="true">
@@ -1319,6 +1435,121 @@
                    </div>
                 </div>
              </div>
+          </div>
+
+          <div class="modal-footer bg-white" style="border-top: 1px solid #f1f5f9; border-radius: 0 0 16px 16px;">
+             <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+          </div>
+       </div>
+    </div>
+ </div>
+
+ <!-- ============================================================== -->
+ <!-- MODAL 3: DELIVERED ORDERS & DELIVERY DETAILS                   -->
+ <!-- ============================================================== -->
+ <div class="modal fade" id="deliveredOrdersModal" tabindex="-1" aria-labelledby="deliveredOrdersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+       <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 15px 40px rgba(0,0,0,0.15);">
+          <div class="modal-header" style="border-bottom: 1px solid #f1f5f9; background: #ffffff; border-radius: 16px 16px 0 0; padding: 18px 24px;">
+             <div class="d-flex align-items-center">
+                <div class="p-2 rounded-circle me-3" style="background: rgba(16, 185, 129, 0.14); color: #059669;">
+                   <i class="bx bx-check-circle fs-3"></i>
+                </div>
+                <div>
+                   <h5 class="modal-title fw-bold text-dark mb-0" id="deliveredOrdersModalLabel">Delivered Orders &amp; Delivery Details</h5>
+                   <p class="text-muted mb-0 font-13">Recipient details, delivery location, ordered items, and order-to-delivery timeline</p>
+                </div>
+             </div>
+             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+
+          <div class="modal-body" style="padding: 24px; background: #fafafa;">
+             <!-- Summary Stats Row -->
+             <div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-success text-success me-3 font-22">
+                            <i class="bx bx-check-double"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">Total Delivered</div>
+                            <h5 class="fw-bold text-dark mb-0" id="delStatCount">{{ $total_delivered_count }}</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-primary text-primary me-3 font-22">
+                            <i class="bx bx-wallet"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">Delivered Revenue</div>
+                            <h5 class="fw-bold text-dark mb-0" id="delStatRevenue">Gh 0.00</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+                <div class="col">
+                   <div class="card border shadow-none mb-0 rounded-3 bg-white">
+                      <div class="card-body p-3 d-flex align-items-center">
+                         <div class="p-2 rounded-3 bg-light-info text-info me-3 font-22">
+                            <i class="bx bx-package"></i>
+                         </div>
+                         <div>
+                            <div class="text-muted font-12 text-uppercase fw-semibold">Total Items Delivered</div>
+                            <h5 class="fw-bold text-dark mb-0" id="delStatItems">0</h5>
+                         </div>
+                      </div>
+                   </div>
+                </div>
+             </div>
+
+             <!-- Toolbar -->
+             <div class="card border shadow-none rounded-3 bg-white mb-3">
+                <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                   <div class="flex-grow-1" style="min-width: 240px; max-width: 440px;">
+                      <div class="input-group input-group-sm">
+                         <span class="input-group-text bg-light border-end-0"><i class="bx bx-search text-muted"></i></span>
+                         <input type="text" id="deliveredOrdersSearch" class="form-control border-start-0" placeholder="Search customer, phone, invoice, institution, hall, or item...">
+                      </div>
+                   </div>
+                   <div class="d-flex flex-wrap align-items-center gap-2">
+                      <button type="button" id="btnToggleAllDelivered" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-expanded="false">
+                         <i class="bx bx-expand-vertical me-1"></i>Expand All
+                      </button>
+                      <button type="button" id="btnRefreshDelivered" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                         <i class="bx bx-refresh me-1"></i>Refresh
+                      </button>
+                      <a href="{{ route('admin.delivered.order') }}" class="btn btn-sm btn-success rounded-pill px-3">
+                         <i class="bx bx-list-check me-1"></i>Full Delivered Page
+                      </a>
+                   </div>
+                </div>
+             </div>
+
+             <!-- Loading Spinner -->
+             <div id="deliveredLoadingSpinner" class="text-center py-5" style="display: none;">
+                <div class="spinner-border text-success" style="width: 3rem; height: 3rem;" role="status">
+                   <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3 text-muted fw-semibold font-14">Loading delivered orders and delivery details...</p>
+             </div>
+
+             <!-- Error Box -->
+             <div id="deliveredErrorBox" class="alert alert-danger" style="display: none;"></div>
+
+             <!-- Empty State -->
+             <div id="deliveredEmptyState" class="text-center py-5 bg-white rounded-4 border" style="display: none;">
+                <i class="bx bx-package fs-1 text-muted"></i>
+                <h6 class="mt-2 text-muted fw-bold">No matching delivered orders found</h6>
+                <p class="font-13 text-muted mb-0">Try adjusting your search or check back once orders are delivered.</p>
+             </div>
+
+             <!-- Orders Container -->
+             <div id="deliveredOrdersContainer"></div>
           </div>
 
           <div class="modal-footer bg-white" style="border-top: 1px solid #f1f5f9; border-radius: 0 0 16px 16px;">
@@ -1562,5 +1793,351 @@
     window.loadYearSalesDetails = loadYearSalesDetails;
     window.backToAllYears = backToAllYears;
     window.scrollToYearMonthOrders = scrollToYearMonthOrders;
+
+    // ==============================================================
+    // DELIVERED ORDERS MODAL LOGIC
+    // ==============================================================
+    let cachedDeliveredPayload = null;
+    let deliveredOrdersFetching = false;
+
+    function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function renderDeliveredOrders(filterText) {
+        const container = document.getElementById('deliveredOrdersContainer');
+        const emptyState = document.getElementById('deliveredEmptyState');
+        const toggleBtn = document.getElementById('btnToggleAllDelivered');
+        if (!container || !cachedDeliveredPayload) return;
+
+        const query = (filterText || '').trim().toLowerCase();
+        const orders = (cachedDeliveredPayload.orders || []).filter(ord => {
+            if (!query) return true;
+            const itemNames = (ord.items || []).map(it => it.product_name || '').join(' ');
+            const haystack = [
+                ord.invoice_no,
+                ord.customer_name,
+                ord.customer_email,
+                ord.customer_phone,
+                ord.institution,
+                ord.delivery_place_name,
+                ord.address,
+                itemNames
+            ].join(' ').toLowerCase();
+            return haystack.includes(query);
+        });
+
+        if (orders.length === 0) {
+            container.innerHTML = '';
+            if (emptyState) emptyState.style.display = 'block';
+            return;
+        }
+
+        if (emptyState) emptyState.style.display = 'none';
+
+        let html = '';
+        orders.forEach((ord, idx) => {
+            const isFirst = idx === 0;
+            const collapseId = `deliveredOrderCollapse-${ord.id}`;
+            const items = ord.items || [];
+
+            let itemRowsHtml = '';
+            if (items.length === 0) {
+                itemRowsHtml = `<tr><td colspan="5" class="text-center text-muted py-3">No item line details recorded.</td></tr>`;
+            } else {
+                items.forEach(item => {
+                    const thumbHtml = item.thumbnail_url
+                        ? `<img src="${escapeHtml(item.thumbnail_url)}" alt="${escapeHtml(item.product_name)}" style="width: 38px; height: 38px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0;">`
+                        : `<div class="d-inline-flex align-items-center justify-content-center bg-light text-muted border" style="width: 38px; height: 38px; border-radius: 8px;"><i class="bx bx-package"></i></div>`;
+
+                    const variants = [];
+                    if (item.size) variants.push(`Size: ${escapeHtml(item.size)}`);
+                    if (item.color) variants.push(`Color: ${escapeHtml(item.color)}`);
+                    const variantHtml = variants.length > 0
+                        ? `<div class="text-muted font-11">${variants.join(' · ')}</div>`
+                        : '';
+
+                    itemRowsHtml += `
+                        <tr>
+                            <td style="width: 50px;">${thumbHtml}</td>
+                            <td>
+                                <div class="fw-semibold text-dark">${escapeHtml(item.product_name)}</div>
+                                ${variantHtml}
+                            </td>
+                            <td class="text-center"><span class="badge bg-light text-dark border">${escapeHtml(item.qty)}</span></td>
+                            <td class="text-end">Gh ${escapeHtml(item.unit_price)}</td>
+                            <td class="text-end fw-semibold text-dark">Gh ${escapeHtml(item.line_total)}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            const customerDisplay = ord.profile_url
+                ? `<a href="${escapeHtml(ord.profile_url)}" class="text-primary fw-bold text-decoration-none">${escapeHtml(ord.customer_name)}</a>`
+                : `<span class="fw-bold text-dark">${escapeHtml(ord.customer_name)}</span>`;
+
+            const durationBadge = ord.duration
+                ? `<span class="badge bg-light-info text-info border border-info font-11"><i class="bx bx-timer me-1"></i>Turnaround: ${escapeHtml(ord.duration)}</span>`
+                : '';
+
+            const shippedRow = ord.shipped_at
+                ? `<div class="d-flex justify-content-between py-1 border-bottom border-light">
+                        <span class="text-muted">Out for Delivery</span>
+                        <span class="fw-semibold text-dark">${escapeHtml(ord.shipped_at)}</span>
+                   </div>`
+                : '';
+
+            const deliveredFallbackNote = ord.delivered_time_source === 'fallback'
+                ? ` <span class="text-muted font-11">(status updated)</span>`
+                : '';
+
+            html += `
+                <div class="card border rounded-3 mb-3 overflow-hidden shadow-none bg-white delivered-order-card">
+                    <div class="card-header bg-white py-3 px-3"
+                         style="cursor: pointer; border-bottom: 1px solid #f1f5f9;"
+                         data-bs-toggle="collapse"
+                         data-bs-target="#${collapseId}"
+                         aria-expanded="${isFirst ? 'true' : 'false'}">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="badge bg-success font-12 px-2 py-1">${escapeHtml(ord.invoice_no)}</span>
+                                <span class="fw-bold text-dark font-14">${escapeHtml(ord.customer_name)}</span>
+                                <span class="text-muted font-12"><i class="bx bx-phone me-1"></i>${escapeHtml(ord.customer_phone)}</span>
+                                <span class="badge bg-info text-dark font-11"><i class="bx bx-buildings me-1"></i>${escapeHtml(ord.institution)}</span>
+                                <span class="badge bg-light text-dark border font-11">${escapeHtml(ord.delivery_place_type)}: ${escapeHtml(ord.delivery_place_name)}</span>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="badge bg-light-success text-success fw-bold font-12">Gh ${escapeHtml(ord.amount)}</span>
+                                <span class="badge bg-light text-secondary border font-11">${escapeHtml(ord.items_count)} ${ord.items_count === 1 ? 'item' : 'items'}</span>
+                                <i class="bx bx-chevron-down font-18 text-muted"></i>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                            <span class="badge bg-light text-dark border font-11"><i class="bx bx-time-five me-1 text-primary"></i>Ordered: ${escapeHtml(ord.ordered_at)}</span>
+                            <span class="badge bg-light-success text-success border border-success font-11"><i class="bx bx-check-circle me-1"></i>Delivered: ${escapeHtml(ord.delivered_at)}</span>
+                            ${durationBadge}
+                        </div>
+                    </div>
+                    <div id="${collapseId}" class="collapse delivered-order-collapse ${isFirst ? 'show' : ''}">
+                        <div class="card-body p-3">
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-lg-7">
+                                    <div class="p-3 rounded-3 bg-light border h-100 font-13">
+                                        <h6 class="fw-bold text-dark mb-2 font-13"><i class="bx bx-user-pin me-1 text-success"></i>Recipient &amp; Delivery Info</h6>
+                                        <div class="row g-2">
+                                            <div class="col-sm-6">
+                                                <div class="text-muted font-11">Customer</div>
+                                                <div>${customerDisplay} <span class="badge bg-white text-secondary border font-10 ms-1">${escapeHtml(ord.account_type)}</span></div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="text-muted font-11">Phone / Email</div>
+                                                <div class="text-dark fw-semibold">${escapeHtml(ord.customer_phone)}</div>
+                                                <div class="text-muted font-11">${escapeHtml(ord.customer_email)}</div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="text-muted font-11">Institution / Campus</div>
+                                                <div class="fw-semibold text-dark">${escapeHtml(ord.institution)}</div>
+                                            </div>
+                                            <div class="col-sm-6">
+                                                <div class="text-muted font-11">${escapeHtml(ord.delivery_place_type)}</div>
+                                                <div class="fw-semibold text-dark">${escapeHtml(ord.delivery_place_name)}</div>
+                                            </div>
+                                            ${ord.address ? `<div class="col-12"><div class="text-muted font-11">Address</div><div class="text-dark">${escapeHtml(ord.address)}</div></div>` : ''}
+                                            ${ord.notes ? `<div class="col-12"><div class="text-muted font-11">Delivery Notes</div><div class="text-dark fst-italic">${escapeHtml(ord.notes)}</div></div>` : ''}
+                                            <div class="col-12">
+                                                <div class="text-muted font-11">Payment Method</div>
+                                                <div class="text-dark fw-semibold">${escapeHtml(ord.payment_method)}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-lg-5">
+                                    <div class="p-3 rounded-3 bg-light border h-100 font-13">
+                                        <h6 class="fw-bold text-dark mb-2 font-13"><i class="bx bx-time me-1 text-primary"></i>Order &amp; Delivery Timeline</h6>
+                                        <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                                            <span class="text-muted">Time Ordered</span>
+                                            <span class="fw-semibold text-dark text-end">
+                                                ${escapeHtml(ord.ordered_at)}
+                                                ${ord.ordered_relative ? `<div class="text-muted font-11 fw-normal">${escapeHtml(ord.ordered_relative)}</div>` : ''}
+                                            </span>
+                                        </div>
+                                        ${shippedRow}
+                                        <div class="d-flex justify-content-between py-1 border-bottom border-light">
+                                            <span class="text-muted">Time Delivered</span>
+                                            <span class="fw-semibold text-success text-end">
+                                                ${escapeHtml(ord.delivered_at)}${deliveredFallbackNote}
+                                                ${ord.delivered_relative ? `<div class="text-muted font-11 fw-normal">${escapeHtml(ord.delivered_relative)}</div>` : ''}
+                                            </span>
+                                        </div>
+                                        ${ord.duration ? `
+                                        <div class="d-flex justify-content-between py-1">
+                                            <span class="text-muted">Delivery Duration</span>
+                                            <span class="fw-bold text-info">${escapeHtml(ord.duration)}</span>
+                                        </div>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <h6 class="fw-bold text-dark mb-2 font-13"><i class="bx bx-cart-alt me-1 text-success"></i>Items Ordered (${escapeHtml(ord.items_count)})</h6>
+                            <div class="table-responsive border rounded-3 mb-3">
+                                <table class="table table-sm align-middle mb-0 font-13">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th></th>
+                                            <th>Product</th>
+                                            <th class="text-center">Qty</th>
+                                            <th class="text-end">Unit Price</th>
+                                            <th class="text-end">Line Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${itemRowsHtml}
+                                    </tbody>
+                                    <tfoot class="table-light">
+                                        <tr>
+                                            <th colspan="4" class="text-end">Order Total:</th>
+                                            <th class="text-end text-success">Gh ${escapeHtml(ord.amount)}</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                            <div class="d-flex flex-wrap justify-content-end gap-2">
+                                <a href="${escapeHtml(ord.details_url)}" class="btn btn-sm btn-info text-white rounded-pill px-3">
+                                    <i class="fa fa-eye me-1"></i>View Full Order
+                                </a>
+                                <a href="${escapeHtml(ord.invoice_url)}" class="btn btn-sm btn-danger rounded-pill px-3">
+                                    <i class="fa fa-download me-1"></i>Download Invoice
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+        if (toggleBtn) {
+            toggleBtn.setAttribute('data-expanded', 'false');
+            toggleBtn.innerHTML = '<i class="bx bx-expand-vertical me-1"></i>Expand All';
+        }
+    }
+
+    function loadDeliveredOrders(forceRefresh) {
+        if (deliveredOrdersFetching) return;
+        if (cachedDeliveredPayload && !forceRefresh) {
+            const searchInput = document.getElementById('deliveredOrdersSearch');
+            renderDeliveredOrders(searchInput ? searchInput.value : '');
+            return;
+        }
+
+        const spinner = document.getElementById('deliveredLoadingSpinner');
+        const errorBox = document.getElementById('deliveredErrorBox');
+        const emptyState = document.getElementById('deliveredEmptyState');
+        const container = document.getElementById('deliveredOrdersContainer');
+
+        if (spinner) spinner.style.display = 'block';
+        if (errorBox) { errorBox.style.display = 'none'; errorBox.textContent = ''; }
+        if (emptyState) emptyState.style.display = 'none';
+        if (container) container.innerHTML = '';
+
+        deliveredOrdersFetching = true;
+        fetch(`{{ route('admin.orders.delivered.summary') }}`, {
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        })
+        .then(data => {
+            deliveredOrdersFetching = false;
+            if (spinner) spinner.style.display = 'none';
+            cachedDeliveredPayload = data;
+
+            if (data && data.summary) {
+                const countEl = document.getElementById('delStatCount');
+                const revEl = document.getElementById('delStatRevenue');
+                const itemsEl = document.getElementById('delStatItems');
+                if (countEl) countEl.textContent = data.summary.total_delivered ?? 0;
+                if (revEl) revEl.textContent = 'Gh ' + (data.summary.total_revenue ?? '0.00');
+                if (itemsEl) itemsEl.textContent = data.summary.total_items_delivered ?? 0;
+            }
+
+            const searchInput = document.getElementById('deliveredOrdersSearch');
+            renderDeliveredOrders(searchInput ? searchInput.value : '');
+        })
+        .catch(err => {
+            deliveredOrdersFetching = false;
+            if (spinner) spinner.style.display = 'none';
+            if (errorBox) {
+                errorBox.textContent = 'Failed to load delivered order details. Please click Refresh to try again.';
+                errorBox.style.display = 'block';
+            }
+            console.error(err);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const deliveredModalEl = document.getElementById('deliveredOrdersModal');
+        if (deliveredModalEl) {
+            deliveredModalEl.addEventListener('show.bs.modal', function() {
+                loadDeliveredOrders(false);
+            });
+        }
+
+        const totalDeliveredCard = document.getElementById('totalDeliveredCard');
+        if (totalDeliveredCard) {
+            totalDeliveredCard.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    totalDeliveredCard.click();
+                }
+            });
+        }
+
+        const deliveredSearch = document.getElementById('deliveredOrdersSearch');
+        if (deliveredSearch) {
+            deliveredSearch.addEventListener('input', function() {
+                renderDeliveredOrders(deliveredSearch.value);
+            });
+        }
+
+        const btnRefresh = document.getElementById('btnRefreshDelivered');
+        if (btnRefresh) {
+            btnRefresh.addEventListener('click', function() {
+                loadDeliveredOrders(true);
+            });
+        }
+
+        const btnToggleAll = document.getElementById('btnToggleAllDelivered');
+        if (btnToggleAll) {
+            btnToggleAll.addEventListener('click', function() {
+                const isExpanded = btnToggleAll.getAttribute('data-expanded') === 'true';
+                const nextExpanded = !isExpanded;
+                document.querySelectorAll('.delivered-order-collapse').forEach(el => {
+                    if (typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+                        const instance = bootstrap.Collapse.getOrCreateInstance(el, { toggle: false });
+                        if (nextExpanded) instance.show();
+                        else instance.hide();
+                    } else {
+                        el.classList.toggle('show', nextExpanded);
+                    }
+                });
+                btnToggleAll.setAttribute('data-expanded', nextExpanded ? 'true' : 'false');
+                btnToggleAll.innerHTML = nextExpanded
+                    ? '<i class="bx bx-collapse-vertical me-1"></i>Collapse All'
+                    : '<i class="bx bx-expand-vertical me-1"></i>Expand All';
+            });
+        }
+    });
  </script>
  @endsection

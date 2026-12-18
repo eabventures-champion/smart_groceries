@@ -10,7 +10,12 @@
             ->orderBy('district_name', 'ASC')
             ->get();
     });
+    $authTurnstileService = app(\App\Services\TurnstileService::class);
+    $authTurnstileActive = $authTurnstileService->isActive();
+    $authTurnstileSiteKey = $authTurnstileService->siteKey();
 @endphp
+
+@include('components.turnstile-script')
 
 <div id="sgAuthModalOverlay" class="sg-am-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="sgAuthModalHeading">
     <div class="sg-am-backdrop" data-sg-am-close></div>
@@ -122,6 +127,11 @@
                 <form id="sgAuthRegisterForm" method="POST" action="{{ route('register') }}" novalidate>
                     @csrf
                     <input type="hidden" name="ref" value="{{ request()->query('ref') }}" />
+                    <input type="hidden" name="{{ \App\Services\RegistrationGuard::timestampFieldName() }}" id="sgAuthRegFormTs" value="{{ \App\Services\RegistrationGuard::generateTimestampToken() }}" />
+                    <div style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;" aria-hidden="true">
+                        <label for="sgAuthRegHp">Website</label>
+                        <input type="text" id="sgAuthRegHp" name="{{ \App\Services\RegistrationGuard::honeypotFieldName() }}" value="" tabindex="-1" autocomplete="off" data-honeypot="1" />
+                    </div>
 
                     <div class="sg-am-grid-2">
                         <div class="sg-am-field">
@@ -129,6 +139,7 @@
                             <input type="text"
                                    id="sgAuthRegName"
                                    name="name"
+                                   maxlength="80"
                                    class="sg-am-input sg-am-input--plain"
                                    autocomplete="name"
                                    placeholder="e.g. Kwame Mensah"
@@ -273,6 +284,13 @@
                             <span class="sg-am-err" data-field-err="password_confirmation"></span>
                         </div>
                     </div>
+
+                    @if($authTurnstileActive && $authTurnstileSiteKey)
+                        <div class="sg-am-field">
+                            <div id="sgModalTurnstile"></div>
+                            <span class="sg-am-err" data-field-err="cf-turnstile-response"></span>
+                        </div>
+                    @endif
 
                     <button type="submit" class="sg-am-submit" id="sgAuthRegSubmit">
                         <span class="sg-am-submit-text">Create Account</span>
@@ -789,6 +807,38 @@
                 if (span) span.textContent = isLoading ? loadingLabel : defaultLabel;
             }
 
+            var modalTurnstileWidgetId = null;
+
+            function ensureModalTurnstileRendered() {
+                @if($authTurnstileActive && $authTurnstileSiteKey)
+                var container = document.getElementById('sgModalTurnstile');
+                if (!container || modalTurnstileWidgetId !== null) return;
+                var attempts = 0;
+                function tryRender() {
+                    if (modalTurnstileWidgetId !== null) return;
+                    if (window.turnstile && typeof window.turnstile.render === 'function') {
+                        modalTurnstileWidgetId = window.turnstile.render('#sgModalTurnstile', {
+                            sitekey: @json($authTurnstileSiteKey),
+                            theme: 'light',
+                            size: 'flexible'
+                        });
+                    } else if (attempts < 40) {
+                        attempts++;
+                        setTimeout(tryRender, 150);
+                    }
+                }
+                tryRender();
+                @endif
+            }
+
+            function resetModalTurnstile() {
+                @if($authTurnstileActive && $authTurnstileSiteKey)
+                if (modalTurnstileWidgetId !== null && window.turnstile && typeof window.turnstile.reset === 'function') {
+                    try { window.turnstile.reset(modalTurnstileWidgetId); } catch (e) {}
+                }
+                @endif
+            }
+
             function setAuthTab(tab) {
                 var isReg = tab === 'register';
                 var isSuccess = tab === 'success';
@@ -813,6 +863,7 @@
                 } else if (isReg) {
                     headingEl.textContent = 'Create your account';
                     subEl.textContent = 'Join Smart Groceries for fast campus delivery';
+                    ensureModalTurnstileRendered();
                 } else {
                     headingEl.textContent = 'Welcome back';
                     subEl.textContent = 'Sign in for fast campus delivery';
@@ -1141,15 +1192,24 @@
 
                     if (res.ok && res.data && res.data.success) {
                         regForm.reset();
+                        resetModalTurnstile();
                         syncStatusFields();
                         setAuthTab('success');
                         return;
                     }
 
+                    resetModalTurnstile();
+
                     if (res.status === 419) {
                         regAlert.textContent = 'Your session expired. Refreshing page...';
                         regAlert.style.display = 'block';
                         setTimeout(function () { window.location.reload(); }, 900);
+                        return;
+                    }
+
+                    if (res.status === 429) {
+                        regAlert.textContent = 'Too many registration attempts. Please wait a few minutes and try again.';
+                        regAlert.style.display = 'block';
                         return;
                     }
 
@@ -1178,6 +1238,7 @@
                 })
                 .catch(function () {
                     setButtonLoading(regSubmitBtn, false, 'Create Account', 'Creating account...');
+                    resetModalTurnstile();
                     regAlert.textContent = 'Network error. Please try again.';
                     regAlert.style.display = 'block';
                 });

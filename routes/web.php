@@ -241,6 +241,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('delete/user/{id}', 'delete_admin_role')->name('delete.admin.role');
 
             Route::get('sales/year-records/{year}', 'getYearSalesRecords')->name('admin.sales.year.records');
+            Route::get('orders/delivered-summary', 'getDeliveredOrdersSummary')->name('admin.orders.delivered.summary');
         });
 
         Route::controller(BrandController::class)->group(function () {
@@ -411,6 +412,8 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::get('/client/detail/{id}', 'client_detail')->name('admin.client.detail');
             Route::get('/all/affiliates', 'all_affiliates')->name('all.affiliates');
             Route::get('/affiliate/referrals/{id}', 'get_referral_details')->name('admin.affiliate.referrals');
+            Route::delete('/affiliate/delete/{id}', 'delete_affiliate')->name('admin.affiliate.delete');
+            Route::post('/affiliate/bulk-delete', 'bulk_delete_affiliates')->name('admin.affiliate.bulk_delete');
             Route::get('/admin/live-chat', 'admin_live_chat')->name('admin.live.chat');
             
             // Affiliate Payout Requests
@@ -438,6 +441,7 @@ Route::prefix('/admin')->namespace('App\Http\Controllers\Back')->group(function(
             Route::post('student-testimonials/approve/{id}', 'approve_testimonial')->name('admin.testimonials.approve');
             Route::post('student-testimonials/reject/{id}', 'reject_testimonial')->name('admin.testimonials.reject');
             Route::post('student-testimonials/delete/{id}', 'delete_testimonial')->name('admin.testimonials.delete');
+            Route::post('student-testimonials/toggle-summary-pill', 'toggle_testimonial_summary_pill')->name('admin.testimonials.toggle_summary_pill');
         });
 
         Route::controller(SiteSettingController::class)->group(function(){

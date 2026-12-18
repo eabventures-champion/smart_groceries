@@ -26,5 +26,7 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="REGISTRATION_CHECK_EMAIL_DNS" value="false"/>
+        <env name="TURNSTILE_ENABLED" value="false"/>
     </php>
 </phpunit>

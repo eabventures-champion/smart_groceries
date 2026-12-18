@@ -426,6 +426,9 @@
          $showStudent = $siteSetting ? (bool)($siteSetting->show_status_student ?? true) : true;
          $showNonStudent = $siteSetting ? (bool)($siteSetting->show_status_non_student ?? false) : false;
          $showPartner = $siteSetting ? (bool)($siteSetting->show_status_partner ?? true) : true;
+         $turnstileService = app(\App\Services\TurnstileService::class);
+         $turnstileActive = $turnstileService->isActive();
+         $turnstileSiteKey = $turnstileService->siteKey();
       @endphp
 
       <main class="main sg-reg-stage">
@@ -434,6 +437,11 @@
                <form id="myForm_type" method="post" action="{{ route('register') }}">
                   @csrf
                   <input type="hidden" name="ref" value="{{ old('ref', request()->query('ref')) }}">
+                  <input type="hidden" name="{{ \App\Services\RegistrationGuard::timestampFieldName() }}" value="{{ \App\Services\RegistrationGuard::generateTimestampToken() }}">
+                  <div style="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;" aria-hidden="true">
+                     <label for="sg_hp_website">Website</label>
+                     <input type="text" id="sg_hp_website" name="{{ \App\Services\RegistrationGuard::honeypotFieldName() }}" value="" tabindex="-1" autocomplete="off" data-honeypot="1">
+                  </div>
 
                   <div class="row g-0 align-items-stretch">
                      {{-- Left Form Pane --}}
@@ -449,7 +457,7 @@
                            <div class="sg-reg-grid-2">
                               <div class="form-group sg-field-group">
                                  <label for="name" class="sg-field-label">Full Name</label>
-                                 <input type="text" required id="name" name="name" value="{{ old('name') }}" placeholder="e.g. Kwame Mensah" class="form-control sg-reg-input @error('name') is-invalid @enderror" />
+                                 <input type="text" required maxlength="80" id="name" name="name" value="{{ old('name') }}" placeholder="e.g. Kwame Mensah" class="form-control sg-reg-input @error('name') is-invalid @enderror" />
                                  @error('name')
                                     <span class="text-danger" style="font-size:12px;">{{ $message }}</span>
                                  @enderror
@@ -618,6 +626,15 @@
                               By creating an account, your details will be used to manage your orders and deliver fresh groceries directly to your campus location.
                            </p>
 
+                           @if($turnstileActive && $turnstileSiteKey)
+                              <div class="form-group sg-field-group">
+                                 <div id="sgPageTurnstile"></div>
+                                 @error('cf-turnstile-response')
+                                    <span class="text-danger" style="font-size:12px;display:block;margin-top:5px;font-weight:600;">{{ $message }}</span>
+                                 @enderror
+                              </div>
+                           @endif
+
                            <button type="submit" class="sg-reg-submit" name="login">
                               <span>Create Account</span>
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -687,6 +704,7 @@
       <script src="{{ asset('front/assets/js/premium-select.js?v=' . (file_exists(public_path('front/assets/js/premium-select.js')) ? filemtime(public_path('front/assets/js/premium-select.js')) : '1.0')) }}" defer></script>
       <script src="{{ asset('front/assets/js/validate.js') }}" defer></script>
       <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js" defer></script>
+      @include('components.turnstile-script')
 
       <script type="text/javascript">
          function togglePassword(inputId, btn) {
@@ -706,6 +724,29 @@
          }
 
          document.addEventListener("DOMContentLoaded", function () {
+            @if($turnstileActive && $turnstileSiteKey)
+               (function initPageTurnstile() {
+                  var container = document.getElementById('sgPageTurnstile');
+                  if (!container) return;
+                  var attempts = 0;
+                  function tryRender() {
+                     if (window.turnstile && typeof window.turnstile.render === 'function') {
+                        if (!container.dataset.rendered) {
+                           container.dataset.rendered = '1';
+                           window.turnstile.render('#sgPageTurnstile', {
+                              sitekey: @json($turnstileSiteKey),
+                              theme: 'light'
+                           });
+                        }
+                     } else if (attempts < 40) {
+                        attempts++;
+                        setTimeout(tryRender, 150);
+                     }
+                  }
+                  tryRender();
+               })();
+            @endif
+
             @if(Session::has('message'))
                if (typeof toastr !== 'undefined') {
                   var type = "{{ Session::get('alert-type','info') }}";
@@ -807,12 +848,23 @@
                      return this.optional(element) || /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(value);
                   }, "Please enter a valid email address with a domain extension (e.g. .com)");
 
+                  $.validator.addMethod("validPersonName", function (value, element) {
+                     if (this.optional(element)) return true;
+                     var normalized = value.trim().replace(/\s+/g, ' ');
+                     if (normalized.length < 2 || normalized.length > 80) return false;
+                     if (normalized.split(' ').length > 6) return false;
+                     if (/(https?:\/\/|www\.|:\/\/|\.[a-zA-Z]{2,}|@|\$|[*+=<>\/\\?\[\]{}])/.test(normalized)) return false;
+                     if (/[0-9]/.test(normalized)) return false;
+                     return true;
+                  }, "Please enter a valid full name (letters only, no links or symbols)");
+
                   $('#myForm_type').validate({
+                     ignore: ':hidden, [data-honeypot="1"]',
                      onfocusout: function (element) { this.element(element); },
                      onkeyup: function (element) { this.element(element); },
                      onclick: function (element) { this.element(element); },
                      rules: {
-                        name: { required: true },
+                        name: { required: true, minlength: 2, maxlength: 80, validPersonName: true },
                         email: { required: true, customEmail: true },
                         status_identity: { required: true },
                         institution: {
@@ -913,7 +965,7 @@
                function saveFormToStorage() {
                   var formData = {};
                   $('#myForm_type input[type="text"], #myForm_type input[type="email"]').each(function () {
-                     if (this.name && this.name !== '_token') {
+                     if (this.name && this.name !== '_token' && !this.hasAttribute('data-honeypot') && this.name !== '{{ \App\Services\RegistrationGuard::timestampFieldName() }}') {
                         formData[this.name] = $(this).val();
                      }
                   });
@@ -935,8 +987,9 @@
 
                   $.each(saved, function (fieldName, fieldValue) {
                      if (!fieldValue) return;
+                     if (fieldName === '{{ \App\Services\RegistrationGuard::honeypotFieldName() }}' || fieldName === '{{ \App\Services\RegistrationGuard::timestampFieldName() }}' || fieldName === 'cf-turnstile-response') return;
                      var el = $('#myForm_type [name="' + fieldName + '"]');
-                     if (el.length && el.attr('type') !== 'password') {
+                     if (el.length && el.attr('type') !== 'password' && !el.is('[data-honeypot="1"]')) {
                         el.val(fieldValue);
                      }
                   });

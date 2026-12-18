@@ -45,6 +45,53 @@
         </div>
     </div>
 
+    {{-- Homepage Rating & Verified Deliveries Summary Pill Visibility --}}
+    @php
+        $isSummaryPillVisible = $showSummaryPill ?? true;
+        $isSummaryPillReady = $summaryPillReady ?? true;
+        $approvedCount = (int) ($counts['approved'] ?? 0);
+    @endphp
+    <div class="card mb-4">
+        <div class="card-body py-3">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <h6 class="mb-0 fw-bold">Homepage Rating &amp; Verified Deliveries Badge</h6>
+                            @if($isSummaryPillVisible)
+                                <span class="badge bg-success">Visible on Homepage</span>
+                            @else
+                                <span class="badge bg-secondary">Hidden on Homepage</span>
+                            @endif
+                        </div>
+                        <small class="text-muted">Controls the summary badge shown beside &ldquo;Loved by Students Across Campus&rdquo; on the storefront.</small>
+                    </div>
+
+                    <span class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill border bg-light small {{ $isSummaryPillVisible ? '' : 'text-muted text-decoration-line-through opacity-75' }}">
+                        <span style="color: #f59e0b;">&#9733;</span>
+                        <strong>5.0 / 5</strong>
+                        <span class="text-muted">&bull;</span>
+                        <span>{{ number_format($approvedCount) }} Verified {{ $approvedCount === 1 ? 'Delivery' : 'Deliveries' }}</span>
+                    </span>
+                </div>
+
+                <form action="{{ route('admin.testimonials.toggle_summary_pill') }}" method="POST" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="action" value="{{ $isSummaryPillVisible ? 'hide' : 'show' }}">
+                    @if($isSummaryPillVisible)
+                        <button type="submit" class="btn btn-sm btn-outline-danger" @if(!$isSummaryPillReady) disabled title="Run php artisan migrate first" @endif>
+                            <i class="bx bx-hide me-1"></i>Hide Badge on Homepage
+                        </button>
+                    @else
+                        <button type="submit" class="btn btn-sm btn-success" @if(!$isSummaryPillReady) disabled title="Run php artisan migrate first" @endif>
+                            <i class="bx bx-show me-1"></i>Show Badge on Homepage
+                        </button>
+                    @endif
+                </form>
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-body p-0">
             @if(!($tableReady ?? false))

@@ -6,7 +6,7 @@
 @section('header_subtitle', 'One quick step to activate your Smart Groceries account')
 
 @section('content')
-    <p class="greeting">Hello {{ $name }},</p>
+    <p class="greeting">Hello,</p>
     <p class="lead-text">
         Welcome to <strong>Smart Groceries</strong>! Thank you for creating an account with us.
         Please confirm your email address by clicking the button below to activate your account and start shopping.

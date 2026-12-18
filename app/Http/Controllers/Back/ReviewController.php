@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Back;
 use App\Http\Controllers\Controller;
 use App\Models\OrderTestimonial;
 use App\Models\Review;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class ReviewController extends Controller
@@ -77,7 +79,39 @@ class ReviewController extends Controller
             $testimonials = $query->paginate(20)->withQueryString();
         }
 
-        return view('back.admin.review.student_testimonials', compact('testimonials', 'counts', 'statusFilter', 'tableReady'));
+        $showSummaryPill = SiteSetting::showTestimonialSummaryPill();
+        $summaryPillReady = Schema::hasTable('site_settings') && Schema::hasColumn('site_settings', 'show_testimonial_summary_pill');
+
+        return view('back.admin.review.student_testimonials', compact('testimonials', 'counts', 'statusFilter', 'tableReady', 'showSummaryPill', 'summaryPillReady'));
+    }
+
+    public function toggle_testimonial_summary_pill(Request $request)
+    {
+        if (!Schema::hasTable('site_settings') || !Schema::hasColumn('site_settings', 'show_testimonial_summary_pill')) {
+            return redirect()->back()->with([
+                'message' => 'Database column missing. Please run php artisan migrate first.',
+                'alert-type' => 'error',
+            ]);
+        }
+
+        $action = $request->input('action');
+        $show = $action === 'show'
+            ? true
+            : ($action === 'hide' ? false : !SiteSetting::showTestimonialSummaryPill());
+
+        $setting = SiteSetting::firstOrNew(['id' => 1]);
+        $setting->show_testimonial_summary_pill = $show;
+        $setting->save();
+
+        Cache::forget('site_setting_1');
+        Cache::forget('home_student_testimonials');
+
+        return redirect()->back()->with([
+            'message' => $show
+                ? 'Homepage rating & verified deliveries badge is now visible.'
+                : 'Homepage rating & verified deliveries badge is now hidden.',
+            'alert-type' => $show ? 'success' : 'info',
+        ]);
     }
 
     public function approve_testimonial($id)

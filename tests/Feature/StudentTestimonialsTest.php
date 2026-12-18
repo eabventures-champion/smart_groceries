@@ -272,4 +272,95 @@ class StudentTestimonialsTest extends TestCase
             'comment' => 'Thank',
         ]);
     }
+
+    public function test_admin_can_hide_and_show_testimonial_summary_pill_from_dashboard(): void
+    {
+        Cache::flush();
+
+        $admin = User::factory()->create([
+            'name' => 'Testimonials Admin',
+            'email' => 'testimonials-admin@smartgroceries.org',
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+
+        $student = User::factory()->create([
+            'name' => 'Ofori Evans',
+            'email' => 'ofori@student.edu.gh',
+            'role' => 'user',
+            'status' => 'active',
+        ]);
+
+        $order = $this->createOrderForStudent($student, 'delivered', 'SMART99001122');
+        OrderTestimonial::create([
+            'order_id' => $order->id,
+            'user_id' => $student->id,
+            'rating' => 5,
+            'comment' => 'The items were fresh and delivered on time',
+            'display_name' => 'Ofori E.',
+            'campus_label' => 'Bani Hostel · University of Ghana',
+            'status' => 'approved',
+            'approved_at' => now(),
+            'approved_by' => $admin->id,
+        ]);
+
+        // Visible by default
+        $homeDefault = $this->get('/');
+        $homeDefault->assertOk();
+        $homeDefault->assertSee('<div class="sg-st-summary-pill">', false);
+        $homeDefault->assertSee('5.0 / 5');
+
+        $adminPage = $this->actingAs($admin)
+            ->withSession(['admin_2fa_verified' => true])
+            ->get(route('admin.testimonials.index'));
+        $adminPage->assertOk();
+        $adminPage->assertSee('Hide Badge on Homepage');
+
+        // Non-admin cannot toggle
+        $this->actingAs($student)
+            ->post(route('admin.testimonials.toggle_summary_pill'), ['action' => 'hide'])
+            ->assertRedirect('dashboard');
+
+        // Admin hides the badge
+        $hideRes = $this->actingAs($admin)
+            ->withSession(['admin_2fa_verified' => true])
+            ->from(route('admin.testimonials.index'))
+            ->post(route('admin.testimonials.toggle_summary_pill'), ['action' => 'hide']);
+        $hideRes->assertRedirect(route('admin.testimonials.index'));
+
+        $this->assertDatabaseHas('site_settings', [
+            'id' => 1,
+            'show_testimonial_summary_pill' => 0,
+        ]);
+
+        $homeHidden = $this->get('/');
+        $homeHidden->assertOk();
+        $homeHidden->assertSee('Loved by Students Across Campus');
+        $homeHidden->assertSee('The items were fresh and delivered on time');
+        $homeHidden->assertDontSee('<div class="sg-st-summary-pill">', false);
+        $homeHidden->assertDontSee('5.0 / 5');
+
+        $adminHiddenPage = $this->actingAs($admin)
+            ->withSession(['admin_2fa_verified' => true])
+            ->get(route('admin.testimonials.index'));
+        $adminHiddenPage->assertOk();
+        $adminHiddenPage->assertSee('Show Badge on Homepage');
+
+        // Admin shows the badge again
+        $showRes = $this->actingAs($admin)
+            ->withSession(['admin_2fa_verified' => true])
+            ->from(route('admin.testimonials.index'))
+            ->post(route('admin.testimonials.toggle_summary_pill'), ['action' => 'show']);
+        $showRes->assertRedirect(route('admin.testimonials.index'));
+
+        $this->assertDatabaseHas('site_settings', [
+            'id' => 1,
+            'show_testimonial_summary_pill' => 1,
+        ]);
+
+        $homeShown = $this->get('/');
+        $homeShown->assertOk();
+        $homeShown->assertSee('<div class="sg-st-summary-pill">', false);
+        $homeShown->assertSee('5.0 / 5');
+    }
 }

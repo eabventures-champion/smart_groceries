@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Back;
 
-use App\Models\User;
+use App\Models\DeliveryLocation;
 use App\Models\Order;
+use App\Models\User;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -304,6 +307,148 @@ class AdminController extends Controller
             'total_orders' => $totalOrders,
             'months' => $monthlyData,
             'full_report_url' => route('search-by-year', ['year' => $year]),
+        ]);
+    }
+
+    public function getDeliveredOrdersSummary(Request $request)
+    {
+        $orders = Order::whereIn('status', ['delivered', 'deliverd'])
+            ->with([
+                'user:id,name,email,phone,status_identity,institution,hall,location',
+                'region:id,region_name',
+                'district:id,district_name',
+                'city:id,city',
+                'orderItems.product:id,product_name,product_thumbnail',
+            ])
+            ->orderByDesc('id')
+            ->get();
+
+        $nonStudentCityIds = $orders
+            ->filter(fn (Order $order) => $order->user && $order->user->status_identity === 'non-student' && !empty($order->city_id))
+            ->pluck('city_id')
+            ->unique()
+            ->values();
+
+        $deliveryLocations = $nonStudentCityIds->isNotEmpty()
+            ? DeliveryLocation::whereIn('id', $nonStudentCityIds)->pluck('location_name', 'id')
+            : collect();
+
+        $parseTimestamp = static function ($value): ?Carbon {
+            if ($value === null) {
+                return null;
+            }
+            $raw = trim((string) $value);
+            if ($raw === '') {
+                return null;
+            }
+            try {
+                return Carbon::parse($raw);
+            } catch (\Throwable $e) {
+                return null;
+            }
+        };
+
+        $totalRevenue = 0.0;
+        $totalItemsQty = 0;
+
+        $formattedOrders = $orders->map(function (Order $order) use ($deliveryLocations, $parseTimestamp, &$totalRevenue, &$totalItemsQty) {
+            $totalRevenue += (float) $order->amount;
+
+            $orderedCarbon = $order->created_at
+                ? Carbon::parse($order->created_at)
+                : $parseTimestamp($order->order_date);
+
+            $deliveredCarbon = $parseTimestamp($order->delivered_date);
+            $deliveredTimeSource = 'recorded';
+            if (!$deliveredCarbon && $order->updated_at) {
+                $deliveredCarbon = Carbon::parse($order->updated_at);
+                $deliveredTimeSource = 'fallback';
+            }
+
+            $shippedCarbon = $parseTimestamp($order->shipped_date);
+
+            $duration = null;
+            if ($orderedCarbon && $deliveredCarbon && $deliveredCarbon->greaterThanOrEqualTo($orderedCarbon)) {
+                $duration = $orderedCarbon->diffForHumans($deliveredCarbon, [
+                    'parts' => 2,
+                    'short' => true,
+                    'syntax' => CarbonInterface::DIFF_ABSOLUTE,
+                ]);
+            }
+
+            $isNonStudent = $order->user && $order->user->status_identity === 'non-student';
+            $placeType = $isNonStudent ? 'Location' : 'Hall';
+            if ($isNonStudent) {
+                $placeName = ($order->city_id && isset($deliveryLocations[$order->city_id]))
+                    ? $deliveryLocations[$order->city_id]
+                    : ($order->user?->location ?: ($order->user?->hall ?: 'N/A'));
+            } else {
+                $placeName = $order->city?->city
+                    ?: ($order->user?->hall ?: ($order->user?->location ?: 'N/A'));
+            }
+
+            $items = $order->orderItems->map(function ($item) use (&$totalItemsQty) {
+                $qty = (int) $item->qty;
+                $unitPrice = (float) $item->price;
+                $totalItemsQty += $qty;
+
+                $thumbnail = $item->product?->product_thumbnail;
+                $thumbnailUrl = $thumbnail ? asset($thumbnail) : null;
+
+                return [
+                    'product_name' => $item->product?->product_name ?: ('Product #' . $item->product_id),
+                    'thumbnail_url' => $thumbnailUrl,
+                    'qty' => $qty,
+                    'size' => $item->size ?: null,
+                    'color' => $item->color ?: null,
+                    'unit_price' => number_format($unitPrice, 2),
+                    'line_total' => number_format($unitPrice * $qty, 2),
+                ];
+            })->values();
+
+            $customerName = $order->name ?: ($order->user?->name ?: 'N/A');
+            $customerEmail = $order->email ?: ($order->user?->email ?: 'N/A');
+            $customerPhone = $order->phone ?: ($order->user?->phone ?: 'N/A');
+
+            return [
+                'id' => $order->id,
+                'invoice_no' => $order->invoice_no,
+                'customer_name' => $customerName,
+                'customer_email' => $customerEmail,
+                'customer_phone' => $customerPhone,
+                'account_type' => $order->user?->status_identity ? ucfirst((string) $order->user->status_identity) : 'Customer',
+                'profile_url' => $order->user ? route('admin.client.detail', $order->user->id) : null,
+                'region_name' => $order->region?->region_name,
+                'institution' => $order->district?->district_name ?: ($order->user?->institution ?: 'Direct / Other'),
+                'delivery_place_type' => $placeType,
+                'delivery_place_name' => $placeName,
+                'address' => $order->adress ?: null,
+                'notes' => $order->notes ?: null,
+                'payment_method' => $order->payment_method ?: ($order->payment_type ?: 'N/A'),
+                'amount' => number_format((float) $order->amount, 2),
+                'items_count' => $items->sum('qty'),
+                'items' => $items,
+                'ordered_at' => $orderedCarbon ? $orderedCarbon->format('M d, Y · h:i A') : ($order->order_date ?: 'N/A'),
+                'ordered_relative' => $orderedCarbon ? $orderedCarbon->diffForHumans() : null,
+                'shipped_at' => $shippedCarbon ? $shippedCarbon->format('M d, Y · h:i A') : null,
+                'delivered_at' => $deliveredCarbon ? $deliveredCarbon->format('M d, Y · h:i A') : 'N/A',
+                'delivered_relative' => $deliveredCarbon ? $deliveredCarbon->diffForHumans() : null,
+                'delivered_time_source' => $deliveredCarbon ? $deliveredTimeSource : null,
+                'duration' => $duration,
+                'details_url' => route('admin.order.details', $order->id),
+                'invoice_url' => route('admin.invoice.download', $order->id),
+            ];
+        })->values();
+
+        return response()->json([
+            'status' => 'success',
+            'summary' => [
+                'total_delivered' => $orders->count(),
+                'total_revenue' => number_format($totalRevenue, 2),
+                'total_items_delivered' => $totalItemsQty,
+            ],
+            'all_delivered_url' => route('admin.delivered.order'),
+            'orders' => $formattedOrders,
         ]);
     }
 }

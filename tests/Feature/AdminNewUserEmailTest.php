@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Mail\AdminNewUserMail;
+use App\Models\DeliveryDistrict;
 use App\Models\User;
 use App\Notifications\RegisterUserNotification;
+use App\Services\RegistrationGuard;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class AdminNewUserEmailTest extends TestCase
@@ -22,10 +25,15 @@ class AdminNewUserEmailTest extends TestCase
         return $app;
     }
 
-    public function test_new_user_registration_emails_all_active_admins_and_renders_details(): void
+    public function test_new_user_registration_defers_admin_notifications_until_email_confirmation(): void
     {
         Mail::fake();
         Notification::fake();
+
+        DeliveryDistrict::create([
+            'region_id' => 1,
+            'district_name' => 'University of Ghana',
+        ]);
 
         $activeAdmin1 = User::factory()->create([
             'name' => 'Admin One',
@@ -65,14 +73,41 @@ class AdminNewUserEmailTest extends TestCase
             'year_of_completion' => date('Y') + 4,
             'password' => 'SecretPass123!',
             'password_confirmation' => 'SecretPass123!',
+            RegistrationGuard::timestampFieldName() => RegistrationGuard::generateTimestampToken(now()->subSeconds(10)->timestamp),
         ]);
 
         $response->assertRedirect(route('register'));
         $response->assertSessionHas('show_activation_modal', true);
 
         $registeredUser = User::where('email', 'marthafiawoyi@gmail.com')->firstOrFail();
+        $this->assertSame('inactive', $registeredUser->status);
+        $this->assertNull($registeredUser->referral_code);
+        $this->assertNull($registeredUser->student_id);
 
-        // Active admins receive AdminNewUserMail
+        // Before email confirmation, admins are NOT spammed
+        Mail::assertNotSent(AdminNewUserMail::class);
+        Notification::assertNothingSent();
+
+        // Confirm account via signed verification link
+        $confirmationUrl = URL::temporarySignedRoute(
+            'user.confirm',
+            now()->addHours(24),
+            [
+                'user' => $registeredUser->id,
+                'hash' => sha1($registeredUser->email),
+            ]
+        );
+
+        $confirmResponse = $this->get($confirmationUrl);
+        $confirmResponse->assertRedirect(route('login'));
+
+        $registeredUser->refresh();
+        $this->assertSame('active', $registeredUser->status);
+        $this->assertNotNull($registeredUser->email_verified_at);
+        $this->assertNotNull($registeredUser->referral_code);
+        $this->assertNotNull($registeredUser->student_id);
+
+        // Active admins receive AdminNewUserMail upon confirmation
         Mail::assertSent(AdminNewUserMail::class, 2);
         Mail::assertSent(AdminNewUserMail::class, function (AdminNewUserMail $mail) use ($activeAdmin1, $registeredUser) {
             return $mail->hasTo($activeAdmin1->email)
@@ -91,7 +126,7 @@ class AdminNewUserEmailTest extends TestCase
             return $mail->hasTo($regularUser->email);
         });
 
-        // Rendered email body contains user details and client detail link
+        // Rendered email body contains user details, verified status, and client detail link
         $mailable = new AdminNewUserMail($registeredUser);
         $this->assertSame('New Account Created: Martha Fiawoyi (Student)', $mailable->envelope()->subject);
 
@@ -102,10 +137,11 @@ class AdminNewUserEmailTest extends TestCase
         $this->assertStringContainsString('Martha Fiawoyi', $html);
         $this->assertStringContainsString('marthafiawoyi@gmail.com', $html);
         $this->assertStringContainsString('University of Ghana', $html);
+        $this->assertStringContainsString('Active (Email Verified)', $html);
         $this->assertStringContainsString('View Client Profile', $html);
         $this->assertStringContainsString(route('admin.client.detail', $registeredUser->id), $html);
 
-        // Database notification still fires for admins
+        // Database notification fires for admins on activation
         Notification::assertSentTo([$activeAdmin1, $activeAdmin2], RegisterUserNotification::class);
     }
 }

@@ -66,7 +66,7 @@
             @endif
             <tr>
                 <td class="label">Account Status:</td>
-                <td class="value">Pending Email Activation</td>
+                <td class="value">{{ $registeredUser->status === 'active' ? 'Active (Email Verified)' : 'Pending Email Activation' }}</td>
             </tr>
             <tr>
                 <td class="label">Registered At:</td>

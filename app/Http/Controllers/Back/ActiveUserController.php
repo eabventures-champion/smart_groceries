@@ -7,8 +7,10 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class ActiveUserController extends Controller
@@ -92,10 +94,143 @@ class ActiveUserController extends Controller
 
     public function all_affiliates(){
         $affiliates = User::where('role', 'user')
+            ->where('status', 'active')
             ->whereNotNull('referral_code')
             ->orderBy('id', 'desc')
             ->get();
         return view('back.admin.user.affiliate_all_data', compact('affiliates'));
+    }
+
+    private function hasProtectedAffiliateHistory(int $userId): bool
+    {
+        return \App\Models\Order::where('user_id', $userId)->exists()
+            || \App\Models\AffiliatePayout::where('user_id', $userId)->exists();
+    }
+
+    private function purgeAffiliateUsers(array $userIds): int
+    {
+        if (empty($userIds)) {
+            return 0;
+        }
+
+        return DB::transaction(function () use ($userIds) {
+            if (Schema::hasTable('wishlists')) {
+                DB::table('wishlists')->whereIn('user_id', $userIds)->delete();
+            }
+
+            if (Schema::hasTable('personal_access_tokens')) {
+                DB::table('personal_access_tokens')
+                    ->where('tokenable_type', User::class)
+                    ->whereIn('tokenable_id', $userIds)
+                    ->delete();
+            }
+
+            return User::where('role', 'user')
+                ->whereIn('id', $userIds)
+                ->delete();
+        });
+    }
+
+    public function delete_affiliate($id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->role !== 'user' || $user->id === Auth::id()) {
+            abort(403, 'Cannot delete this account.');
+        }
+
+        if ($this->hasProtectedAffiliateHistory($user->id)) {
+            return redirect()->back()->with([
+                'message' => "Cannot delete {$user->name} because they have existing orders or payout records. Suspend or disable the account instead.",
+                'alert-type' => 'warning',
+            ]);
+        }
+
+        $deletedEmail = $user->email;
+        $deletedId = $user->id;
+
+        $this->purgeAffiliateUsers([$deletedId]);
+
+        Log::info('Admin deleted affiliate user', [
+            'admin_id' => Auth::id(),
+            'deleted_user_id' => $deletedId,
+            'deleted_email' => $deletedEmail,
+        ]);
+
+        return redirect()->back()->with([
+            'message' => 'Affiliate account deleted successfully.',
+            'alert-type' => 'success',
+        ]);
+    }
+
+    public function bulk_delete_affiliates(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $validated['ids']),
+            fn (int $id) => $id > 0 && $id !== (int) Auth::id()
+        )));
+
+        if (empty($ids)) {
+            return redirect()->back()->with([
+                'message' => 'No eligible affiliate accounts were found to delete.',
+                'alert-type' => 'warning',
+            ]);
+        }
+
+        $users = User::where('role', 'user')
+            ->whereIn('id', $ids)
+            ->get(['id', 'name', 'email']);
+
+        if ($users->isEmpty()) {
+            return redirect()->back()->with([
+                'message' => 'No eligible affiliate accounts were found to delete.',
+                'alert-type' => 'warning',
+            ]);
+        }
+
+        $deletableIds = [];
+        $skippedCount = 0;
+
+        foreach ($users as $user) {
+            if ($this->hasProtectedAffiliateHistory($user->id)) {
+                $skippedCount++;
+                continue;
+            }
+            $deletableIds[] = $user->id;
+        }
+
+        if (empty($deletableIds)) {
+            return redirect()->back()->with([
+                'message' => 'Selected account(s) have existing orders or payout records and cannot be deleted. Suspend or disable them instead.',
+                'alert-type' => 'error',
+            ]);
+        }
+
+        $deletedCount = $this->purgeAffiliateUsers($deletableIds);
+
+        Log::info('Admin bulk deleted affiliate users', [
+            'admin_id' => Auth::id(),
+            'deleted_count' => $deletedCount,
+            'deleted_ids' => $deletableIds,
+            'skipped_count' => $skippedCount,
+        ]);
+
+        if ($skippedCount > 0) {
+            return redirect()->back()->with([
+                'message' => "Deleted {$deletedCount} affiliate account(s). Skipped {$skippedCount} account(s) with existing orders or payout records.",
+                'alert-type' => 'warning',
+            ]);
+        }
+
+        return redirect()->back()->with([
+            'message' => "Successfully deleted {$deletedCount} affiliate account(s).",
+            'alert-type' => 'success',
+        ]);
     }
 
     public function get_referral_details($id){

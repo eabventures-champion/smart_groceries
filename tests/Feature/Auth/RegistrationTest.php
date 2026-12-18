@@ -2,14 +2,42 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Providers\RouteServiceProvider;
+use App\Models\DeliveryDistrict;
+use App\Models\User;
+use App\Services\RegistrationGuard;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function createApplication()
+    {
+        $app = require __DIR__.'/../../../bootstrap/app.php';
+        $app->make(Kernel::class)->bootstrap();
+        return $app;
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        DeliveryDistrict::create([
+            'region_id' => 1,
+            'district_name' => 'University of Ghana',
+        ]);
+    }
+
+    private function formTimingPayload(): array
+    {
+        return [
+            RegistrationGuard::timestampFieldName() => RegistrationGuard::generateTimestampToken(now()->subSeconds(10)->timestamp),
+        ];
+    }
 
     public function test_registration_screen_can_be_rendered(): void
     {
@@ -22,7 +50,7 @@ class RegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->post('/register', [
+        $response = $this->post('/register', array_merge($this->formTimingPayload(), [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'status_identity' => 'non-student',
@@ -30,7 +58,7 @@ class RegistrationTest extends TestCase
             'location' => 'Staff Quarters',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]);
+        ]));
 
         $this->assertGuest();
         $response->assertRedirect(route('register'));
@@ -39,6 +67,9 @@ class RegistrationTest extends TestCase
             'status_identity' => 'non-student',
             'institution' => 'University of Ghana',
             'location' => 'Staff Quarters',
+            'status' => 'inactive',
+            'referral_code' => null,
+            'student_id' => null,
         ]);
     }
 
@@ -46,7 +77,7 @@ class RegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->post('/register', [
+        $response = $this->post('/register', array_merge($this->formTimingPayload(), [
             'name' => 'Student User',
             'email' => 'student@example.com',
             'status_identity' => 'student',
@@ -56,7 +87,7 @@ class RegistrationTest extends TestCase
             'year_of_completion' => date('Y') + 4,
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]);
+        ]));
 
         $this->assertGuest();
         $this->assertDatabaseHas('users', [
@@ -64,6 +95,9 @@ class RegistrationTest extends TestCase
             'status_identity' => 'student',
             'institution' => 'University of Ghana',
             'resident_type' => 'resident',
+            'status' => 'inactive',
+            'referral_code' => null,
+            'student_id' => null,
         ]);
     }
 
@@ -71,7 +105,7 @@ class RegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->post('/register', [
+        $response = $this->post('/register', array_merge($this->formTimingPayload(), [
             'name' => 'Partner Resident',
             'email' => 'partner_resident@institution.com',
             'status_identity' => 'partner',
@@ -79,7 +113,7 @@ class RegistrationTest extends TestCase
             'resident_type' => 'resident',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]);
+        ]));
 
         $this->assertGuest();
         $this->assertDatabaseHas('users', [
@@ -94,7 +128,7 @@ class RegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->post('/register', [
+        $response = $this->post('/register', array_merge($this->formTimingPayload(), [
             'name' => 'Partner Non Resident',
             'email' => 'partner_nonresident@institution.com',
             'status_identity' => 'partner',
@@ -102,7 +136,7 @@ class RegistrationTest extends TestCase
             'resident_type' => 'non-resident',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]);
+        ]));
 
         $this->assertGuest();
         $this->assertDatabaseHas('users', [
@@ -117,7 +151,7 @@ class RegistrationTest extends TestCase
     {
         Mail::fake();
 
-        $response = $this->post('/register', [
+        $response = $this->post('/register', array_merge($this->formTimingPayload(), [
             'name' => 'Partner Location',
             'email' => 'partner_location@institution.com',
             'status_identity' => 'partner',
@@ -125,7 +159,7 @@ class RegistrationTest extends TestCase
             'resident_type' => 'location',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]);
+        ]));
 
         $this->assertGuest();
         $this->assertDatabaseHas('users', [
@@ -138,16 +172,17 @@ class RegistrationTest extends TestCase
 
     public function test_partner_can_setup_residence_or_location_after_login(): void
     {
-        $user = \App\Models\User::create([
+        $user = new User([
             'name' => 'Logged In Partner',
             'email' => 'partner_login@institution.com',
-            'password' => \Illuminate\Support\Facades\Hash::make('password'),
-            'role' => 'user',
-            'status' => 'active',
+            'password' => Hash::make('password'),
             'status_identity' => 'partner',
             'institution' => 'University of Ghana',
             'resident_type' => 'location',
         ]);
+        $user->role = 'user';
+        $user->status = 'active';
+        $user->save();
 
         $this->actingAs($user);
 

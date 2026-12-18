@@ -30,6 +30,7 @@
     $studentTestimonials = $testimonialData['items'] ?? collect();
     $testimonialAvg = $testimonialData['avg'] ?? '5.0';
     $testimonialTotal = (int) ($testimonialData['count'] ?? 0);
+    $showSummaryPill = \App\Models\SiteSetting::showTestimonialSummaryPill();
 @endphp
 
 @if($studentTestimonials->isNotEmpty())
@@ -47,12 +48,14 @@
                     <p class="sg-st-subtitle">Real feedback shared by students after confirming delivery of their groceries.</p>
                 </div>
 
+                @if($showSummaryPill)
                 <div class="sg-st-summary-pill">
                     <span class="sg-st-summary-stars" aria-hidden="true">&#9733;</span>
                     <strong>{{ $testimonialAvg }} / 5</strong>
                     <span class="sg-st-summary-sep">&bull;</span>
                     <span>{{ number_format($testimonialTotal) }} Verified {{ $testimonialTotal === 1 ? 'Delivery' : 'Deliveries' }}</span>
                 </div>
+                @endif
             </div>
 
             {{-- Desktop 3-Column Grid (up to 6 cards) --}}

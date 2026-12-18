@@ -11,7 +11,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use App\Models\ProductAttribute;
 use App\Http\Controllers\Controller;
+use App\Mail\AdminNewUserMail;
 // use App\Providers\RouteServiceProvider;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\RegisterUserNotification;
 use Illuminate\Support\Facades\Mail;
@@ -270,6 +272,20 @@ class IndexController extends Controller
 
         $user_details->status = 'active';
         $user_details->email_verified_at = now();
+
+        if (empty($user_details->referral_code)) {
+            $user_details->referral_code = User::generateReferralCode($user_details->username ?? $user_details->name);
+        }
+
+        if (empty($user_details->student_id)) {
+            if ($user_details->status_identity === 'student' && $user_details->year_of_admission && $user_details->year_of_completion) {
+                $user_details->student_id = User::generateStudentId($user_details->year_of_admission, $user_details->year_of_completion);
+            } elseif ($user_details->status_identity === 'non-student') {
+                $year = $user_details->created_at ? (int) $user_details->created_at->format('Y') : (int) date('Y');
+                $user_details->student_id = User::generateNonStudentId($year);
+            }
+        }
+
         $user_details->save();
 
         // Send Welcome email
@@ -282,6 +298,30 @@ class IndexController extends Controller
         Mail::send('emails.user_confirmed', $messageData, function($message) use ($email){
             $message->to($email)->subject('Welcome!, Your account is activated');
         });
+
+        $admins = User::where('role', 'admin')->get();
+        if ($admins->isNotEmpty()) {
+            Notification::send($admins, new RegisterUserNotification($request, $user_details));
+        }
+
+        $adminRecipients = User::where('role', 'admin')
+            ->where('status', 'active')
+            ->whereNotNull('email')
+            ->where('email', '!=', '')
+            ->get()
+            ->unique(fn (User $admin) => strtolower(trim((string) $admin->email)));
+
+        $referrer = $user_details->referrer;
+        foreach ($adminRecipients as $adminRecipient) {
+            try {
+                Mail::to($adminRecipient->email)->send(new AdminNewUserMail($user_details, $referrer));
+            } catch (\Throwable $e) {
+                Log::error('Failed to send admin new user registration email: ' . $e->getMessage(), [
+                    'registered_user_id' => $user_details->id,
+                    'admin_email' => $adminRecipient->email,
+                ]);
+            }
+        }
 
         $notification = array(
             'message' => 'Your account is now activated, you can login now',

@@ -294,4 +294,17 @@ class SiteSetting extends Model
             'updated_at' => $setting?->admin_2fa_updated_at ?? null,
         ];
     }
+
+    /**
+     * Determine whether the homepage testimonials rating & verified deliveries summary pill should be shown.
+     */
+    public static function showTestimonialSummaryPill(): bool
+    {
+        $setting = self::cached();
+        if (!$setting || !isset($setting->show_testimonial_summary_pill)) {
+            return true;
+        }
+
+        return (bool) $setting->show_testimonial_summary_pill;
+    }
 }

@@ -3,23 +3,23 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Mail\AdminNewUserMail;
+use App\Models\DeliveryDistrict;
 use App\Models\User;
-use App\Providers\RouteServiceProvider;
+use App\Rules\NotBlockedEmailDomain;
+use App\Rules\ValidPersonName;
+use App\Services\RegistrationGuard;
+use App\Services\TurnstileService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rules;
-use Illuminate\View\View;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\URL;
-use App\Notifications\RegisterUserNotification;
 use Illuminate\Support\Facades\Mail;
-use App\Models\DeliveryDistrict;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
@@ -40,9 +40,30 @@ class RegisteredUserController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse|JsonResponse
+    public function store(Request $request, RegistrationGuard $guard, TurnstileService $turnstile): RedirectResponse|JsonResponse
     {
-        $new_user = User::where('role','admin')->get();
+        $blocked = $guard->validateBotTraps($request);
+        if ($blocked !== null) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $blocked['message'],
+                    'errors' => [
+                        $blocked['field'] => [$blocked['message']],
+                    ],
+                ], 422);
+            }
+
+            return back()
+                ->withErrors([$blocked['field'] => $blocked['message']])
+                ->withInput($request->except(['password', 'password_confirmation', 'cf-turnstile-response']));
+        }
+
+        $normalizedName = preg_replace('/\s+/u', ' ', trim((string) $request->input('name', '')));
+        $normalizedEmail = strtolower(trim((string) $request->input('email', '')));
+        $request->merge([
+            'name' => $normalizedName,
+            'email' => $normalizedEmail,
+        ]);
 
         $siteSetting = \App\Models\SiteSetting::find(1);
         $allowedStatusIdentities = [];
@@ -51,22 +72,47 @@ class RegisteredUserController extends Controller
         if ($siteSetting && ($siteSetting->show_status_partner ?? true)) $allowedStatusIdentities[] = 'partner';
         if (empty($allowedStatusIdentities)) $allowedStatusIdentities = ['student', 'non-student', 'partner'];
 
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
+        $emailRule = config('registration_protection.check_email_dns', true) ? 'email:rfc,dns' : 'email:rfc';
+
+        $rules = [
+            'name' => ['required', 'string', 'min:2', 'max:80', new ValidPersonName()],
+            'email' => ['required', 'string', $emailRule, 'max:255', new NotBlockedEmailDomain(), 'unique:'.User::class],
             'status_identity' => ['required', 'string', 'in:' . implode(',', $allowedStatusIdentities)],
-            'institution' => [\Illuminate\Validation\Rule::requiredIf(fn() => in_array($request->status_identity, ['student', 'non-student', 'partner'])), 'nullable', 'string', 'max:255'],
-            'location' => [\Illuminate\Validation\Rule::requiredIf(fn() => $request->status_identity === 'non-student'), 'nullable', 'string', 'max:255'],
-            'resident_type' => [
-                \Illuminate\Validation\Rule::requiredIf(fn() => in_array($request->status_identity, ['student', 'partner'])),
+            'institution' => [
+                Rule::requiredIf(fn() => in_array($request->status_identity, ['student', 'non-student', 'partner'])),
                 'nullable',
                 'string',
-                \Illuminate\Validation\Rule::in($request->status_identity === 'student' ? ['resident', 'non-resident'] : ['resident', 'non-resident', 'location']),
+                'max:255',
+                Rule::exists('delivery_districts', 'district_name')->whereNot('district_name', '.select institution'),
+            ],
+            'location' => [Rule::requiredIf(fn() => $request->status_identity === 'non-student'), 'nullable', 'string', 'max:255'],
+            'resident_type' => [
+                Rule::requiredIf(fn() => in_array($request->status_identity, ['student', 'partner'])),
+                'nullable',
+                'string',
+                Rule::in($request->status_identity === 'student' ? ['resident', 'non-resident'] : ['resident', 'non-resident', 'location']),
             ],
             'year_of_admission' => ['required_if:status_identity,student', 'nullable', 'integer', 'min:2000', 'max:' . (date('Y') + 1)],
             'year_of_completion' => ['required_if:status_identity,student', 'nullable', 'integer', 'min:2000', 'max:' . (date('Y') + 15), 'gte:year_of_admission'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        ];
+
+        $messages = [];
+        if ($turnstile->isActive()) {
+            $rules['cf-turnstile-response'] = ['required', 'string'];
+            $messages['cf-turnstile-response.required'] = 'Please complete the security verification check.';
+        }
+
+        $request->validate($rules, $messages);
+
+        if ($turnstile->isActive()) {
+            $verification = $turnstile->verify($request->input('cf-turnstile-response'), $request->ip());
+            if (!$verification['success']) {
+                throw ValidationException::withMessages([
+                    'cf-turnstile-response' => [$verification['error'] ?? 'Security verification failed. Please try again.'],
+                ]);
+            }
+        }
 
         // Check for referral code
         $referredBy = null;
@@ -84,7 +130,7 @@ class RegisteredUserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'referred_by' => $referredBy,
-            'referral_code' => User::generateReferralCode($request->username ?? $request->name),
+            'referral_code' => null,
             'year_of_admission' => $request->status_identity === 'student' ? $request->year_of_admission : null,
             'year_of_completion' => $request->status_identity === 'student' ? $request->year_of_completion : null,
             'institution' => in_array($request->status_identity, ['student', 'non-student', 'partner']) ? $request->institution : null,
@@ -92,9 +138,7 @@ class RegisteredUserController extends Controller
             'location' => $request->status_identity === 'non-student' ? $request->location : null,
             'resident_type' => in_array($request->status_identity, ['student', 'partner']) ? $request->resident_type : null,
             'status_identity' => $request->status_identity,
-            'student_id' => $request->status_identity === 'student'
-                ? User::generateStudentId($request->year_of_admission, $request->year_of_completion)
-                : ($request->status_identity === 'non-student' ? User::generateNonStudentId() : null),
+            'student_id' => null,
         ]);
         $user->role = 'user';
         $user->status = 'inactive';
@@ -126,28 +170,6 @@ class RegisteredUserController extends Controller
         });
 
         event(new Registered($user));
-        
-        // Auth::login($user);
-        
-        Notification::send($new_user, new RegisterUserNotification($request, $user));
-
-        $adminRecipients = User::where('role', 'admin')
-            ->where('status', 'active')
-            ->whereNotNull('email')
-            ->where('email', '!=', '')
-            ->get()
-            ->unique(fn (User $admin) => strtolower(trim((string) $admin->email)));
-
-        foreach ($adminRecipients as $adminRecipient) {
-            try {
-                Mail::to($adminRecipient->email)->send(new AdminNewUserMail($user, $referrer));
-            } catch (\Throwable $e) {
-                Log::error('Failed to send admin new user registration email: ' . $e->getMessage(), [
-                    'registered_user_id' => $user->id,
-                    'admin_email' => $adminRecipient->email,
-                ]);
-            }
-        }
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -172,8 +194,8 @@ class RegisteredUserController extends Controller
      */
     public function check_email_unique(Request $request)
     {
-        $email = $request->query('email');
-        if (empty($email)) {
+        $email = strtolower(trim((string) $request->query('email', '')));
+        if ($email === '') {
             return response()->json(['unique' => true]);
         }
         $exists = User::where('email', $email)->exists();
